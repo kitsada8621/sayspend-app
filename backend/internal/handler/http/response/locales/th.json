@@ -19,5 +19,13 @@
   "rule.email": "กรุณากรอกอีเมลให้ถูกต้อง",
   "rule.maxLength": "ข้อความยาวเกินไป",
   "rule.passwordMinLength": "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร",
-  "rule.incorrectPassword": "รหัสผ่านปัจจุบันไม่ถูกต้อง"
+  "rule.incorrectPassword": "รหัสผ่านปัจจุบันไม่ถูกต้อง",
+  "reason.link_invalid": "ลิงก์นี้ใช้ไม่ได้ กรุณาขอลิงก์ใหม่จากผู้ดูแล",
+  "reason.link_expired": "ลิงก์นี้หมดอายุแล้ว กรุณาขอลิงก์ใหม่จากผู้ดูแล",
+  "reason.link_used": "ลิงก์นี้ถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่จากผู้ดูแล",
+  "reason.own_password": "เปลี่ยนรหัสผ่านของตัวเองได้จากเมนูโปรไฟล์",
+  "mail.invitation.subject": "คำเชิญใช้งาน SaySpend",
+  "mail.invitation.body": "คุณได้รับเชิญให้ใช้งาน SaySpend เปิดลิงก์นี้เพื่อตั้งรหัสผ่าน ลิงก์ใช้ได้ครั้งเดียว",
+  "mail.passwordReset.subject": "ตั้งรหัสผ่าน SaySpend ใหม่",
+  "mail.passwordReset.body": "เปิดลิงก์นี้เพื่อตั้งรหัสผ่าน SaySpend ใหม่ ลิงก์ใช้ได้ครั้งเดียว"
 }

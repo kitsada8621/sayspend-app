@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createUser, listUsers, removeUser, setUserStatus } from '../services/users';
+import { createUser, inviteUser, listUsers, removeUser, resetPassword, setUserStatus } from '../services/users';
 import { fieldErrorsOf } from './fieldErrors';
 
 const KEY = ['admin', 'users'];
@@ -31,4 +31,13 @@ export function useSetUserStatus() {
 
 export function useRemoveUser() {
   return useUserMutation(removeUser);
+}
+
+export function useInviteUser() {
+  const mutation = useUserMutation(inviteUser);
+  return { ...mutation, fieldErrors: fieldErrorsOf(mutation.error) };
+}
+
+export function useResetPassword() {
+  return useUserMutation(resetPassword);
 }

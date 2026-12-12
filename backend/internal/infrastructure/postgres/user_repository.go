@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
-	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 )
 
 // UserRepository stores Users.
@@ -58,6 +58,9 @@ func (r *UserRepository) ChangePassword(ctx context.Context, userID, oldHash, ne
 			return err
 		}
 		changed = true
+		if _, err := tx.Exec(ctx, deleteUnusedLinks, userID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, "DELETE FROM refresh_tokens WHERE user_id = $1", userID); err != nil {
 			return err
 		}
@@ -116,11 +119,52 @@ func (r *UserRepository) List(ctx context.Context, status entity.Status, offset,
 	return users, total, nil
 }
 
+// lockAccount reads a User and holds their row until the transaction ends.
+func lockAccount(ctx context.Context, tx pgx.Tx, id string) (entity.User, bool, error) {
+	rows, err := tx.Query(ctx, "SELECT "+accountColumns+" FROM users WHERE id = $1 FOR UPDATE", id)
+	if err != nil {
+		return entity.User{}, false, err
+	}
+	account, err := pgx.CollectExactlyOneRow(rows, scanAccount)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return entity.User{}, false, nil
+	}
+	if err != nil {
+		return entity.User{}, false, err
+	}
+	return account, true, nil
+}
+
+// SetPassword replaces the password of an active User and ends their sessions and links. See user.Repository.
+func (r *UserRepository) SetPassword(ctx context.Context, actorID, targetID, passwordHash string) (entity.User, bool, error) {
+	var account entity.User
+	var found bool
+	err := asAdmin(ctx, r.pool, actorID, func(tx pgx.Tx) error {
+		var err error
+		account, found, err = lockAccount(ctx, tx, targetID)
+		if err != nil || !found || account.Status != entity.StatusActive {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "UPDATE users SET password_hash = $2 WHERE id = $1", targetID, passwordHash); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, deleteUnusedLinks, targetID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, "DELETE FROM refresh_tokens WHERE user_id = $1", targetID)
+		return err
+	})
+	if err != nil {
+		return entity.User{}, false, err
+	}
+	return account, found, nil
+}
+
 // SetStatus changes the status of a User and, on deactivation, drops their sessions. See user.Repository.
 func (r *UserRepository) SetStatus(ctx context.Context, actorID, targetID string, status entity.Status) (entity.User, bool, error) {
 	var changed entity.User
 	var found bool
-	err := r.asAdmin(ctx, actorID, func(tx pgx.Tx) error {
+	err := asAdmin(ctx, r.pool, actorID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, "UPDATE users SET status = $2 WHERE id = $1 RETURNING "+accountColumns, targetID, status)
 		if err != nil {
 			return err
@@ -131,6 +175,10 @@ func (r *UserRepository) SetStatus(ctx context.Context, actorID, targetID string
 		}
 		found = err == nil
 		if err != nil || status != entity.StatusDeactivated {
+			return err
+		}
+		// A reactivation must not bring an old Reset Link back.
+		if _, err := tx.Exec(ctx, deleteUnusedLinks, targetID); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, "DELETE FROM refresh_tokens WHERE user_id = $1", targetID)
@@ -145,7 +193,7 @@ func (r *UserRepository) SetStatus(ctx context.Context, actorID, targetID string
 // Delete removes a User. Every table that refers to users cascades. See user.Repository.
 func (r *UserRepository) Delete(ctx context.Context, actorID, targetID string) (bool, error) {
 	var found bool
-	err := r.asAdmin(ctx, actorID, func(tx pgx.Tx) error {
+	err := asAdmin(ctx, r.pool, actorID, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, "DELETE FROM users WHERE id = $1", targetID)
 		found = tag.RowsAffected() == 1
 		return err
@@ -158,8 +206,8 @@ func (r *UserRepository) Delete(ctx context.Context, actorID, targetID string) (
 
 // asAdmin runs change in a transaction while actorID is an active Admin. It locks every
 // active Admin, so two of them cannot remove each other at the same moment.
-func (r *UserRepository) asAdmin(ctx context.Context, actorID string, change func(tx pgx.Tx) error) error {
-	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+func asAdmin(ctx context.Context, pool *pgxpool.Pool, actorID string, change func(tx pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
 			"SELECT id FROM users WHERE role = 'admin' AND status = 'active' ORDER BY id FOR UPDATE")
 		if err != nil {
@@ -170,7 +218,7 @@ func (r *UserRepository) asAdmin(ctx context.Context, actorID string, change fun
 			return err
 		}
 		if !slices.Contains(admins, actorID) {
-			return user.ErrActorNotAdmin
+			return domain.ErrActorNotAdmin
 		}
 		return change(tx)
 	})

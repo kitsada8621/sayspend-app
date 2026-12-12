@@ -15,6 +15,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/middleware"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 )
 
@@ -22,7 +23,7 @@ import (
 const publicAuthLimit = 30
 
 // NewApp builds the Fiber app. The web app is served from the same origin, so no CORS headers are sent.
-func NewApp(logger *slog.Logger, service *auth.Service, users *user.Service) *fiber.App {
+func NewApp(logger *slog.Logger, service *auth.Service, users *user.Service, links *link.Service) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: response.ErrorHandler(logger),
 		// The api is only reachable through the web proxy, which names the client in X-Real-IP.
@@ -37,16 +38,21 @@ func NewApp(logger *slog.Logger, service *auth.Service, users *user.Service) *fi
 	// Public routes come first. Everything registered after requireAuth needs an access token.
 	api.Post("/auth/login", publicAuthLimiter(), handler.login)
 	api.Post("/auth/refresh", publicAuthLimiter(), handler.refresh)
+	oneTime := linkHandler{links: links, auth: handler}
+	api.Get("/auth/links/:token", publicAuthLimiter(), oneTime.check)
+	api.Post("/auth/links/:token", publicAuthLimiter(), oneTime.accept)
 	api.Use(handler.requireAuth)
 	api.Post("/auth/logout", handler.logout)
 	api.Get("/me", handler.me)
 	api.Put("/me/password", handler.changePassword)
 
-	admin := adminHandler{users: users, logger: logger}
+	admin := adminHandler{users: users, links: links, logger: logger}
 	adminAPI := api.Group("/admin", handler.requireAdmin)
+	adminAPI.Post("/invitations", admin.invite)
 	adminAPI.Get("/users", admin.listUsers)
 	adminAPI.Post("/users", admin.createUser)
 	adminAPI.Put("/users/:id/status", admin.setUserStatus)
+	adminAPI.Post("/users/:id/password-reset", admin.resetPassword)
 	adminAPI.Delete("/users/:id", admin.deleteUser)
 	return app
 }

@@ -11,12 +11,14 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { UserPlus } from 'lucide-react';
+import { Mail, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CreateUserDialog } from '../components/CreateUserDialog';
 import { DeleteUserDialog } from '../components/DeleteUserDialog';
+import { InviteUserDialog } from '../components/InviteUserDialog';
 import { PageTitle } from '../components/PageTitle';
+import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
 import { useSession } from '../hooks/useSession';
 import { useSetUserStatus, useUsers } from '../hooks/useUsers';
 import type { User } from '../types/auth';
@@ -32,6 +34,8 @@ export function AdminUsersPage() {
   const list = useUsers(page + 1, PAGE_SIZE);
   const setStatus = useSetUserStatus();
   const [creating, setCreating] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [target, setTarget] = useState<User | null>(null);
 
@@ -44,12 +48,29 @@ export function AdminUsersPage() {
     <Stack spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <PageTitle title={t('common:users.title')} />
-        <Button variant="contained" color="accent" startIcon={<UserPlus />} onClick={() => {
-            setStatus.reset();
-            setCreating(true);
-          }}>
-          {t('common:users.create')}
-        </Button>
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+          <Button
+            variant="outlined"
+            startIcon={<Mail />}
+            onClick={() => {
+              setStatus.reset();
+              setInviting(true);
+            }}
+          >
+            {t('common:users.invite')}
+          </Button>
+          <Button
+            variant="contained"
+            color="accent"
+            startIcon={<UserPlus />}
+            onClick={() => {
+              setStatus.reset();
+              setCreating(true);
+            }}
+          >
+            {t('common:users.create')}
+          </Button>
+        </Stack>
       </Stack>
       {error && <Alert severity="error">{error.message}</Alert>}
       {list.isPending && <LinearProgress aria-label={t('common:loading')} />}
@@ -95,6 +116,18 @@ export function AdminUsersPage() {
                               {t(user.status === 'active' ? 'common:users.deactivate' : 'common:users.reactivate')}
                             </Button>
                           )}
+                          {user.status === 'active' && (
+                            <Button
+                              color="inherit"
+                              onClick={() => {
+                                setStatus.reset();
+                                setTarget(user);
+                                setResetting(true);
+                              }}
+                            >
+                              {t('common:users.resetPassword')}
+                            </Button>
+                          )}
                           <Button
                             color="error"
                             onClick={() => {
@@ -129,6 +162,8 @@ export function AdminUsersPage() {
         </>
       )}
       <CreateUserDialog open={creating} onClose={() => setCreating(false)} />
+      <InviteUserDialog open={inviting} onClose={() => setInviting(false)} />
+      <ResetPasswordDialog open={resetting} user={target} onClose={() => setResetting(false)} />
       <DeleteUserDialog open={deleting} user={target} onClose={() => setDeleting(false)} />
     </Stack>
   );

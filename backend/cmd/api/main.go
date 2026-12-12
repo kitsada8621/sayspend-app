@@ -20,9 +20,11 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	apihttp "github.com/kitsada8621/sayspend-app/internal/handler/http"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/config"
+	"github.com/kitsada8621/sayspend-app/internal/infrastructure/mail"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
@@ -84,7 +86,18 @@ func run(logger *slog.Logger) error {
 
 	logger.Info("api starting", "address", listenAddress, "currentMonth", clock.CurrentMonth().String())
 
-	return apihttp.NewApp(logger, service, user.NewService(users, hasher)).Listen(listenAddress, fiber.ListenConfig{
+	links := link.Config{
+		BaseURL:          cfg.AppBaseURL,
+		InvitationTTL:    cfg.InvitationLinkTTL,
+		PasswordResetTTL: cfg.PasswordResetLinkTTL,
+	}
+	if cfg.SMTP.Host != "" {
+		links.Mailer = mail.NewSMTP(cfg.SMTP)
+	}
+
+	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
+		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links))
+	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,
 	})

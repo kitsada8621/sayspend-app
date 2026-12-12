@@ -13,14 +13,19 @@ export type PasswordErrors = Partial<Record<keyof PasswordForm, 'required' | 'to
 // The server counts characters, not UTF-16 units.
 const lengthOf = (value: string) => [...value].length;
 
-export function checkPasswordForm({ currentPassword, newPassword, confirmPassword }: PasswordForm): PasswordErrors {
+export function checkNewPassword(newPassword: string, confirmPassword: string): Omit<PasswordErrors, 'currentPassword'> {
   const errors: PasswordErrors = {};
-  if (!currentPassword) errors.currentPassword = 'required';
-  else if (lengthOf(currentPassword) > MAX_LENGTH) errors.currentPassword = 'tooLong';
   if (!newPassword) errors.newPassword = 'required';
   else if (lengthOf(newPassword) < MIN_LENGTH) errors.newPassword = 'tooShort';
   else if (lengthOf(newPassword) > MAX_LENGTH) errors.newPassword = 'tooLong';
   if (!confirmPassword) errors.confirmPassword = 'required';
   else if (confirmPassword !== newPassword) errors.confirmPassword = 'mismatch';
+  return errors;
+}
+
+export function checkPasswordForm({ currentPassword, newPassword, confirmPassword }: PasswordForm): PasswordErrors {
+  const errors: PasswordErrors = checkNewPassword(newPassword, confirmPassword);
+  if (!currentPassword) errors.currentPassword = 'required';
+  else if (lengthOf(currentPassword) > MAX_LENGTH) errors.currentPassword = 'tooLong';
   return errors;
 }

@@ -43,3 +43,29 @@ type RefreshToken struct {
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
+
+// LinkPurpose is what a OneTimeLink lets its holder do.
+type LinkPurpose string
+
+const (
+	PurposeInvitation    LinkPurpose = "invitation"
+	PurposePasswordReset LinkPurpose = "passwordReset"
+)
+
+// RequiredStatus is the stage a User must be in for a link of this purpose to work.
+func (p LinkPurpose) RequiredStatus() Status {
+	if p == PurposeInvitation {
+		return StatusInvited
+	}
+	return StatusActive
+}
+
+// OneTimeLink is the stored form of an Invitation or Reset Link: only the hash of its token is kept.
+type OneTimeLink struct {
+	Hash      []byte
+	UserID    string
+	Purpose   LinkPurpose
+	ExpiresAt time.Time
+	// UsedAt is zero until the link is used.
+	UsedAt time.Time
+}

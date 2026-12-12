@@ -96,3 +96,26 @@ func (u UserStatus) Validate() []domain.FieldError {
 		return []domain.FieldError{{Field: "status", Rule: "invalidValue"}}
 	}
 }
+
+// The methods of a password reset.
+const (
+	ResetByTemporaryPassword = "temporaryPassword"
+	ResetByLink              = "link"
+)
+
+// PasswordReset is the body of POST /admin/users/{id}/password-reset.
+type PasswordReset struct {
+	Method string `json:"method"`
+}
+
+// Validate returns one error per invalid field.
+func (r PasswordReset) Validate() []domain.FieldError {
+	switch r.Method {
+	case ResetByTemporaryPassword, ResetByLink:
+		return nil
+	case "":
+		return []domain.FieldError{{Field: "method", Rule: "required"}}
+	default:
+		return []domain.FieldError{{Field: "method", Rule: "invalidValue"}}
+	}
+}

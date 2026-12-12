@@ -5,18 +5,23 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/mail"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
 // Config is the validated application configuration.
 type Config struct {
-	DatabaseURL          string
-	JWTSigningKey        []byte
-	MasterEncryptionKey  []byte
-	SMTP                 SMTP
-	SeedAdmin            SeedAdmin
-	Location             *time.Location
+	DatabaseURL         string
+	JWTSigningKey       []byte
+	MasterEncryptionKey []byte
+	SMTP                SMTP
+	SeedAdmin           SeedAdmin
+	Location            *time.Location
+	// AppBaseURL is where Users open the web app. One-time links start with it.
+	AppBaseURL           string
 	InvitationLinkTTL    time.Duration
 	PasswordResetLinkTTL time.Duration
 }
@@ -99,6 +104,16 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.Location = location
 
+	baseURL := getenv("APP_BASE_URL")
+	if baseURL == "" {
+		baseURL = "http://localhost:3000"
+	}
+	if parsed, err := url.Parse(baseURL); err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
+		parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		fail("APP_BASE_URL", "must be an http or https URL")
+	}
+	cfg.AppBaseURL = strings.TrimRight(baseURL, "/")
+
 	if host := getenv("SMTP_HOST"); host != "" {
 		port, err := strconv.Atoi(getenv("SMTP_PORT"))
 		if err != nil || port < 1 || port > 65535 {
@@ -110,6 +125,11 @@ func Load(getenv func(string) string) (Config, error) {
 			Username: getenv("SMTP_USERNAME"),
 			Password: getenv("SMTP_PASSWORD"),
 			From:     required("SMTP_FROM"),
+		}
+		if cfg.SMTP.From != "" {
+			if _, err := mail.ParseAddress(cfg.SMTP.From); err != nil {
+				fail("SMTP_FROM", "must be an email address")
+			}
 		}
 	}
 

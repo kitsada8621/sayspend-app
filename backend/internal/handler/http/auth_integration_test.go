@@ -24,9 +24,12 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
+
+const testBaseURL = "https://sayspend.example"
 
 // server is the real app on a real database, with a clock the test can move.
 type server struct {
@@ -47,7 +50,14 @@ func newServer(t *testing.T) *server {
 	return newServerOn(t, os.Getenv("DATABASE_URL"))
 }
 
-func newServerOn(t *testing.T, databaseURL string) *server {
+type serverOption func(*link.Config)
+
+// withMailer turns email on.
+func withMailer(mailer link.Mailer) serverOption {
+	return func(config *link.Config) { config.Mailer = mailer }
+}
+
+func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *server {
 	t.Helper()
 	ctx := context.Background()
 	pool, err := postgres.Open(ctx, databaseURL)
@@ -71,7 +81,12 @@ func newServerOn(t *testing.T, databaseURL string) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()))
+	config := link.Config{BaseURL: testBaseURL, InvitationTTL: 7 * 24 * time.Hour, PasswordResetTTL: 24 * time.Hour}
+	for _, option := range options {
+		option(&config)
+	}
+	links := link.NewService(postgres.NewLinkRepository(pool), security.NewArgon2id(), now, config)
+	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()), links)
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {
 			t.Fatal(err)

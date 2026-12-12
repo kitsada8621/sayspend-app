@@ -53,6 +53,17 @@ const TEXT = {
     required: 'กรุณากรอกข้อมูลช่องนี้',
     invalid: 'กรุณากรอกอีเมลให้ถูกต้อง',
     next: 'หน้าถัดไป',
+    invite: 'เชิญผู้ใช้',
+    sendInvite: 'สร้างคำเชิญ',
+    link: 'ลิงก์',
+    copy: 'คัดลอกลิงก์',
+    copied: 'คัดลอกแล้ว',
+    emailed: 'ส่งลิงก์ไปที่อีเมลแล้ว',
+    notEmailed: 'ไม่ได้ส่งอีเมล กรุณาคัดลอกลิงก์ส่งให้ผู้ใช้',
+    reset: 'รีเซ็ตรหัสผ่าน',
+    byLink: 'ลิงก์ตั้งรหัสผ่านใหม่',
+    byTemporary: 'รหัสผ่านชั่วคราว',
+    issue: 'ยืนยัน',
   },
   en: {
     nav: 'Users',
@@ -72,6 +83,17 @@ const TEXT = {
     required: 'This field is required',
     invalid: 'Enter a valid email address',
     next: 'Next page',
+    invite: 'Invite user',
+    sendInvite: 'Create invitation',
+    link: 'Link',
+    copy: 'Copy link',
+    copied: 'Copied',
+    emailed: 'The link was emailed to the user.',
+    notEmailed: 'No email was sent. Copy the link and give it to the user.',
+    reset: 'Reset password',
+    byLink: 'Reset Link',
+    byTemporary: 'Temporary Password',
+    issue: 'Confirm',
   },
 };
 
@@ -220,6 +242,96 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     await user.click(screen.getByRole('button', { name: text.confirmRemove }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('server says no');
+  });
+
+  const LINK = 'https://sayspend.example/set-password#abc';
+  const issued = (emailSent: boolean) => ({ link: LINK, expiresAt: '2026-01-08T00:00:00Z', emailSent });
+  const linkValue = async () => ((await screen.findByLabelText(text.link, { selector: 'input' })) as HTMLInputElement).value;
+
+  it('invites by email and offers the link to copy', async () => {
+    let sent: unknown;
+    server.use(
+      http.post(apiUrl('/admin/invitations'), async ({ request }) => {
+        sent = await request.json();
+        return success(issued(false));
+      }),
+    );
+    const user = await openPage();
+
+    await user.click(screen.getByRole('button', { name: text.invite }));
+    await user.type(screen.getByLabelText(text.email, { selector: 'input' }), 'new@example.com');
+    await user.click(screen.getByRole('button', { name: text.sendInvite }));
+
+    expect(await linkValue()).toBe(LINK);
+    expect(sent).toEqual({ email: 'new@example.com' });
+    expect(screen.getByText(text.notEmailed)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: text.copy }));
+    expect(await screen.findByRole('button', { name: text.copied })).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe(LINK);
+
+    await user.click(screen.getByRole('button', { name: text.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: text.invite }));
+    expect(screen.queryByDisplayValue(LINK)).toBeNull();
+  });
+
+  it('says when the invitation was emailed, and shows what the server refuses', async () => {
+    server.use(http.post(apiUrl('/admin/invitations'), () => failure(409, 'CONFLICT', 'server says taken'), { once: true }));
+    const user = await openPage();
+    await user.click(screen.getByRole('button', { name: text.invite }));
+    await user.type(screen.getByLabelText(text.email, { selector: 'input' }), 'new@example.com');
+
+    await user.click(screen.getByRole('button', { name: text.sendInvite }));
+    expect((await screen.findByRole('alert')).textContent).toContain('server says taken');
+
+    server.use(http.post(apiUrl('/admin/invitations'), () => success(issued(true))));
+    await user.click(screen.getByRole('button', { name: text.sendInvite }));
+    expect(await screen.findByText(text.emailed)).toBeTruthy();
+  });
+
+  it('resets a password with a Reset Link', async () => {
+    let sent: unknown;
+    server.use(
+      http.post(apiUrl('/admin/users/u2/password-reset'), async ({ request }) => {
+        sent = await request.json();
+        return success({ method: 'link', ...issued(false) });
+      }),
+    );
+    const user = await openPage();
+
+    await user.click(row(MEMBER.email).getByRole('button', { name: text.reset }));
+    expect(screen.getByRole('dialog').textContent).toContain(MEMBER.email);
+    await user.click(screen.getByRole('radio', { name: text.byLink }));
+    await user.click(screen.getByRole('button', { name: text.issue }));
+
+    expect(await linkValue()).toBe(LINK);
+    expect(sent).toEqual({ method: 'link' });
+  });
+
+  it('resets a password with a Temporary Password', async () => {
+    let sent: unknown;
+    server.use(
+      http.post(apiUrl('/admin/users/u2/password-reset'), async ({ request }) => {
+        sent = await request.json();
+        return success({ method: 'temporaryPassword', temporaryPassword: 'TEMP-5678' });
+      }),
+    );
+    const user = await openPage();
+
+    await user.click(row(MEMBER.email).getByRole('button', { name: text.reset }));
+    await user.click(screen.getByRole('radio', { name: text.byTemporary }));
+    await user.click(screen.getByRole('button', { name: text.issue }));
+
+    // The radio carries the same words, so the password is found by its value.
+    expect(await screen.findByDisplayValue('TEMP-5678')).toBeTruthy();
+    expect(sent).toEqual({ method: 'temporaryPassword' });
+  });
+
+  it('offers a password reset only to active users', async () => {
+    users = [ADMIN, { ...MEMBER, status: 'invited' }];
+    await openPage();
+
+    expect(row(MEMBER.email).queryByRole('button', { name: text.reset })).toBeNull();
   });
 
   it('turns the pages', async () => {

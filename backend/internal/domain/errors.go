@@ -1,7 +1,10 @@
 // Package domain holds the business entities and rules.
 package domain
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 // Code is a stable error code from the API catalog.
 type Code string
@@ -18,6 +21,9 @@ const (
 	CodeRateLimited  Code = "RATE_LIMITED"
 	CodeInternal     Code = "INTERNAL_ERROR"
 )
+
+// ErrActorNotAdmin reports that the Admin making a change stopped being an active Admin.
+var ErrActorNotAdmin = errors.New("the actor is not an active admin")
 
 // Error is an expected failure.
 type Error struct {

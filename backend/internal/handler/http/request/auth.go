@@ -71,15 +71,36 @@ func (p ChangePassword) Validate() []domain.FieldError {
 	case utf8.RuneCountInString(p.CurrentPassword) > auth.MaxPasswordLength:
 		fail("currentPassword", "maxLength")
 	}
-	switch length := utf8.RuneCountInString(p.NewPassword); {
-	case length == 0:
-		fail("newPassword", "required")
-	case length < auth.MinPasswordLength:
-		fail("newPassword", "passwordMinLength")
-	case length > auth.MaxPasswordLength:
-		fail("newPassword", "maxLength")
+	if rule := newPasswordRule(p.NewPassword); rule != "" {
+		fail("newPassword", rule)
 	}
 	return fields
+}
+
+// newPasswordRule names the rule a password being set breaks, or nothing.
+func newPasswordRule(value string) string {
+	switch length := utf8.RuneCountInString(value); {
+	case length == 0:
+		return "required"
+	case length < auth.MinPasswordLength:
+		return "passwordMinLength"
+	case length > auth.MaxPasswordLength:
+		return "maxLength"
+	}
+	return ""
+}
+
+// SetPassword is the body of POST /auth/links/{token}.
+type SetPassword struct {
+	Password string `json:"password"`
+}
+
+// Validate returns one error per invalid field.
+func (p SetPassword) Validate() []domain.FieldError {
+	if rule := newPasswordRule(p.Password); rule != "" {
+		return []domain.FieldError{{Field: "password", Rule: rule}}
+	}
+	return nil
 }
 
 // Bind decodes a JSON body into dest, rejecting unknown fields, and validates it.

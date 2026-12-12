@@ -11,6 +11,8 @@ export const router = createBrowserRouter([
     HydrateFallback: () => null,
     children: [
       { path: '/login', lazy: async () => ({ Component: (await import('../pages/LoginPage')).LoginPage }) },
+      // Public: the one-time token is all that the holder of a link has.
+      { path: '/set-password', lazy: async () => ({ Component: (await import('../pages/SetPasswordPage')).SetPasswordPage }) },
       {
         Component: RequireAuth,
         children: [

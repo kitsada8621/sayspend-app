@@ -32,3 +32,29 @@ type CreatedUser struct {
 	User              User   `json:"user"`
 	TemporaryPassword string `json:"temporaryPassword"`
 }
+
+// LinkResult is a new Invitation or Reset Link, which is shown this once.
+type LinkResult struct {
+	Link      string    `json:"link"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	EmailSent bool      `json:"emailSent"`
+}
+
+// LinkInfo is what the set-password page learns about a usable link.
+type LinkInfo struct {
+	Purpose   entity.LinkPurpose `json:"purpose"`
+	Email     string             `json:"email"`
+	ExpiresAt time.Time          `json:"expiresAt"`
+}
+
+// TemporaryPassword is the outcome of a password reset by Temporary Password.
+type TemporaryPassword struct {
+	Method            string `json:"method"`
+	TemporaryPassword string `json:"temporaryPassword"`
+}
+
+// ResetLink is the outcome of a password reset by link.
+type ResetLink struct {
+	Method string `json:"method"`
+	LinkResult
+}

@@ -18,7 +18,7 @@ import (
 )
 
 // newAdminServer runs on a database of its own, so that a test knows every User and Admin in it.
-func newAdminServer(t *testing.T) *server {
+func newAdminServer(t *testing.T, options ...serverOption) *server {
 	t.Helper()
 	ctx := context.Background()
 	shared := os.Getenv("DATABASE_URL")
@@ -43,7 +43,7 @@ func newAdminServer(t *testing.T) *server {
 		t.Fatal("DATABASE_URL is not a URL")
 	}
 	own.Path = "/" + name
-	return newServerOn(t, own.String())
+	return newServerOn(t, own.String(), options...)
 }
 
 // admin seeds an Admin and logs them in.

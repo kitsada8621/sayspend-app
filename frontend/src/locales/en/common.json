@@ -79,6 +79,38 @@
     "createdTitle": "User created",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "pageRange": "{{from}}–{{to}} of {{count}}"
+    "pageRange": "{{from}}–{{to}} of {{count}}",
+    "invite": "Invite user",
+    "inviteTitle": "Invite user",
+    "sendInvite": "Create invitation",
+    "invitedTitle": "Invitation created",
+    "resetPassword": "Reset password",
+    "resetTitle": "Reset password",
+    "resetFor": "Choose how to reset the password of {{email}}.",
+    "byLink": "Reset Link",
+    "byLinkHint": "The user chooses the new password. The old one works until then.",
+    "byTemporaryPassword": "Temporary Password",
+    "byTemporaryPasswordHint": "Replaces the password now and logs the user out everywhere.",
+    "confirmReset": "Confirm",
+    "linkTitle": "Reset Link created",
+    "temporaryTitle": "Password reset"
+  },
+  "link": {
+    "label": "Link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "emailed": "The link was emailed to the user.",
+    "notEmailed": "No email was sent. Copy the link and give it to the user.",
+    "hint": "Works once, until {{expiresAt}}. It is not shown again."
+  },
+  "setPassword": {
+    "invitationTitle": "Set a password to get started",
+    "resetTitle": "Set a new password",
+    "account": "Account: {{email}}",
+    "done": "Your password is set. You can log in now.",
+    "login": "Go to login",
+    "deadTitle": "This link cannot be used",
+    "missing": "The link is incomplete. Open the whole link that you received.",
+    "retry": "Try again"
   }
 }

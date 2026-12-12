@@ -4,6 +4,8 @@ import (
 	"embed"
 	"encoding/json"
 	"strings"
+
+	"github.com/gofiber/fiber/v3"
 )
 
 //go:embed locales/*.json
@@ -15,6 +17,11 @@ const defaultLanguage = "th"
 var messages = map[string]map[string]string{
 	"th": mustReadLocale("th"),
 	"en": mustReadLocale("en"),
+}
+
+// Text returns the message of key in the language of the request.
+func Text(c fiber.Ctx, key string) string {
+	return messages[language(c.Get(fiber.HeaderAcceptLanguage))][key]
 }
 
 // mustReadLocale panics on a broken file: it is embedded, so only a bad build can cause it.

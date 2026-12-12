@@ -37,6 +37,17 @@ func TestLoadAppliesDefaults(t *testing.T) {
 	}
 }
 
+func TestLoadTrimsTheBaseURL(t *testing.T) {
+	env := validEnv()
+	env["APP_BASE_URL"] = "https://sayspend.example/"
+
+	cfg, err := load(env)
+
+	if err != nil || cfg.AppBaseURL != "https://sayspend.example" {
+		t.Errorf("AppBaseURL = %q, err = %v", cfg.AppBaseURL, err)
+	}
+}
+
 func TestLoadRejectsInvalidEnv(t *testing.T) {
 	tests := []struct {
 		name string
@@ -50,6 +61,9 @@ func TestLoadRejectsInvalidEnv(t *testing.T) {
 		{"bad lifetime", map[string]string{"INVITATION_LINK_TTL": "7d"}, "INVITATION_LINK_TTL"},
 		{"negative lifetime", map[string]string{"PASSWORD_RESET_LINK_TTL": "-1h"}, "PASSWORD_RESET_LINK_TTL"},
 		{"SMTP host without sender", map[string]string{"SMTP_HOST": "mail", "SMTP_PORT": "587"}, "SMTP_FROM"},
+		{"base URL without scheme", map[string]string{"APP_BASE_URL": "sayspend.example"}, "APP_BASE_URL"},
+		{"base URL with a query", map[string]string{"APP_BASE_URL": "https://sayspend.example/?a=1"}, "APP_BASE_URL"},
+		{"SMTP sender not an address", map[string]string{"SMTP_HOST": "mail", "SMTP_PORT": "587", "SMTP_FROM": "nobody"}, "SMTP_FROM"},
 		{"seeder without password", map[string]string{"SEED_ADMIN_ENABLED": "true", "SEED_ADMIN_EMAIL": "a@example.com"}, "SEED_ADMIN_PASSWORD"},
 		{"seeder flag not a boolean", map[string]string{"SEED_ADMIN_ENABLED": "yes please"}, "SEED_ADMIN_ENABLED"},
 	}

@@ -1,4 +1,5 @@
 import type { User } from '../types/auth';
+import type { IssuedLink, PasswordReset, PasswordResetMethod } from '../types/link';
 import type { CreatedUser, SettableStatus } from '../types/user';
 import { request } from './client';
 
@@ -22,4 +23,12 @@ export function putUserStatus(id: string, status: SettableStatus) {
 
 export function deleteUser(id: string) {
   return request<undefined>(`/admin/users/${id}`, { method: 'DELETE' });
+}
+
+export function postInvitation(email: string) {
+  return request<IssuedLink>('/admin/invitations', jsonBody('POST', { email }));
+}
+
+export function postPasswordReset(id: string, method: PasswordResetMethod) {
+  return request<PasswordReset>(`/admin/users/${id}/password-reset`, jsonBody('POST', { method }));
 }

@@ -19,5 +19,13 @@
   "rule.email": "Enter a valid email address",
   "rule.maxLength": "This value is too long",
   "rule.passwordMinLength": "The password must be at least 8 characters",
-  "rule.incorrectPassword": "The current password is incorrect"
+  "rule.incorrectPassword": "The current password is incorrect",
+  "reason.link_invalid": "This link is not valid. Ask your Admin for a new one",
+  "reason.link_expired": "This link has expired. Ask your Admin for a new one",
+  "reason.link_used": "This link has already been used. Ask your Admin for a new one",
+  "reason.own_password": "Change your own password from the profile menu",
+  "mail.invitation.subject": "Your SaySpend invitation",
+  "mail.invitation.body": "You have been invited to SaySpend. Open this link to set your password. It works once.",
+  "mail.passwordReset.subject": "Set a new SaySpend password",
+  "mail.passwordReset.body": "Open this link to set a new SaySpend password. It works once."
 }

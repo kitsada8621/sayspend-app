@@ -36,10 +36,9 @@ func (s *Service) List(ctx context.Context, status entity.Status, page, pageSize
 
 // Create adds an active User and returns their Temporary Password, which is not stored.
 func (s *Service) Create(ctx context.Context, email string) (entity.User, string, error) {
-	password := rand.Text()[:temporaryPasswordLength]
-	hash, err := s.hasher.Hash(password)
+	password, hash, err := s.temporaryPassword()
 	if err != nil {
-		return entity.User{}, "", fmt.Errorf("hash password: %w", err)
+		return entity.User{}, "", err
 	}
 	created, ok, err := s.users.CreateIfAbsent(ctx, entity.User{
 		Email:        entity.NormalizeEmail(email),
@@ -54,6 +53,38 @@ func (s *Service) Create(ctx context.Context, email string) (entity.User, string
 		return entity.User{}, "", &domain.Error{Code: domain.CodeConflict, Reason: "email_taken"}
 	}
 	return created, password, nil
+}
+
+// ResetPassword gives another active User a new Temporary Password, which is not stored.
+func (s *Service) ResetPassword(ctx context.Context, actorID, targetID string) (string, error) {
+	// Their own password needs the current one, which this route does not ask for.
+	if actorID == targetID {
+		return "", &domain.Error{Code: domain.CodeBusinessRule, Reason: "own_password"}
+	}
+	password, hash, err := s.temporaryPassword()
+	if err != nil {
+		return "", err
+	}
+	target, found, err := s.users.SetPassword(ctx, actorID, targetID, hash)
+	if err != nil {
+		return "", changeError("reset password", err)
+	}
+	if !found {
+		return "", &domain.Error{Code: domain.CodeNotFound}
+	}
+	if target.Status != entity.StatusActive {
+		return "", &domain.Error{Code: domain.CodeBusinessRule}
+	}
+	return password, nil
+}
+
+func (s *Service) temporaryPassword() (password, hash string, err error) {
+	password = rand.Text()[:temporaryPasswordLength]
+	hash, err = s.hasher.Hash(password)
+	if err != nil {
+		return "", "", fmt.Errorf("hash password: %w", err)
+	}
+	return password, hash, nil
 }
 
 // SetStatus deactivates or reactivates another User.
@@ -110,7 +141,7 @@ func refuseSelf(actorID, targetID string) error {
 
 func changeError(action string, err error) error {
 	// The Admin lost the role after the request was let in.
-	if errors.Is(err, ErrActorNotAdmin) {
+	if errors.Is(err, domain.ErrActorNotAdmin) {
 		return &domain.Error{Code: domain.CodeUnauthorized}
 	}
 	return fmt.Errorf("%s: %w", action, err)
