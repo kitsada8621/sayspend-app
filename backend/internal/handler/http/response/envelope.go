@@ -47,8 +47,11 @@ func Created(c fiber.Ctx, data any) error {
 
 // Page writes a 200 envelope for one page of a list.
 func Page(c fiber.Ctx, items any, page, pageSize, totalItems int) error {
-	meta := PageMeta{Page: page, PageSize: pageSize, TotalItems: totalItems, TotalPages: (totalItems + pageSize - 1) / pageSize}
-	return success(c, fiber.StatusOK, codeSuccess, items, meta)
+	return success(c, fiber.StatusOK, codeSuccess, items, pageMeta(page, pageSize, totalItems))
+}
+
+func pageMeta(page, pageSize, totalItems int) PageMeta {
+	return PageMeta{Page: page, PageSize: pageSize, TotalItems: totalItems, TotalPages: (totalItems + pageSize - 1) / pageSize}
 }
 
 func success(c fiber.Ctx, status int, code domain.Code, data, meta any) error {

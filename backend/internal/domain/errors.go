@@ -28,6 +28,12 @@ var ErrActorNotAdmin = errors.New("the actor is not an active admin")
 // ErrNameTaken reports that the User already has an item of that name.
 var ErrNameTaken = errors.New("the name is already taken")
 
+// ErrUnknownCategory and ErrUnknownPaymentMethod report that the User has no such label.
+var (
+	ErrUnknownCategory      = errors.New("the user has no such category")
+	ErrUnknownPaymentMethod = errors.New("the user has no such payment method")
+)
+
 // Error is an expected failure.
 type Error struct {
 	Code   Code

@@ -142,5 +142,49 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "range": "{{from}}–{{to}} of {{count}}"
+  },
+  "month": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "pick": "Choose a month",
+    "range": "Date range"
+  },
+  "expense": {
+    "add": "Add Expense",
+    "editTitle": "Edit Expense",
+    "deleteTitle": "Delete Expense",
+    "deleteWarning": "Delete {{name}}? This cannot be undone.",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "confirmDelete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "name": "Name",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "paymentMethod": "Payment Method",
+    "note": "Note",
+    "actions": "Actions",
+    "noCategory": "No category",
+    "noPaymentMethod": "Unspecified",
+    "paid": "Paid",
+    "unpaid": "Unpaid",
+    "all": "All",
+    "empty": "No Expenses",
+    "total": "Total {{amount}}",
+    "filter": {
+      "from": "From date",
+      "to": "To date",
+      "status": "Status",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "amount": "Enter an amount greater than 0 with at most 2 decimals"
+    }
   }
 }

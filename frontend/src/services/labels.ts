@@ -7,6 +7,16 @@ export async function listLabels(kind: LabelKind, page: number, pageSize: number
   return { labels: data, totalItems: Number(meta?.totalItems ?? 0) };
 }
 
+// Every Label, for the choices of a filter or a form. The API gives at most 100 at a time.
+export async function listAllLabels(kind: LabelKind) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const { labels, totalItems } = await listLabels(kind, page, 100);
+    all.push(...labels);
+    if (labels.length === 0 || all.length >= totalItems) return all;
+  }
+}
+
 // Without an id it creates one.
 export async function saveLabel(kind: LabelKind, id: string | undefined, name: string) {
   if (id) await putLabel(kind, id, name.trim());

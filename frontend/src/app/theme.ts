@@ -50,6 +50,7 @@ export const theme = createTheme({
   components: {
     // MUI tints raised surfaces in dark mode, which would leave the palette.
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    MuiButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
     MuiIconButton: { styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } } },
     MuiListItemButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
     MuiMenuItem: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },

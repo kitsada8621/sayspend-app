@@ -33,3 +33,18 @@ func (c Clock) CurrentMonth() Month {
 	year, month, _ := c.now().In(c.location).Date()
 	return Month{Year: year, Month: month}
 }
+
+// ParseMonth reads a month written as YYYY-MM.
+func ParseMonth(text string) (Month, bool) {
+	parsed, err := time.Parse("2006-01", text)
+	if err != nil || parsed.Year() < 1 {
+		return Month{}, false
+	}
+	return Month{Year: parsed.Year(), Month: parsed.Month()}, true
+}
+
+// Days returns the first and the last day of the Month, each as midnight UTC.
+func (m Month) Days() (first, last time.Time) {
+	first = time.Date(m.Year, m.Month, 1, 0, 0, 0, 0, time.UTC)
+	return first, first.AddDate(0, 1, -1)
+}

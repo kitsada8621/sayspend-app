@@ -15,6 +15,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/middleware"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
@@ -31,6 +32,7 @@ func NewApp(
 	links *link.Service,
 	categories *label.Service,
 	paymentMethods *label.Service,
+	expenses *expense.Service,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: response.ErrorHandler(logger),
@@ -56,6 +58,8 @@ func NewApp(
 
 	labelHandler{labels: categories}.register(api, "/categories", handler.requireActiveUser)
 	labelHandler{labels: paymentMethods}.register(api, "/payment-methods", handler.requireActiveUser)
+
+	expenseHandler{expenses: expenses}.register(api, "/expenses", handler.requireActiveUser)
 
 	admin := adminHandler{users: users, links: links, logger: logger}
 	adminAPI := api.Group("/admin", handler.requireAdmin)
