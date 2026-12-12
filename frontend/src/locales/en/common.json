@@ -24,5 +24,14 @@
   },
   "error": {
     "unexpected": "Something went wrong"
-  }
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "required": "This field is required",
+    "invalidEmail": "Enter a valid email address",
+    "logout": "Log out"
+  },
+  "loading": "Loading"
 }

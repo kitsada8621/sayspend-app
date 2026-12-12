@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { PreferenceMenus } from './PreferenceMenus';
+import { ProfileMenu } from './ProfileMenu';
 
 const SIDEBAR_WIDTH = 260;
 
@@ -59,6 +60,9 @@ export function AppShell() {
             </ListItem>
           ))}
         </List>
+      </Box>
+      <Box sx={{ mt: 'auto', p: 1 }}>
+        <ProfileMenu />
       </Box>
     </>
   );

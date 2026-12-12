@@ -1,6 +1,8 @@
 // Package domain holds the business entities and rules.
 package domain
 
+import "time"
+
 // Code is a stable error code from the API catalog.
 type Code string
 
@@ -21,6 +23,10 @@ const (
 type Error struct {
 	Code   Code
 	Fields []FieldError
+	// Reason picks a message more precise than the one for Code.
+	Reason string
+	// RetryAfter tells a rate-limited client how long to wait.
+	RetryAfter time.Duration
 }
 
 // FieldError names the rule an input field broke.

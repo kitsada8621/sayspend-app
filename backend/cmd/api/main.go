@@ -21,6 +21,8 @@ import (
 	apihttp "github.com/kitsada8621/sayspend-app/internal/handler/http"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/config"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
+	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
 
@@ -59,9 +61,27 @@ func run(logger *slog.Logger) error {
 	}
 
 	clock := valueobject.NewClock(time.Now, cfg.Location)
+	service, err := auth.NewService(
+		postgres.NewUserRepository(pool),
+		postgres.NewRefreshTokenRepository(pool),
+		security.NewArgon2id(),
+		security.NewJWT(cfg.JWTSigningKey, time.Now),
+		time.Now,
+	)
+	if err != nil {
+		return err
+	}
+	if cfg.SeedAdmin.Enabled {
+		created, err := service.SeedAdmin(ctx, cfg.SeedAdmin.Email, cfg.SeedAdmin.Password)
+		if err != nil {
+			return fmt.Errorf("seed admin: %w", err)
+		}
+		logger.Info("auth event", "event", "seedAdmin", "created", created)
+	}
+
 	logger.Info("api starting", "address", listenAddress, "currentMonth", clock.CurrentMonth().String())
 
-	return apihttp.NewApp(logger).Listen(listenAddress, fiber.ListenConfig{
+	return apihttp.NewApp(logger, service).Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,
 	})

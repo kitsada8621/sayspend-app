@@ -1,9 +1,10 @@
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../app/i18n';
-import { ApiError, request } from './client';
+import { apiUrl, failure, session, success } from '../test/api';
+import { ApiError, onSessionExpired, request, setAccessToken } from './client';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -67,5 +68,60 @@ describe('api client errors', () => {
     vi.spyOn(window, 'fetch').mockResolvedValueOnce(response);
 
     await expect(request('/things', { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('api client with an expired access token', () => {
+  const expired = () => failure(401, 'TOKEN_EXPIRED', 'expired');
+  // Answers only the access token the refresh hands out.
+  const things = http.get(url, ({ request }) =>
+    request.headers.get('Authorization') === 'Bearer access-2' ? success('ok') : expired(),
+  );
+  let refreshes = 0;
+  let ended = 0;
+
+  beforeEach(() => {
+    refreshes = 0;
+    ended = 0;
+    setAccessToken('access-1');
+    onSessionExpired(() => (ended += 1));
+    server.use(
+      http.post(apiUrl('/auth/refresh'), () => {
+        refreshes += 1;
+        return session('access-2');
+      }),
+    );
+  });
+
+  it('refreshes once for requests that fail together, then repeats them', async () => {
+    server.use(things);
+
+    const results = await Promise.all([request('/things'), request('/things')]);
+
+    expect(results.map((result) => result.data)).toEqual(['ok', 'ok']);
+    expect(refreshes).toBe(1);
+    expect(ended).toBe(0);
+  });
+
+  it('ends the session when the repeated request is still refused', async () => {
+    server.use(http.get(url, expired));
+
+    await expect(request('/things')).rejects.toMatchObject({ code: 'TOKEN_EXPIRED' });
+    expect(refreshes).toBe(1);
+    expect(ended).toBe(1);
+  });
+
+  it('keeps the session when the refresh could not be answered', async () => {
+    server.use(things, http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+
+    await expect(request('/things')).rejects.toMatchObject({ status: 0 });
+    expect(ended).toBe(0);
+  });
+
+  it('ends the session when the refresh is refused', async () => {
+    server.use(things, http.post(apiUrl('/auth/refresh'), () => failure(401, 'UNAUTHORIZED', 'Please log in')));
+
+    await expect(request('/things')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(ended).toBe(1);
   });
 });

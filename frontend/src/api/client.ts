@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import type { ApiFieldError, ApiResponse } from '../types/api';
+import type { AuthToken } from '../types/auth';
 
 const BASE_PATH = '/api/v1';
 
@@ -20,9 +21,79 @@ function unexpectedError(status: number) {
   return new ApiError(status, 'INTERNAL_ERROR', i18n.t('common:error.unexpected'));
 }
 
+// The access token lives in memory only. The refresh token is a cookie that scripts cannot read.
+let accessToken: string | null = null;
+let notifySessionExpired = () => {};
+let refreshing: Promise<AuthToken> | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+/** Registers what happens when the session cannot be continued. */
+export function onSessionExpired(listener: () => void) {
+  notifySessionExpired = listener;
+}
+
+/** Trades the refresh cookie for a new access token. Callers at the same time share one request. */
+export function refreshSession(): Promise<AuthToken> {
+  refreshing ??= withRefreshLock(async () => {
+    const { data } = await send<AuthToken>('/auth/refresh', { method: 'POST' });
+    if (!data) throw unexpectedError(200);
+    accessToken = data.accessToken;
+    return data;
+  }).finally(() => (refreshing = null));
+  return refreshing;
+}
+
+// Tabs share the cookie, and a refresh token works once: two tabs refreshing with the same
+// one would look like theft and end the session. So they take turns.
+function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
+  return 'locks' in navigator ? navigator.locks.request('sayspend-refresh', run) : run();
+}
+
+/** Calls the API. An expired access token is refreshed once and the request repeated. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResponse<T>> {
+  const sentToken = accessToken;
+  try {
+    return await send<T>(path, init);
+  } catch (error) {
+    if (!isExpired(error)) throw error;
+  }
+
+  // Another request may have refreshed while this one was on its way.
+  if (accessToken === sentToken) {
+    try {
+      await refreshSession();
+    } catch (error) {
+      // Only a refusal ends the session. After an outage the next request tries again,
+      // and the screen never claims a logout the server has not done.
+      if (error instanceof ApiError && error.status === 401) endSession();
+      throw error;
+    }
+  }
+
+  try {
+    return await send<T>(path, init);
+  } catch (error) {
+    if (isExpired(error)) endSession();
+    throw error;
+  }
+}
+
+function isExpired(error: unknown) {
+  return error instanceof ApiError && error.code === 'TOKEN_EXPIRED';
+}
+
+function endSession() {
+  accessToken = null;
+  notifySessionExpired();
+}
+
+async function send<T>(path: string, init: RequestInit): Promise<ApiResponse<T>> {
   const headers = new Headers(init.headers);
   headers.set('Accept-Language', i18n.language);
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
 
   let response: Response;
   try {

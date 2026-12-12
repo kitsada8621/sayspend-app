@@ -49,7 +49,7 @@ func send(t *testing.T, app *fiber.App, method, path, language string) (int, str
 }
 
 func TestUnknownRouteReturnsLocalizedNotFound(t *testing.T) {
-	app := NewApp(slog.New(slog.DiscardHandler))
+	app := NewApp(slog.New(slog.DiscardHandler), nil)
 
 	tests := []struct {
 		name     string
@@ -64,7 +64,7 @@ func TestUnknownRouteReturnsLocalizedNotFound(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status, body, env := send(t, app, "GET", "/api/v1/nope", tt.language)
+			status, body, env := send(t, app, "GET", "/nope", tt.language)
 
 			if status != 404 || env.Status != 404 || env.Code != "NOT_FOUND" || env.Message != tt.want {
 				t.Errorf("got %d %s", status, body)
@@ -83,7 +83,7 @@ func TestUnknownRouteReturnsLocalizedNotFound(t *testing.T) {
 
 func TestErrorsBecomeEnvelopes(t *testing.T) {
 	var logs strings.Builder
-	app := NewApp(slog.New(slog.NewJSONHandler(&logs, nil)))
+	app := NewApp(slog.New(slog.NewJSONHandler(&logs, nil)), nil)
 	app.Get("/test/panic", func(fiber.Ctx) error { panic("boom") })
 	app.Get("/test/unknown", func(fiber.Ctx) error { return errors.New("pq: relation users does not exist") })
 	app.Get("/test/invalid", func(fiber.Ctx) error {

@@ -5,26 +5,14 @@ import (
 	"crypto/rand"
 	"errors"
 	"log/slog"
+	"math"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 )
-
-// envelope is the body of an error response. The field order is part of the contract.
-type envelope struct {
-	Status  int          `json:"status"`
-	Code    domain.Code  `json:"code"`
-	Message string       `json:"message"`
-	Errors  []fieldError `json:"errors,omitempty"`
-	TraceID string       `json:"traceId"`
-}
-
-type fieldError struct {
-	Field   string `json:"field"`
-	Message string `json:"message"`
-}
 
 // statuses is the one place that maps an error code to its HTTP status.
 var statuses = map[domain.Code]int{
@@ -52,6 +40,12 @@ func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 			Code:    failure.Code,
 			Message: locale[string(failure.Code)],
 			TraceID: TraceID(c),
+		}
+		if failure.Reason != "" {
+			body.Message = locale["reason."+failure.Reason]
+		}
+		if failure.RetryAfter > 0 {
+			c.Set(fiber.HeaderRetryAfter, strconv.Itoa(int(math.Ceil(failure.RetryAfter.Seconds()))))
 		}
 		for _, field := range failure.Fields {
 			body.Errors = append(body.Errors, fieldError{Field: field.Field, Message: locale["rule."+field.Rule]})
