@@ -1,3 +1,5 @@
+import { lengthOf } from './lengthOf';
+
 // The limits come from the API contract.
 const MIN_LENGTH = 8;
 const MAX_LENGTH = 128;
@@ -9,9 +11,6 @@ export interface PasswordForm {
 }
 
 export type PasswordErrors = Partial<Record<keyof PasswordForm, 'required' | 'tooShort' | 'tooLong' | 'mismatch'>>;
-
-// The server counts characters, not UTF-16 units.
-const lengthOf = (value: string) => [...value].length;
 
 export function checkNewPassword(newPassword: string, confirmPassword: string): Omit<PasswordErrors, 'currentPassword'> {
   const errors: PasswordErrors = {};

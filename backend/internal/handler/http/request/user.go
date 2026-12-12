@@ -17,15 +17,43 @@ const (
 	maxPageSize     = 100
 )
 
-// UserList is the query of GET /admin/users.
-type UserList struct {
+// Paging is the page of a list a request asks for.
+type Paging struct {
 	Page     int
 	PageSize int
-	Status   entity.Status
+}
+
+// UserList is the query of GET /admin/users.
+type UserList struct {
+	Paging
+	Status entity.Status
+}
+
+// ParsePage reads and validates the query of a list.
+func ParsePage(c fiber.Ctx) (Paging, error) {
+	page, fields := readPage(c)
+	if len(fields) > 0 {
+		return Paging{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
+	}
+	return page, nil
 }
 
 // ParseUserList reads and validates the query of GET /admin/users.
 func ParseUserList(c fiber.Ctx) (UserList, error) {
+	page, fields := readPage(c)
+	query := UserList{Paging: page, Status: entity.Status(c.Query("status"))}
+	switch query.Status {
+	case "", entity.StatusInvited, entity.StatusActive, entity.StatusDeactivated:
+	default:
+		fields = append(fields, domain.FieldError{Field: "status", Rule: "invalidValue"})
+	}
+	if len(fields) > 0 {
+		return UserList{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
+	}
+	return query, nil
+}
+
+func readPage(c fiber.Ctx) (Paging, []domain.FieldError) {
 	var fields []domain.FieldError
 	number := func(name string, fallback, highest int) int {
 		raw := c.Query(name)
@@ -38,21 +66,12 @@ func ParseUserList(c fiber.Ctx) (UserList, error) {
 		}
 		return value
 	}
-	query := UserList{
+	page := Paging{
 		// The bound keeps the offset from overflowing.
 		Page:     number("page", 1, math.MaxInt32),
 		PageSize: number("pageSize", defaultPageSize, maxPageSize),
-		Status:   entity.Status(c.Query("status")),
 	}
-	switch query.Status {
-	case "", entity.StatusInvited, entity.StatusActive, entity.StatusDeactivated:
-	default:
-		fields = append(fields, domain.FieldError{Field: "status", Rule: "invalidValue"})
-	}
-	if len(fields) > 0 {
-		return UserList{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
-	}
-	return query, nil
+	return page, fields
 }
 
 var uuidShape = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)

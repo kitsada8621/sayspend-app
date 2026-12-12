@@ -24,6 +24,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
@@ -96,7 +97,9 @@ func run(logger *slog.Logger) error {
 	}
 
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
-		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links))
+		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
+		label.NewService(postgres.NewCategoryRepository(pool)),
+		label.NewService(postgres.NewPaymentMethodRepository(pool)))
 	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,

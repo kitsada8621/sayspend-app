@@ -15,6 +15,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/middleware"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 )
@@ -23,7 +24,14 @@ import (
 const publicAuthLimit = 30
 
 // NewApp builds the Fiber app. The web app is served from the same origin, so no CORS headers are sent.
-func NewApp(logger *slog.Logger, service *auth.Service, users *user.Service, links *link.Service) *fiber.App {
+func NewApp(
+	logger *slog.Logger,
+	service *auth.Service,
+	users *user.Service,
+	links *link.Service,
+	categories *label.Service,
+	paymentMethods *label.Service,
+) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: response.ErrorHandler(logger),
 		// The api is only reachable through the web proxy, which names the client in X-Real-IP.
@@ -45,6 +53,9 @@ func NewApp(logger *slog.Logger, service *auth.Service, users *user.Service, lin
 	api.Post("/auth/logout", handler.logout)
 	api.Get("/me", handler.me)
 	api.Put("/me/password", handler.changePassword)
+
+	labelHandler{labels: categories}.register(api, "/categories", handler.requireActiveUser)
+	labelHandler{labels: paymentMethods}.register(api, "/payment-methods", handler.requireActiveUser)
 
 	admin := adminHandler{users: users, links: links, logger: logger}
 	adminAPI := api.Group("/admin", handler.requireAdmin)

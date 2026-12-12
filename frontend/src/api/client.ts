@@ -52,6 +52,11 @@ function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
   return 'locks' in navigator ? navigator.locks.request('sayspend-refresh', run) : run();
 }
 
+/** The options of a request that sends JSON. */
+export function jsonBody(method: string, body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
 interface RequestOptions {
   // For logging out: after an outage the server still holds the session, so the User must
   // not be told it is gone. A refused refresh ends the session either way.

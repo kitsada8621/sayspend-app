@@ -1,13 +1,7 @@
 import type { User } from '../types/auth';
 import type { IssuedLink, PasswordReset, PasswordResetMethod } from '../types/link';
 import type { CreatedUser, SettableStatus } from '../types/user';
-import { request } from './client';
-
-const jsonBody = (method: string, body: unknown) => ({
-  method,
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-});
+import { jsonBody, request } from './client';
 
 export function getUsers(page: number, pageSize: number) {
   return request<User[]>(`/admin/users?page=${page}&pageSize=${pageSize}`);

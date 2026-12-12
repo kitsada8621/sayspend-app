@@ -25,6 +25,9 @@ const (
 // ErrActorNotAdmin reports that the Admin making a change stopped being an active Admin.
 var ErrActorNotAdmin = errors.New("the actor is not an active admin")
 
+// ErrNameTaken reports that the User already has an item of that name.
+var ErrNameTaken = errors.New("the name is already taken")
+
 // Error is an expected failure.
 type Error struct {
 	Code   Code

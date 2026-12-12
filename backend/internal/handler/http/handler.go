@@ -146,6 +146,15 @@ func (h authHandler) requireAuth(c fiber.Ctx) error {
 	return c.Next()
 }
 
+// requireActiveUser guards the routes on a User's data: an access token outlives a
+// deactivation or deletion, so the database is asked.
+func (h authHandler) requireActiveUser(c fiber.Ctx) error {
+	if _, err := h.auth.Profile(c.Context(), identity(c)); err != nil {
+		return err
+	}
+	return c.Next()
+}
+
 // requireAdmin guards the Admin routes. The role is read from the database, not from the token.
 func (h authHandler) requireAdmin(c fiber.Ctx) error {
 	user, err := h.auth.Profile(c.Context(), identity(c))

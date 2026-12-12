@@ -8,7 +8,6 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { Mail, UserPlus } from 'lucide-react';
@@ -18,6 +17,7 @@ import { CreateUserDialog } from '../components/CreateUserDialog';
 import { DeleteUserDialog } from '../components/DeleteUserDialog';
 import { InviteUserDialog } from '../components/InviteUserDialog';
 import { PageTitle } from '../components/PageTitle';
+import { Pager } from '../components/Pager';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
 import { useSession } from '../hooks/useSession';
 import { useSetUserStatus, useUsers } from '../hooks/useUsers';
@@ -146,18 +146,14 @@ export function AdminUsersPage() {
               </TableBody>
             </Table>
           </TableContainer>
-          <TablePagination
-            component="div"
-            count={list.data.totalItems}
+          <Pager
             page={page}
-            rowsPerPage={PAGE_SIZE}
-            rowsPerPageOptions={[]}
-            onPageChange={(_, next) => {
+            pageSize={PAGE_SIZE}
+            totalItems={list.data.totalItems}
+            onChange={(next) => {
               setStatus.reset();
               setPage(next);
             }}
-            labelDisplayedRows={({ from, to, count }) => t('common:users.pageRange', { from, to, count })}
-            getItemAriaLabel={(type) => t(type === 'next' ? 'common:users.nextPage' : 'common:users.previousPage')}
           />
         </>
       )}

@@ -13,6 +13,7 @@
   "rule.required": "กรุณากรอกข้อมูลช่องนี้",
   "SUCCESS": "สำเร็จ",
   "CREATED": "สร้างสำเร็จ",
+  "reason.name_taken": "ชื่อนี้ถูกใช้แล้ว",
   "reason.email_taken": "อีเมลนี้ถูกใช้แล้ว",
   "reason.own_account": "คุณไม่สามารถลบหรือปิดใช้งานบัญชีของตัวเองได้",
   "reason.invalid_credentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",

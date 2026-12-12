@@ -13,6 +13,7 @@
   "rule.required": "This field is required",
   "SUCCESS": "OK",
   "CREATED": "Created",
+  "reason.name_taken": "This name is already in use",
   "reason.email_taken": "This email is already in use",
   "reason.own_account": "You cannot delete or deactivate your own account",
   "reason.invalid_credentials": "The email or password is incorrect",

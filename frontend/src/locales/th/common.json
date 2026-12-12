@@ -77,9 +77,6 @@
     "temporaryPassword": "รหัสผ่านชั่วคราว",
     "temporaryPasswordHint": "คัดลอกส่งให้ผู้ใช้ตอนนี้ รหัสนี้จะไม่แสดงอีก",
     "createdTitle": "สร้างผู้ใช้แล้ว",
-    "previousPage": "หน้าก่อนหน้า",
-    "nextPage": "หน้าถัดไป",
-    "pageRange": "{{from}}–{{to}} จาก {{count}}",
     "invite": "เชิญผู้ใช้",
     "inviteTitle": "เชิญผู้ใช้",
     "sendInvite": "สร้างคำเชิญ",
@@ -112,5 +109,38 @@
     "deadTitle": "ใช้ลิงก์นี้ไม่ได้",
     "missing": "ลิงก์ไม่ครบ กรุณาเปิดลิงก์ที่ได้รับให้ครบทั้งหมด",
     "retry": "ลองอีกครั้ง"
+  },
+  "labels": {
+    "category": {
+      "tab": "หมวดหมู่",
+      "add": "เพิ่มหมวดหมู่",
+      "empty": "ยังไม่มีหมวดหมู่",
+      "renameTitle": "แก้ชื่อหมวดหมู่",
+      "deleteTitle": "ลบหมวดหมู่",
+      "deleteWarning": "ลบ {{name}} หรือไม่ รายจ่ายในหมวดนี้จะกลายเป็น \"ไม่มีหมวด\""
+    },
+    "paymentMethod": {
+      "tab": "วิธีชำระเงิน",
+      "add": "เพิ่มวิธีชำระเงิน",
+      "empty": "ยังไม่มีวิธีชำระเงิน",
+      "renameTitle": "แก้ชื่อวิธีชำระเงิน",
+      "deleteTitle": "ลบวิธีชำระเงิน",
+      "deleteWarning": "ลบ {{name}} หรือไม่ รายจ่ายที่ใช้วิธีนี้จะกลายเป็น \"ไม่ระบุ\""
+    },
+    "name": "ชื่อ",
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "confirmDelete": "ลบ",
+    "rename": "แก้ชื่อ {{name}}",
+    "delete": "ลบ {{name}}",
+    "error": {
+      "required": "กรุณากรอกข้อมูลช่องนี้",
+      "tooLong": "ข้อความยาวเกินไป"
+    }
+  },
+  "pagination": {
+    "previousPage": "หน้าก่อนหน้า",
+    "nextPage": "หน้าถัดไป",
+    "range": "{{from}}–{{to}} จาก {{count}}"
   }
 }

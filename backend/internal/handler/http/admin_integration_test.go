@@ -449,3 +449,16 @@ func TestAdminMessagesAreThaiByDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestDeletingAUserRemovesTheirLabels(t *testing.T) {
+	s := newAdminServer(t)
+	token, _, _, _ := s.admin()
+	id, password := s.newUser(token, "labelled@example.com")
+	theirs := s.login("labelled@example.com", password).Data.AccessToken
+	s.newLabel("/categories", theirs, "Food")
+	s.newLabel("/payment-methods", theirs, "Cash")
+
+	if res := s.deleteUser(token, id); res.status != 200 {
+		t.Fatalf("delete: %d %s", res.status, res.raw)
+	}
+}

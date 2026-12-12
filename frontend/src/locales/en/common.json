@@ -77,9 +77,6 @@
     "temporaryPassword": "Temporary password",
     "temporaryPasswordHint": "Copy it to the user now. It is not shown again.",
     "createdTitle": "User created",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
-    "pageRange": "{{from}}–{{to}} of {{count}}",
     "invite": "Invite user",
     "inviteTitle": "Invite user",
     "sendInvite": "Create invitation",
@@ -112,5 +109,38 @@
     "deadTitle": "This link cannot be used",
     "missing": "The link is incomplete. Open the whole link that you received.",
     "retry": "Try again"
+  },
+  "labels": {
+    "category": {
+      "tab": "Categories",
+      "add": "Add Category",
+      "empty": "No Categories yet",
+      "renameTitle": "Rename Category",
+      "deleteTitle": "Delete Category",
+      "deleteWarning": "Delete {{name}}? Its Expenses become uncategorized."
+    },
+    "paymentMethod": {
+      "tab": "Payment Methods",
+      "add": "Add Payment Method",
+      "empty": "No Payment Methods yet",
+      "renameTitle": "Rename Payment Method",
+      "deleteTitle": "Delete Payment Method",
+      "deleteWarning": "Delete {{name}}? Its Expenses become unspecified."
+    },
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete",
+    "rename": "Rename {{name}}",
+    "delete": "Delete {{name}}",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long"
+    }
+  },
+  "pagination": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "range": "{{from}}–{{to}} of {{count}}"
   }
 }
