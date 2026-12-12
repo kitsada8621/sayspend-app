@@ -111,11 +111,14 @@ describe('api client with an expired access token', () => {
     expect(ended).toBe(1);
   });
 
-  it('keeps the session when the refresh could not be answered', async () => {
-    server.use(things, http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+  it.each([
+    ['cannot be reached', () => HttpResponse.error(), 0],
+    ['is broken', () => failure(500, 'INTERNAL_ERROR', 'broken'), 500],
+  ])('ends the session when the refresh %s', async (_name, respond, status) => {
+    server.use(things, http.post(apiUrl('/auth/refresh'), respond));
 
-    await expect(request('/things')).rejects.toMatchObject({ status: 0 });
-    expect(ended).toBe(0);
+    await expect(request('/things')).rejects.toMatchObject({ status });
+    expect(ended).toBe(1);
   });
 
   it('ends the session when the refresh is refused', async () => {

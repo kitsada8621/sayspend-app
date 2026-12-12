@@ -52,8 +52,18 @@ function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
   return 'locks' in navigator ? navigator.locks.request('sayspend-refresh', run) : run();
 }
 
+interface RequestOptions {
+  // For logging out: after an outage the server still holds the session, so the User must
+  // not be told it is gone. A refused refresh ends the session either way.
+  keepSessionOnOutage?: boolean;
+}
+
 /** Calls the API. An expired access token is refreshed once and the request repeated. */
-export async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResponse<T>> {
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  { keepSessionOnOutage = false }: RequestOptions = {},
+): Promise<ApiResponse<T>> {
   const sentToken = accessToken;
   try {
     return await send<T>(path, init);
@@ -66,9 +76,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     try {
       await refreshSession();
     } catch (error) {
-      // Only a refusal ends the session. After an outage the next request tries again,
-      // and the screen never claims a logout the server has not done.
-      if (error instanceof ApiError && error.status === 401) endSession();
+      const refused = error instanceof ApiError && error.status === 401;
+      if (refused || !keepSessionOnOutage) endSession();
       throw error;
     }
   }

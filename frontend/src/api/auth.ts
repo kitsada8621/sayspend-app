@@ -10,5 +10,5 @@ export function postLogin(body: LoginRequest) {
 }
 
 export function postLogout() {
-  return request<undefined>('/auth/logout', { method: 'POST' });
+  return request<undefined>('/auth/logout', { method: 'POST' }, { keepSessionOnOutage: true });
 }
