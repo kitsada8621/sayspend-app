@@ -15,11 +15,13 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/middleware"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/consent"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 )
@@ -39,6 +41,8 @@ func NewApp(
 	incomes *income.Service,
 	fixedCosts *fixedcost.Service,
 	months *month.Service,
+	consents *consent.Service,
+	llmSettings *llm.Service,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: response.ErrorHandler(logger),
@@ -69,6 +73,9 @@ func NewApp(
 	incomeHandler{incomes: incomes}.register(api, "/incomes", handler.requireActiveUser)
 	fixedCostHandler{fixedCosts: fixedCosts}.register(api, "/fixed-costs", handler.requireActiveUser)
 	api.Get("/months/:month/summary", handler.requireActiveUser, monthHandler{months: months}.summary)
+
+	consentHandler{consents: consents}.register(api, "/consent", handler.requireActiveUser)
+	llmHandler{llm: llmSettings}.register(api, "/llm-settings", handler.requireActiveUser)
 
 	admin := adminHandler{users: users, links: links, logger: logger}
 	adminAPI := api.Group("/admin", handler.requireAdmin)

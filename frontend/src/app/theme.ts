@@ -53,6 +53,7 @@ export const theme = createTheme({
     MuiButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
     MuiIconButton: { styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } } },
     MuiListItemButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
+    MuiToggleButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
     MuiMenuItem: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
   },
 });

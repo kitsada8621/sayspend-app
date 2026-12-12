@@ -226,5 +226,54 @@
       "amount": "Enter an amount greater than 0 with at most 2 decimals",
       "installmentCount": "Enter a whole number of installments from 1 to 600"
     }
+  },
+  "llm": {
+    "title": "LLM",
+    "provider": "Provider",
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Claude",
+      "gemini": "Gemini",
+      "openaiCompatible": "OpenAI-compatible / Local"
+    },
+    "baseUrl": "Base URL",
+    "baseUrlHint": "Leave empty to use the provider's own address",
+    "model": "Model name",
+    "apiKey": "API key",
+    "apiKeyOptional": "Leave empty if your server needs no key",
+    "apiKeyAgain": "The provider or base URL changed, so enter the key again (if the server needs no key, delete the saved key first)",
+    "savedKey": "Saved API key",
+    "showKey": "Show API key",
+    "hideKey": "Hide API key",
+    "change": "Change",
+    "keepKey": "Keep the saved key",
+    "deleteKey": "Delete key",
+    "deleteTitle": "Delete API key",
+    "deleteWarning": "Delete the saved API key? You will have to enter it again.",
+    "confirmDelete": "Delete",
+    "cancel": "Cancel",
+    "test": "Test connection",
+    "tested": "Connection succeeded",
+    "save": "Save",
+    "saved": "Saved",
+    "needsConsent": "Accept the Consent above to test or save",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "url": "Enter a URL that starts with http or https",
+      "apiKey": "An API key has no spaces and only English characters"
+    }
+  },
+  "consent": {
+    "title": "Consent (PDPA)",
+    "text": "When you use the chat, your income and expense data is sent to the LLM provider that you choose here. You can withdraw your consent at any time, and the chat is then locked.",
+    "outdated": "There is a new Consent text. Reload the page",
+    "agree": "I accept",
+    "accept": "Accept and continue",
+    "withdraw": "Withdraw Consent",
+    "accepted": "You accepted on {{date}}"
+  },
+  "display": {
+    "title": "Display"
   }
 }

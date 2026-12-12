@@ -20,15 +20,18 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	apihttp "github.com/kitsada8621/sayspend-app/internal/handler/http"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/config"
+	llmclient "github.com/kitsada8621/sayspend-app/internal/infrastructure/llm"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/mail"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/consent"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
@@ -103,6 +106,11 @@ func run(logger *slog.Logger) error {
 	expenses := postgres.NewExpenseRepository(pool)
 	incomes := postgres.NewIncomeRepository(pool)
 	fixedCosts := postgres.NewFixedCostRepository(pool)
+	keys, err := security.NewAESGCM(cfg.MasterEncryptionKey)
+	if err != nil {
+		return err
+	}
+	consents := consent.NewService(postgres.NewConsentRepository(pool), time.Now)
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
 		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
 		label.NewService(postgres.NewCategoryRepository(pool)),
@@ -110,7 +118,9 @@ func run(logger *slog.Logger) error {
 		expense.NewService(expenses, clock),
 		income.NewService(incomes, clock),
 		fixedcost.NewService(fixedCosts, clock),
-		month.NewService(incomes, fixedCosts, expenses))
+		month.NewService(incomes, fixedCosts, expenses),
+		consents,
+		llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient()))
 	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,

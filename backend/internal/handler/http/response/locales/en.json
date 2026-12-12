@@ -31,5 +31,13 @@
   "mail.invitation.subject": "Your SaySpend invitation",
   "mail.invitation.body": "You have been invited to SaySpend. Open this link to set your password. It works once.",
   "mail.passwordReset.subject": "Set a new SaySpend password",
-  "mail.passwordReset.body": "Open this link to set a new SaySpend password. It works once."
+  "mail.passwordReset.body": "Open this link to set a new SaySpend password. It works once.",
+  "rule.url": "Enter a URL that starts with http or https",
+  "rule.reenterKey": "The provider or base URL changed. Enter the API key again, or delete the saved key first if the server needs none",
+  "reason.consent_required": "Accept the Consent first",
+  "reason.consent_version": "The Consent text has changed. Reload the page",
+  "reason.llm_unsupported": "Testing this provider is not supported yet",
+  "reason.llm_unreachable": "Cannot connect to the provider",
+  "reason.llm_key_refused": "The provider refused the API key",
+  "reason.llm_failed": "The provider did not accept the request. Check the base URL and model"
 }

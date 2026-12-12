@@ -22,14 +22,17 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	apihttp "github.com/kitsada8621/sayspend-app/internal/handler/http"
+	llmclient "github.com/kitsada8621/sayspend-app/internal/infrastructure/llm"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/consent"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
@@ -93,12 +96,18 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 	}
 	links := link.NewService(postgres.NewLinkRepository(pool), security.NewArgon2id(), now, config)
 	clock := valueobject.NewClock(now, time.FixedZone("Asia/Bangkok", 7*60*60))
+	consents := consent.NewService(postgres.NewConsentRepository(pool), now)
+	keys, err := security.NewAESGCM([]byte(rand.Text())[:16]) // any AES key size does for a test
+	if err != nil {
+		t.Fatal(err)
+	}
 	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()), links,
 		label.NewService(postgres.NewCategoryRepository(pool)), label.NewService(postgres.NewPaymentMethodRepository(pool)),
 		expense.NewService(postgres.NewExpenseRepository(pool), clock),
 		income.NewService(postgres.NewIncomeRepository(pool), clock),
 		fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock),
-		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool)))
+		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool)),
+		consents, llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient()))
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {
 			t.Fatal(err)

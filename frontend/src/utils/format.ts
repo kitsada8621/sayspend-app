@@ -12,6 +12,11 @@ export function formatDay(day: string, language: string) {
   return formatDate(day, language, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** The day of an instant, in the User's own timezone. */
+export function formatTimestampDay(timestamp: string, language: string) {
+  return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(timestamp));
+}
+
 export function formatMonth(month: string, language: string) {
   return formatDate(`${month}-01`, language, { month: 'long', year: 'numeric' });
 }

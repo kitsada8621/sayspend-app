@@ -3,9 +3,8 @@ import { Languages, SunMoon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../hooks/useLanguage';
 import { LANGUAGES } from '../utils/language';
+import { THEME_MODES } from '../utils/themeModes';
 import { OptionMenu } from './OptionMenu';
-
-const THEME_MODES = ['system', 'light', 'dark'] as const;
 
 export function PreferenceMenus() {
   const { t } = useTranslation();
