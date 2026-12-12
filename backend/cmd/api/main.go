@@ -118,7 +118,7 @@ func run(logger *slog.Logger) error {
 		expense.NewService(expenses, clock),
 		income.NewService(incomes, clock),
 		fixedcost.NewService(fixedCosts, clock),
-		month.NewService(incomes, fixedCosts, expenses),
+		month.NewService(incomes, fixedCosts, expenses, clock),
 		consents,
 		llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient()))
 	return app.Listen(listenAddress, fiber.ListenConfig{

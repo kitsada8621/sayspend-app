@@ -19,7 +19,7 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useAllLabels } from '../hooks/useLabels';
 import type { Expense, ExpenseFilter } from '../types/expense';
-import { today } from '../utils/date';
+import { currentMonth } from '../utils/date';
 import { formatMoney } from '../utils/format';
 
 const PAGE_SIZE = 20;
@@ -28,7 +28,7 @@ const NO_FILTERS = { from: '', to: '', categoryId: '', paymentMethodId: '', paid
 export function ExpensesPage() {
   const { t, i18n } = useTranslation();
   const isPhone = useIsPhone();
-  const [filter, setFilter] = useState<ExpenseFilter>(() => ({ month: today().slice(0, 7), ...NO_FILTERS }));
+  const [filter, setFilter] = useState<ExpenseFilter>(() => ({ month: currentMonth(), ...NO_FILTERS }));
   // Counted from 0, as MUI does.
   const [page, setPage] = useState(0);
   const list = useExpenses(filter, page + 1, PAGE_SIZE);

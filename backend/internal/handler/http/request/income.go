@@ -119,7 +119,24 @@ func ParseRecurringList(c fiber.Ctx) (RecurringList, error) {
 
 // MonthParam reads the month of the path.
 func MonthParam(c fiber.Ctx) (valueobject.Month, error) {
-	month, ok := valueobject.ParseMonth(c.Params("month"))
+	return parseMonth(c.Params("month"))
+}
+
+// MonthQuery reads the month of the query, which may be left out.
+func MonthQuery(c fiber.Ctx) (*valueobject.Month, error) {
+	raw := c.Query("month")
+	if raw == "" {
+		return nil, nil
+	}
+	month, err := parseMonth(raw)
+	if err != nil {
+		return nil, err
+	}
+	return &month, nil
+}
+
+func parseMonth(text string) (valueobject.Month, error) {
+	month, ok := valueobject.ParseMonth(text)
 	if !ok {
 		return valueobject.Month{}, &domain.Error{
 			Code:   domain.CodeValidation,

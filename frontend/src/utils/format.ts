@@ -28,3 +28,17 @@ export function formatMonthName(month: string, language: string) {
 export function formatYear(month: string, language: string) {
   return formatDate(`${month}-01`, language, { year: 'numeric' });
 }
+
+export function formatShortMonth(month: string, language: string) {
+  return formatDate(`${month}-01`, language, { month: 'short', year: '2-digit' });
+}
+
+/** A share given out of 100. */
+export function formatPercent(percent: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 2 }).format(percent / 100);
+}
+
+/** A large number cut short, for the scale of a chart. */
+export function formatCompact(value: number, language: string) {
+  return new Intl.NumberFormat(language, { notation: 'compact' }).format(value);
+}

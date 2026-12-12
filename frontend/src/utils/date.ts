@@ -6,6 +6,10 @@ export function today() {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+export function currentMonth() {
+  return today().slice(0, 7);
+}
+
 export function monthOf(year: number, month: number) {
   // Counts the month from 1, and carries over into the neighbouring years.
   const index = year * 12 + month - 1;

@@ -29,31 +29,33 @@ var (
 	fixedCostSchedules = scheduleTables{owner: "fixed_costs", periods: "fixed_cost_periods", versions: "fixed_cost_versions", key: "fixed_cost_id"}
 )
 
-// inMonth returns, for each of a User's that is Active in m, its period and amount of then.
-// Deleted ones are included.
-func (t scheduleTables) inMonth(ctx context.Context, pool *pgxpool.Pool, userID string, m valueobject.Month) ([]*monthcalc.Recurring, error) {
-	month, _ := m.Days()
-	rows, err := pool.Query(ctx, `SELECT p.from_month, p.to_month, v.effective_from, v.amount
-		FROM `+t.owner+` o
-		JOIN `+t.periods+` p ON p.`+t.key+` = o.id AND p.from_month <= $2 AND (p.to_month IS NULL OR p.to_month >= $2)
+// inMonths returns, for each Month of months, the period and amount of then of each of a
+// User's that is Active in it. Deleted ones are included.
+func (t scheduleTables) inMonths(ctx context.Context, pool *pgxpool.Pool, userID string,
+	months []valueobject.Month) (map[valueobject.Month][]*monthcalc.Recurring, error) {
+	rows, err := pool.Query(ctx, `SELECT m.month, p.from_month, p.to_month, v.effective_from, v.amount
+		FROM unnest($2::date[]) AS m(month)
+		JOIN `+t.owner+` o ON o.user_id = $1
+		JOIN `+t.periods+` p ON p.`+t.key+` = o.id AND p.from_month <= m.month AND (p.to_month IS NULL OR p.to_month >= m.month)
 		CROSS JOIN LATERAL (SELECT effective_from, amount FROM `+t.versions+`
-			WHERE `+t.key+` = o.id AND effective_from <= $2 ORDER BY effective_from DESC LIMIT 1) v
-		WHERE o.user_id = $1`, userID, month)
+			WHERE `+t.key+` = o.id AND effective_from <= m.month ORDER BY effective_from DESC LIMIT 1) v`,
+		userID, firstDays(months))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*monthcalc.Recurring, error) {
-		var from, effective time.Time
-		var to *time.Time
-		var amount decimal.Decimal
-		if err := row.Scan(&from, &to, &effective, &amount); err != nil {
-			return nil, err
-		}
-		return &monthcalc.Recurring{
+	found := make(map[valueobject.Month][]*monthcalc.Recurring, len(months))
+	var month, from, effective time.Time
+	var to *time.Time
+	var amount decimal.Decimal
+	_, err = pgx.ForEachRow(rows, []any{&month, &from, &to, &effective, &amount}, func() error {
+		m := monthOf(month)
+		found[m] = append(found[m], &monthcalc.Recurring{
 			Periods:  []monthcalc.Period{period(from, to)},
 			Versions: []monthcalc.Version{{From: monthOf(effective), Satang: money.Satang(amount)}},
-		}, nil
+		})
+		return nil
 	})
+	return found, err
 }
 
 // load fills in the periods and versions of the schedules in byID with one query each.
@@ -119,6 +121,14 @@ func (t scheduleTables) replace(ctx context.Context, tx pgx.Tx, id string, sched
 		}
 	}
 	return t.insert(ctx, tx, id, schedule)
+}
+
+func firstDays(months []valueobject.Month) []time.Time {
+	days := make([]time.Time, len(months))
+	for i, m := range months {
+		days[i], _ = m.Days()
+	}
+	return days
 }
 
 func monthOf(day time.Time) valueobject.Month {

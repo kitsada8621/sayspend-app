@@ -8,7 +8,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 )
 
-// monthHandler serves the totals of a Month.
+// monthHandler serves the totals of Months.
 type monthHandler struct {
 	months *month.Service
 }
@@ -23,4 +23,16 @@ func (h monthHandler) summary(c fiber.Ctx) error {
 		return err
 	}
 	return response.OK(c, response.NewMonthSummary(wanted, summary))
+}
+
+func (h monthHandler) dashboard(c fiber.Ctx) error {
+	wanted, err := request.MonthQuery(c)
+	if err != nil {
+		return err
+	}
+	dashboard, err := h.months.Dashboard(c.Context(), identity(c).UserID, wanted)
+	if err != nil {
+		return err
+	}
+	return response.OK(c, response.NewDashboard(dashboard))
 }

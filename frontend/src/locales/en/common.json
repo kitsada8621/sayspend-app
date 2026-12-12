@@ -191,7 +191,8 @@
     "income": "Income",
     "fixedCost": "Fixed cost",
     "expense": "Expenses",
-    "leftover": "Leftover"
+    "leftover": "Leftover",
+    "spending": "Spending"
   },
   "income": {
     "tab": "Income",
@@ -290,5 +291,10 @@
   },
   "display": {
     "title": "Display"
+  },
+  "dashboard": {
+    "pie": "Spending breakdown",
+    "bars": "Income and spending over 6 months",
+    "empty": "Nothing spent this month"
   }
 }

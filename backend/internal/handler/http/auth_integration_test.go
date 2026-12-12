@@ -106,7 +106,7 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 		expense.NewService(postgres.NewExpenseRepository(pool), clock),
 		income.NewService(postgres.NewIncomeRepository(pool), clock),
 		fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock),
-		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool)),
+		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool), clock),
 		consents, llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient()))
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {

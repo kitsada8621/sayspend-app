@@ -15,6 +15,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 )
 
 const foreignKeyViolation = "23503"
@@ -167,10 +168,23 @@ func labelError(err error) error {
 	return err
 }
 
-// Total adds up a User's Expenses of a range of days. See month.Expenses.
-func (r *ExpenseRepository) Total(ctx context.Context, userID string, from, to time.Time) (decimal.Decimal, error) {
-	var total decimal.Decimal
-	err := r.pool.QueryRow(ctx, "SELECT coalesce(sum(amount), 0) FROM expenses WHERE user_id = $1 AND date >= $2 AND date <= $3",
-		userID, from, to).Scan(&total)
-	return total, err
+// ByCategory adds up a User's Expenses of a range of days per Month and Category. See
+// month.Expenses.
+func (r *ExpenseRepository) ByCategory(ctx context.Context, userID string, from, to time.Time) ([]month.Spent, error) {
+	rows, err := r.pool.Query(ctx, `SELECT date_trunc('month', e.date::timestamp)::date, coalesce(c.id::text, ''), coalesce(c.name, ''), sum(e.amount)
+		FROM expenses e
+		LEFT JOIN categories c ON c.id = e.category_id AND c.user_id = e.user_id
+		WHERE e.user_id = $1 AND e.date >= $2 AND e.date <= $3
+		GROUP BY 1, c.id, c.name
+		ORDER BY 1, c.name NULLS LAST, c.id`, userID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (month.Spent, error) {
+		var s month.Spent
+		var first time.Time
+		err := row.Scan(&first, &s.CategoryID, &s.CategoryName, &s.Amount)
+		s.Month = monthOf(first)
+		return s, err
+	})
 }

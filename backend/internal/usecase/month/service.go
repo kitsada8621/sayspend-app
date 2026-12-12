@@ -1,9 +1,10 @@
-// Package month totals a Month of a User.
+// Package month totals the Months of a User.
 package month
 
 import (
 	"context"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -13,22 +14,50 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
+// How many Months the bars of the Dashboard cover.
+const dashboardMonths = 6
+
 // Incomes reads the Incomes of a User.
 type Incomes interface {
-	// InMonth returns what is Active in m, deleted Incomes included.
-	InMonth(ctx context.Context, userID string, m valueobject.Month) ([]*monthcalc.Recurring, error)
+	// InMonths returns what is Active in each of months, deleted Incomes included.
+	InMonths(ctx context.Context, userID string, months []valueobject.Month) (map[valueobject.Month][]*monthcalc.Recurring, error)
 }
 
 // FixedCosts reads the Fixed Costs of a User.
 type FixedCosts interface {
-	// InMonth returns what is Active in m, deleted Fixed Costs included.
-	InMonth(ctx context.Context, userID string, m valueobject.Month) ([]monthcalc.FixedCost, error)
+	// InMonths returns what is Active in each of months, deleted Fixed Costs included.
+	InMonths(ctx context.Context, userID string, months []valueobject.Month) (map[valueobject.Month][]monthcalc.FixedCost, error)
+}
+
+// Spent is what the Expenses of one Category dated in one Month add up to.
+type Spent struct {
+	Month valueobject.Month
+	// CategoryID and CategoryName are empty for the Expenses without a Category.
+	CategoryID   string
+	CategoryName string
+	Amount       decimal.Decimal
 }
 
 // Expenses reads the Expenses of a User.
 type Expenses interface {
-	// Total adds up the Expenses dated from the first day to the last.
-	Total(ctx context.Context, userID string, from, to time.Time) (decimal.Decimal, error)
+	// ByCategory adds up the Expenses dated from the first day to the last, per Month and
+	// Category. Categories come by name, the Expenses without one last.
+	ByCategory(ctx context.Context, userID string, from, to time.Time) ([]Spent, error)
+}
+
+// Totals is the totals of one of several Months.
+type Totals struct {
+	Month   valueobject.Month
+	Summary monthcalc.Summary
+}
+
+// Dashboard is the totals of a Month, how its spending splits, and the Months that lead up to it.
+type Dashboard struct {
+	Month   valueobject.Month
+	Summary monthcalc.Summary
+	Pie     []monthcalc.Slice
+	// Bars are oldest first and end at Month.
+	Bars []Totals
 }
 
 // Service totals Months. userID is always the authenticated User.
@@ -36,27 +65,79 @@ type Service struct {
 	incomes    Incomes
 	fixedCosts FixedCosts
 	expenses   Expenses
+	clock      valueobject.Clock
 }
 
 // NewService wires the use case.
-func NewService(incomes Incomes, fixedCosts FixedCosts, expenses Expenses) *Service {
-	return &Service{incomes: incomes, fixedCosts: fixedCosts, expenses: expenses}
+func NewService(incomes Incomes, fixedCosts FixedCosts, expenses Expenses, clock valueobject.Clock) *Service {
+	return &Service{incomes: incomes, fixedCosts: fixedCosts, expenses: expenses, clock: clock}
 }
 
 // Summary computes the totals of m. Nothing of it is stored.
 func (s *Service) Summary(ctx context.Context, userID string, m valueobject.Month) (monthcalc.Summary, error) {
-	incomes, err := s.incomes.InMonth(ctx, userID, m)
+	totals, _, err := s.totals(ctx, userID, []valueobject.Month{m})
 	if err != nil {
-		return monthcalc.Summary{}, fmt.Errorf("read incomes: %w", err)
+		return monthcalc.Summary{}, err
 	}
-	fixedCosts, err := s.fixedCosts.InMonth(ctx, userID, m)
+	return totals[0].Summary, nil
+}
+
+// Dashboard computes the Dashboard of m, or of the current Month when m is nil.
+func (s *Service) Dashboard(ctx context.Context, userID string, m *valueobject.Month) (Dashboard, error) {
+	selected := s.clock.CurrentMonth()
+	if m != nil {
+		selected = *m
+	}
+	months := make([]valueobject.Month, dashboardMonths)
+	for i, month := dashboardMonths-1, selected; i >= 0; i, month = i-1, month.Previous() {
+		months[i] = month
+	}
+	bars, categories, err := s.totals(ctx, userID, months)
 	if err != nil {
-		return monthcalc.Summary{}, fmt.Errorf("read fixed costs: %w", err)
+		return Dashboard{}, err
 	}
-	first, last := m.Days()
-	expense, err := s.expenses.Total(ctx, userID, first, last)
+	summary := bars[dashboardMonths-1].Summary
+	return Dashboard{
+		Month:   selected,
+		Summary: summary,
+		Pie:     monthcalc.Pie(categories[selected], summary.FixedCost),
+		Bars:    bars,
+	}, nil
+}
+
+// totals computes each of months, which are in order, and what its Expenses add up to per
+// Category. It reads once per source however many Months there are.
+func (s *Service) totals(ctx context.Context, userID string, months []valueobject.Month) ([]Totals, map[valueobject.Month][]monthcalc.CategoryTotal, error) {
+	incomes, err := s.incomes.InMonths(ctx, userID, months)
 	if err != nil {
-		return monthcalc.Summary{}, fmt.Errorf("total expenses: %w", err)
+		return nil, nil, fmt.Errorf("read incomes: %w", err)
 	}
-	return monthcalc.Calculate(m, incomes, monthcalc.Occurrences(m, fixedCosts), money.Satang(expense)), nil
+	fixedCosts, err := s.fixedCosts.InMonths(ctx, userID, months)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read fixed costs: %w", err)
+	}
+	from, _ := months[0].Days()
+	_, to := months[len(months)-1].Days()
+	spent, err := s.expenses.ByCategory(ctx, userID, from, to)
+	if err != nil {
+		return nil, nil, fmt.Errorf("total expenses: %w", err)
+	}
+
+	categories := make(map[valueobject.Month][]monthcalc.CategoryTotal, len(months))
+	expense := make(map[valueobject.Month]*big.Int, len(months))
+	for _, m := range months {
+		expense[m] = new(big.Int)
+	}
+	for _, row := range spent {
+		satang := money.Satang(row.Amount)
+		categories[row.Month] = append(categories[row.Month],
+			monthcalc.CategoryTotal{ID: row.CategoryID, Name: row.CategoryName, Satang: satang})
+		expense[row.Month].Add(expense[row.Month], satang)
+	}
+
+	bars := make([]Totals, len(months))
+	for i, m := range months {
+		bars[i] = Totals{Month: m, Summary: monthcalc.Calculate(m, incomes[m], monthcalc.Occurrences(m, fixedCosts[m]), expense[m])}
+	}
+	return bars, categories, nil
 }

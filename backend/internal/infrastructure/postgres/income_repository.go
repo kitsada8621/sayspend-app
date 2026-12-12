@@ -68,9 +68,11 @@ func (r *IncomeRepository) Find(ctx context.Context, userID, id string) (entity.
 	return one[0], true, nil
 }
 
-// InMonth returns, for each Income Active in m, its period and amount of then. See month.Incomes.
-func (r *IncomeRepository) InMonth(ctx context.Context, userID string, m valueobject.Month) ([]*monthcalc.Recurring, error) {
-	return incomeSchedules.inMonth(ctx, r.pool, userID, m)
+// InMonths returns, for each Month, the period and amount of then of the Incomes Active in
+// it. See month.Incomes.
+func (r *IncomeRepository) InMonths(ctx context.Context, userID string,
+	months []valueobject.Month) (map[valueobject.Month][]*monthcalc.Recurring, error) {
+	return incomeSchedules.inMonths(ctx, r.pool, userID, months)
 }
 
 // Create inserts an Income. See income.Repository.

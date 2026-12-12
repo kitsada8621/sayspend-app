@@ -74,7 +74,9 @@ func NewApp(
 	fixedCost := fixedCostHandler{fixedCosts: fixedCosts}
 	fixedCost.register(api, "/fixed-costs", handler.requireActiveUser)
 	api.Get("/months/:month/occurrences", handler.requireActiveUser, fixedCost.occurrences)
-	api.Get("/months/:month/summary", handler.requireActiveUser, monthHandler{months: months}.summary)
+	monthTotals := monthHandler{months: months}
+	api.Get("/months/:month/summary", handler.requireActiveUser, monthTotals.summary)
+	api.Get("/dashboard", handler.requireActiveUser, monthTotals.dashboard)
 
 	consentHandler{consents: consents}.register(api, "/consent", handler.requireActiveUser)
 	llmHandler{llm: llmSettings}.register(api, "/llm-settings", handler.requireActiveUser)
