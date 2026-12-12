@@ -12,6 +12,7 @@ type envelope struct {
 	Code    domain.Code  `json:"code"`
 	Message string       `json:"message"`
 	Data    any          `json:"data,omitempty"`
+	Meta    any          `json:"meta,omitempty"`
 	Errors  []fieldError `json:"errors,omitempty"`
 	TraceID string       `json:"traceId"`
 }
@@ -21,15 +22,42 @@ type fieldError struct {
 	Message string `json:"message"`
 }
 
-const codeSuccess domain.Code = "SUCCESS"
+const (
+	codeSuccess domain.Code = "SUCCESS"
+	codeCreated domain.Code = "CREATED"
+)
+
+// PageMeta describes the page of a list.
+type PageMeta struct {
+	Page       int `json:"page"`
+	PageSize   int `json:"pageSize"`
+	TotalItems int `json:"totalItems"`
+	TotalPages int `json:"totalPages"`
+}
 
 // OK writes a 200 envelope. data may be nil.
 func OK(c fiber.Ctx, data any) error {
-	return c.JSON(envelope{
-		Status:  fiber.StatusOK,
-		Code:    codeSuccess,
-		Message: messages[language(c.Get(fiber.HeaderAcceptLanguage))][string(codeSuccess)],
+	return success(c, fiber.StatusOK, codeSuccess, data, nil)
+}
+
+// Created writes a 201 envelope.
+func Created(c fiber.Ctx, data any) error {
+	return success(c, fiber.StatusCreated, codeCreated, data, nil)
+}
+
+// Page writes a 200 envelope for one page of a list.
+func Page(c fiber.Ctx, items any, page, pageSize, totalItems int) error {
+	meta := PageMeta{Page: page, PageSize: pageSize, TotalItems: totalItems, TotalPages: (totalItems + pageSize - 1) / pageSize}
+	return success(c, fiber.StatusOK, codeSuccess, items, meta)
+}
+
+func success(c fiber.Ctx, status int, code domain.Code, data, meta any) error {
+	return c.Status(status).JSON(envelope{
+		Status:  status,
+		Code:    code,
+		Message: messages[language(c.Get(fiber.HeaderAcceptLanguage))][string(code)],
 		Data:    data,
+		Meta:    meta,
 		TraceID: TraceID(c),
 	})
 }

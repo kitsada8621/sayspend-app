@@ -9,7 +9,8 @@
     "expenses": "Expenses",
     "dashboard": "Dashboard",
     "manage": "Manage",
-    "settings": "Settings"
+    "settings": "Settings",
+    "users": "Users"
   },
   "language": {
     "label": "Language",
@@ -48,5 +49,36 @@
       "tooLong": "This value is too long",
       "mismatch": "The new passwords do not match"
     }
+  },
+  "users": {
+    "title": "Users",
+    "create": "Add user",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "email": "Email",
+    "status": "Status",
+    "actions": "Actions",
+    "roles": {
+      "user": "User",
+      "admin": "Admin"
+    },
+    "statuses": {
+      "invited": "Invited",
+      "active": "Active",
+      "deactivated": "Deactivated"
+    },
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "remove": "Delete",
+    "confirmRemove": "Delete permanently",
+    "removeTitle": "Delete user",
+    "removeWarning": "This permanently deletes {{email}} and all of their data. It cannot be undone.",
+    "temporaryPassword": "Temporary password",
+    "temporaryPasswordHint": "Copy it to the user now. It is not shown again.",
+    "createdTitle": "User created",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageRange": "{{from}}–{{to}} of {{count}}"
   }
 }

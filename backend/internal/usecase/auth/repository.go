@@ -11,17 +11,19 @@ import (
 type UserRepository interface {
 	FindByEmail(ctx context.Context, email string) (entity.User, bool, error)
 	FindByID(ctx context.Context, id string) (entity.User, bool, error)
-	// CreateIfAbsent reports false when the email is already taken.
-	CreateIfAbsent(ctx context.Context, user entity.User) (bool, error)
+	// CreateIfAbsent returns the stored User, and reports false when the email is already taken.
+	CreateIfAbsent(ctx context.Context, user entity.User) (entity.User, bool, error)
 	// ChangePassword replaces oldHash with newHash and every refresh token of the User with
-	// session. It is all or nothing, and reports false when oldHash is no longer current.
+	// session. It is all or nothing, and reports false when oldHash is no longer current
+	// or the User is no longer active.
 	ChangePassword(ctx context.Context, userID, oldHash, newHash string, session entity.RefreshToken) (bool, error)
 }
 
 // TokenRepository stores refresh tokens.
 type TokenRepository interface {
 	// Create also drops the User's expired tokens. It stores nothing and reports false when
-	// passwordHash, which the login was checked against, is no longer current.
+	// passwordHash, which the login was checked against, is no longer current or the User is
+	// no longer active.
 	Create(ctx context.Context, token entity.RefreshToken, passwordHash string, now time.Time) (bool, error)
 	// Rotate revokes the usable token with oldHash and stores next in its family, returning
 	// its User. It is all or nothing: a failure leaves the old token usable. It reports false when oldHash is not usable, and a *TokenReusedError when

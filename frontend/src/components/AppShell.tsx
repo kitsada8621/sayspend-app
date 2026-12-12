@@ -11,10 +11,11 @@ import { useTheme } from '@mui/material/styles';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Settings, Tags } from 'lucide-react';
+import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Settings, Tags, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
+import { useSession } from '../hooks/useSession';
 import { PreferenceMenus } from './PreferenceMenus';
 import { ProfileMenu } from './ProfileMenu';
 
@@ -28,11 +29,16 @@ const MENU = [
   { to: '/settings', label: 'common:nav.settings', icon: Settings },
 ] as const;
 
+// The API refuses everyone else; hiding the entry only saves them the trip.
+const ADMIN_MENU = [{ to: '/admin/users', label: 'common:nav.users', icon: Users }] as const;
+
 export function AppShell() {
   const { t } = useTranslation();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const session = useSession();
+  const isAdmin = session.status === 'authenticated' && session.user.role === 'admin';
 
   const sidebar = (
     <>
@@ -43,7 +49,7 @@ export function AppShell() {
       </Toolbar>
       <Box component="nav" aria-label={t('common:nav.label')}>
         <List>
-          {MENU.map(({ to, label, icon: Icon }) => (
+          {[...MENU, ...(isAdmin ? ADMIN_MENU : [])].map(({ to, label, icon: Icon }) => (
             <ListItem key={to} disablePadding>
               {/* NavLink marks the current page with aria-current. */}
               <ListItemButton

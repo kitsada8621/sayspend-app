@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -23,6 +24,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
 
@@ -37,12 +39,18 @@ type server struct {
 	afterFindByEmail func()
 	// deactivate is how a test reaches a state no endpoint can produce yet.
 	deactivate func(email string)
+	invite     func(email string)
 }
 
 func newServer(t *testing.T) *server {
 	t.Helper()
+	return newServerOn(t, os.Getenv("DATABASE_URL"))
+}
+
+func newServerOn(t *testing.T, databaseURL string) *server {
+	t.Helper()
 	ctx := context.Background()
-	pool, err := postgres.Open(ctx, os.Getenv("DATABASE_URL"))
+	pool, err := postgres.Open(ctx, databaseURL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,9 +71,14 @@ func newServer(t *testing.T) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth)
+	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()))
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.invite = func(email string) {
+		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'invited' WHERE email = $1", email); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -108,14 +121,14 @@ type reply struct {
 		Message string `json:"message"`
 	} `json:"errors"`
 	Data struct {
-		AccessToken string `json:"accessToken"`
-		ExpiresIn   int    `json:"expiresIn"`
-		User        user   `json:"user"`
-		user
+		AccessToken string  `json:"accessToken"`
+		ExpiresIn   int     `json:"expiresIn"`
+		User        account `json:"user"`
+		account
 	} `json:"data"`
 }
 
-type user struct {
+type account struct {
 	ID        string `json:"id"`
 	Email     string `json:"email"`
 	Role      string `json:"role"`
@@ -151,7 +164,9 @@ func (s *server) do(c call) reply {
 		s.t.Fatal(err)
 	}
 	r := reply{status: res.StatusCode, raw: string(raw), retryAfter: res.Header.Get("Retry-After")}
-	if err := json.Unmarshal(raw, &r); err != nil {
+	// A list has an array as data, which leaves Data empty: its tests decode raw themselves.
+	var mismatch *json.UnmarshalTypeError
+	if err := json.Unmarshal(raw, &r); err != nil && !errors.As(err, &mismatch) {
 		s.t.Fatalf("body %q is not an envelope: %v", raw, err)
 	}
 	for _, cookie := range res.Cookies() {

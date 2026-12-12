@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
-	"strings"
 	"time"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
@@ -81,7 +80,7 @@ func NewService(users UserRepository, tokens TokenRepository, hasher PasswordHas
 
 // Login starts a session for an active User.
 func (s *Service) Login(ctx context.Context, email, password string) (Session, error) {
-	email = normalizeEmail(email)
+	email = entity.NormalizeEmail(email)
 	if wait, ok := s.lockout.attempt(email, s.now()); !ok {
 		return Session{}, fmt.Errorf("login locked out: %w", &domain.Error{Code: domain.CodeRateLimited, RetryAfter: wait})
 	}
@@ -175,7 +174,7 @@ func (s *Service) Profile(ctx context.Context, identity Identity) (entity.User, 
 
 // SeedAdmin creates an active Admin. It reports false, and changes nothing, when the email exists.
 func (s *Service) SeedAdmin(ctx context.Context, email, password string) (bool, error) {
-	email = normalizeEmail(email)
+	email = entity.NormalizeEmail(email)
 	if address, err := mail.ParseAddress(email); err != nil || address.Address != email || len(email) > MaxEmailLength {
 		return false, errors.New("the seed admin email is not a valid email address")
 	}
@@ -186,7 +185,7 @@ func (s *Service) SeedAdmin(ctx context.Context, email, password string) (bool, 
 	if err != nil {
 		return false, fmt.Errorf("hash password: %w", err)
 	}
-	created, err := s.users.CreateIfAbsent(ctx, entity.User{
+	_, created, err := s.users.CreateIfAbsent(ctx, entity.User{
 		Email:        email,
 		PasswordHash: hash,
 		Role:         entity.RoleAdmin,
@@ -204,10 +203,6 @@ func (s *Service) session(user entity.User, refresh string) (Session, error) {
 		return Session{}, fmt.Errorf("issue access token: %w", err)
 	}
 	return Session{AccessToken: access, RefreshToken: refresh, User: user}, nil
-}
-
-func normalizeEmail(email string) string {
-	return strings.ToLower(strings.TrimSpace(email))
 }
 
 func rejectedLogin() error {

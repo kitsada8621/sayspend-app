@@ -27,14 +27,8 @@ func (l Login) Validate() []domain.FieldError {
 	fail := func(field, rule string) {
 		fields = append(fields, domain.FieldError{Field: field, Rule: rule})
 	}
-	email := strings.TrimSpace(l.Email)
-	switch address, err := mail.ParseAddress(email); {
-	case email == "":
-		fail("email", "required")
-	case utf8.RuneCountInString(email) > auth.MaxEmailLength:
-		fail("email", "maxLength")
-	case err != nil || address.Address != email:
-		fail("email", "email")
+	if rule := emailRule(l.Email); rule != "" {
+		fail("email", rule)
 	}
 	switch {
 	case l.Password == "":
@@ -43,6 +37,20 @@ func (l Login) Validate() []domain.FieldError {
 		fail("password", "maxLength")
 	}
 	return fields
+}
+
+// emailRule names the rule an email breaks, or nothing.
+func emailRule(value string) string {
+	email := strings.TrimSpace(value)
+	switch address, err := mail.ParseAddress(email); {
+	case email == "":
+		return "required"
+	case utf8.RuneCountInString(email) > auth.MaxEmailLength:
+		return "maxLength"
+	case err != nil || address.Address != email:
+		return "email"
+	}
+	return ""
 }
 
 // ChangePassword is the body of PUT /me/password.

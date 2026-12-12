@@ -1,7 +1,10 @@
 // Package entity holds the business entities.
 package entity
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Role decides what a User may manage.
 type Role string
@@ -34,4 +37,9 @@ type RefreshToken struct {
 	UserID    string
 	FamilyID  string
 	ExpiresAt time.Time
+}
+
+// NormalizeEmail is the form an email is stored and looked up in.
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }

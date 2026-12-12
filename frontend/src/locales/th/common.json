@@ -9,7 +9,8 @@
     "expenses": "รายรับรายจ่าย",
     "dashboard": "แดชบอร์ด",
     "manage": "จัดการ",
-    "settings": "ตั้งค่า"
+    "settings": "ตั้งค่า",
+    "users": "ผู้ใช้"
   },
   "language": {
     "label": "ภาษา",
@@ -48,5 +49,36 @@
       "tooLong": "ข้อความยาวเกินไป",
       "mismatch": "รหัสผ่านใหม่ไม่ตรงกัน"
     }
+  },
+  "users": {
+    "title": "ผู้ใช้",
+    "create": "เพิ่มผู้ใช้",
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "close": "ปิด",
+    "email": "อีเมล",
+    "status": "สถานะ",
+    "actions": "จัดการ",
+    "roles": {
+      "user": "ผู้ใช้",
+      "admin": "ผู้ดูแล"
+    },
+    "statuses": {
+      "invited": "รอตอบรับคำเชิญ",
+      "active": "ใช้งานอยู่",
+      "deactivated": "ปิดใช้งานแล้ว"
+    },
+    "deactivate": "ปิดใช้งาน",
+    "reactivate": "เปิดใช้งาน",
+    "remove": "ลบ",
+    "confirmRemove": "ลบถาวร",
+    "removeTitle": "ลบผู้ใช้",
+    "removeWarning": "ลบ {{email}} และข้อมูลทั้งหมดของผู้ใช้นี้อย่างถาวร กู้คืนไม่ได้",
+    "temporaryPassword": "รหัสผ่านชั่วคราว",
+    "temporaryPasswordHint": "คัดลอกส่งให้ผู้ใช้ตอนนี้ รหัสนี้จะไม่แสดงอีก",
+    "createdTitle": "สร้างผู้ใช้แล้ว",
+    "previousPage": "หน้าก่อนหน้า",
+    "nextPage": "หน้าถัดไป",
+    "pageRange": "{{from}}–{{to}} จาก {{count}}"
   }
 }

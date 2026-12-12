@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { AppShell } from '../components/AppShell';
 import { UnexpectedError } from '../components/UnexpectedError';
+import { RequireAdmin } from './RequireAdmin';
 import { RequireAuth } from './RequireAuth';
 
 export const router = createBrowserRouter([
@@ -21,6 +22,12 @@ export const router = createBrowserRouter([
               { path: '/dashboard', lazy: async () => ({ Component: (await import('../pages/DashboardPage')).DashboardPage }) },
               { path: '/manage', lazy: async () => ({ Component: (await import('../pages/ManagePage')).ManagePage }) },
               { path: '/settings', lazy: async () => ({ Component: (await import('../pages/SettingsPage')).SettingsPage }) },
+              {
+                Component: RequireAdmin,
+                children: [
+                  { path: '/admin/users', lazy: async () => ({ Component: (await import('../pages/AdminUsersPage')).AdminUsersPage }) },
+                ],
+              },
             ],
           },
         ],

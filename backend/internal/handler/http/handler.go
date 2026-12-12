@@ -9,6 +9,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
+	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/request"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
@@ -142,6 +143,19 @@ func (h authHandler) requireAuth(c fiber.Ctx) error {
 		return err
 	}
 	c.Locals(identityKey{}, who)
+	return c.Next()
+}
+
+// requireAdmin guards the Admin routes. The role is read from the database, not from the token.
+func (h authHandler) requireAdmin(c fiber.Ctx) error {
+	user, err := h.auth.Profile(c.Context(), identity(c))
+	if err != nil {
+		return err
+	}
+	if user.Role != entity.RoleAdmin {
+		h.logEvent(c, "accessDenied", user.ID)
+		return &domain.Error{Code: domain.CodeForbidden}
+	}
 	return c.Next()
 }
 

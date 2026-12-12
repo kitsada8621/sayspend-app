@@ -31,7 +31,7 @@ func (r *RefreshTokenRepository) Create(ctx context.Context, token entity.Refres
 	var created bool
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		// The lock holds a password change back until this token is stored, so it is deleted too.
-		tag, err := tx.Exec(ctx, "SELECT FROM users WHERE id = $1 AND password_hash = $2 FOR SHARE", token.UserID, passwordHash)
+		tag, err := tx.Exec(ctx, "SELECT FROM users WHERE id = $1 AND password_hash = $2 AND status = 'active' FOR SHARE", token.UserID, passwordHash)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

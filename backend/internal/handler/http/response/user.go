@@ -26,3 +26,9 @@ type AuthToken struct {
 func NewUser(u entity.User) User {
 	return User{ID: u.ID, Email: u.Email, Role: u.Role, Status: u.Status, CreatedAt: u.CreatedAt.UTC()}
 }
+
+// CreatedUser is a new User with the Temporary Password that is shown this once.
+type CreatedUser struct {
+	User              User   `json:"user"`
+	TemporaryPassword string `json:"temporaryPassword"`
+}

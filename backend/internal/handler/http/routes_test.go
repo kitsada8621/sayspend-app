@@ -49,7 +49,7 @@ func send(t *testing.T, app *fiber.App, method, path, language string) (int, str
 }
 
 func TestUnknownRouteReturnsLocalizedNotFound(t *testing.T) {
-	app := NewApp(slog.New(slog.DiscardHandler), nil)
+	app := NewApp(slog.New(slog.DiscardHandler), nil, nil)
 
 	tests := []struct {
 		name     string
@@ -83,7 +83,7 @@ func TestUnknownRouteReturnsLocalizedNotFound(t *testing.T) {
 
 func TestErrorsBecomeEnvelopes(t *testing.T) {
 	var logs strings.Builder
-	app := NewApp(slog.New(slog.NewJSONHandler(&logs, nil)), nil)
+	app := NewApp(slog.New(slog.NewJSONHandler(&logs, nil)), nil, nil)
 	app.Get("/test/panic", func(fiber.Ctx) error { panic("boom") })
 	app.Get("/test/unknown", func(fiber.Ctx) error { return errors.New("pq: relation users does not exist") })
 	app.Get("/test/invalid", func(fiber.Ctx) error {

@@ -23,6 +23,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
 
@@ -61,10 +62,12 @@ func run(logger *slog.Logger) error {
 	}
 
 	clock := valueobject.NewClock(time.Now, cfg.Location)
+	users := postgres.NewUserRepository(pool)
+	hasher := security.NewArgon2id()
 	service, err := auth.NewService(
-		postgres.NewUserRepository(pool),
+		users,
 		postgres.NewRefreshTokenRepository(pool),
-		security.NewArgon2id(),
+		hasher,
 		security.NewJWT(cfg.JWTSigningKey, time.Now),
 		time.Now,
 	)
@@ -81,7 +84,7 @@ func run(logger *slog.Logger) error {
 
 	logger.Info("api starting", "address", listenAddress, "currentMonth", clock.CurrentMonth().String())
 
-	return apihttp.NewApp(logger, service).Listen(listenAddress, fiber.ListenConfig{
+	return apihttp.NewApp(logger, service, user.NewService(users, hasher)).Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,
 	})
