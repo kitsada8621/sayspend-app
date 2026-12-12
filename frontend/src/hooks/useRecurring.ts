@@ -3,6 +3,7 @@ import { listRecurring, removeRecurring, saveRecurring, setRecurringActive } fro
 import type { RecurringKind, RecurringValues } from '../types/recurring';
 import { fieldErrorsOf } from './fieldErrors';
 import { MONTH_SUMMARY_KEY } from './useMonthSummary';
+import { OCCURRENCES_KEY } from './useOccurrences';
 
 export function useRecurring(kind: RecurringKind, page: number, pageSize: number) {
   return useQuery({
@@ -23,6 +24,7 @@ function useRecurringMutation<Variables>(kind: RecurringKind, mutationFn: (varia
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [kind] }),
         queryClient.invalidateQueries({ queryKey: [MONTH_SUMMARY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [OCCURRENCES_KEY] }),
       ]),
   });
 }

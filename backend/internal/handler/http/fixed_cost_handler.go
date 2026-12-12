@@ -20,6 +20,7 @@ func (h fixedCostHandler) register(router fiber.Router, path string, guard fiber
 	router.Patch(path+"/:id", guard, h.update)
 	router.Put(path+"/:id/active", guard, h.setActive)
 	router.Delete(path+"/:id", guard, h.delete)
+	router.Patch(path+"/:id/occurrences/:month", guard, h.setOccurrence)
 }
 
 func (h fixedCostHandler) list(c fiber.Ctx) error {
@@ -103,4 +104,44 @@ func (h fixedCostHandler) delete(c fiber.Ctx) error {
 		return err
 	}
 	return response.OK(c, nil)
+}
+
+func (h fixedCostHandler) occurrences(c fiber.Ctx) error {
+	month, err := request.MonthParam(c)
+	if err != nil {
+		return err
+	}
+	page, err := request.ParsePage(c)
+	if err != nil {
+		return err
+	}
+	occurrences, total, err := h.fixedCosts.Occurrences(c.Context(), identity(c).UserID, month, page.Page, page.PageSize)
+	if err != nil {
+		return err
+	}
+	items := make([]response.Occurrence, len(occurrences))
+	for i, found := range occurrences {
+		items[i] = response.NewOccurrence(found)
+	}
+	return response.Page(c, items, page.Page, page.PageSize, total)
+}
+
+func (h fixedCostHandler) setOccurrence(c fiber.Ctx) error {
+	id, err := request.ID(c)
+	if err != nil {
+		return err
+	}
+	month, err := request.MonthParam(c)
+	if err != nil {
+		return err
+	}
+	var body request.OccurrencePatch
+	if err := request.Bind(c, &body); err != nil {
+		return err
+	}
+	changed, err := h.fixedCosts.SetOccurrence(c.Context(), identity(c).UserID, id, month, body.Changes())
+	if err != nil {
+		return err
+	}
+	return response.OK(c, response.NewOccurrence(changed))
 }

@@ -20,17 +20,17 @@ type Summary struct {
 	Leftover *big.Int
 }
 
-// Calculate totals m. occurrences holds the effective amount of each Occurrence of m, and
+// Calculate totals m. occurrences are those of m, whose Paid Status never matters here, and
 // expense is what the Expenses dated in m add up to.
-func Calculate(m valueobject.Month, incomes []*Recurring, occurrences []*big.Int, expense *big.Int) Summary {
+func Calculate(m valueobject.Month, incomes []*Recurring, occurrences []Occurrence, expense *big.Int) Summary {
 	s := Summary{Income: new(big.Int), FixedCost: new(big.Int), Expense: new(big.Int).Set(expense)}
 	for _, income := range incomes {
 		if income.ActiveIn(m) {
 			s.Income.Add(s.Income, income.AmountAt(m))
 		}
 	}
-	for _, amount := range occurrences {
-		s.FixedCost.Add(s.FixedCost, amount)
+	for _, occurrence := range occurrences {
+		s.FixedCost.Add(s.FixedCost, occurrence.Effective())
 	}
 	s.Spending = new(big.Int).Add(s.FixedCost, s.Expense)
 	s.Leftover = new(big.Int).Sub(s.Income, s.Spending)

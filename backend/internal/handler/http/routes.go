@@ -71,7 +71,9 @@ func NewApp(
 
 	expenseHandler{expenses: expenses}.register(api, "/expenses", handler.requireActiveUser)
 	incomeHandler{incomes: incomes}.register(api, "/incomes", handler.requireActiveUser)
-	fixedCostHandler{fixedCosts: fixedCosts}.register(api, "/fixed-costs", handler.requireActiveUser)
+	fixedCost := fixedCostHandler{fixedCosts: fixedCosts}
+	fixedCost.register(api, "/fixed-costs", handler.requireActiveUser)
+	api.Get("/months/:month/occurrences", handler.requireActiveUser, fixedCost.occurrences)
 	api.Get("/months/:month/summary", handler.requireActiveUser, monthHandler{months: months}.summary)
 
 	consentHandler{consents: consents}.register(api, "/consent", handler.requireActiveUser)

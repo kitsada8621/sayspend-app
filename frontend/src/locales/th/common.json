@@ -227,6 +227,21 @@
       "installmentCount": "กรุณากรอกจำนวนงวดเป็นจำนวนเต็ม 1 ถึง 600"
     }
   },
+  "occurrence": {
+    "title": "Fixed cost ของเดือนนี้",
+    "empty": "ไม่มี Fixed cost ในเดือนนี้",
+    "paid": "จ่ายแล้ว: {{name}}",
+    "edit": "ใส่ยอดจริงของ {{name}}",
+    "actualAmount": "ยอดจริง",
+    "estimated": "ประมาณ {{amount}}",
+    "useEstimate": "ใช้ยอดประมาณ",
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "error": {
+      "required": "กรุณากรอกข้อมูลช่องนี้",
+      "amount": "กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง"
+    }
+  },
   "llm": {
     "title": "LLM",
     "provider": "ผู้ให้บริการ",

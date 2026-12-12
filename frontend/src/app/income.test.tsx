@@ -216,6 +216,7 @@ describe.each(['th', 'en'] as const)('Income in %s', (language) => {
     const rent = { id: 'e1', name: 'Rent', amount: '1200.50', date: '2026-12-01', paid: false, createdAt: '', updatedAt: '' };
     server.use(
       http.get(apiUrl('/expenses'), () => paged([rent])),
+      http.get(apiUrl('/months/:month/occurrences'), () => HttpResponse.json({ status: 200, code: 'SUCCESS', message: 'OK', data: [], meta: { totalItems: 0 }, traceId: 't' })),
       http.get(apiUrl('/months/:month/summary'), ({ params }) => {
         asked.push(String(params.month));
         return success({ month: params.month, income: '30000.00', fixedCost: '0.00', expense: spent, spending: spent, leftover });

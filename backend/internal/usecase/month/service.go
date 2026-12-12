@@ -22,7 +22,7 @@ type Incomes interface {
 // FixedCosts reads the Fixed Costs of a User.
 type FixedCosts interface {
 	// InMonth returns what is Active in m, deleted Fixed Costs included.
-	InMonth(ctx context.Context, userID string, m valueobject.Month) ([]*monthcalc.Recurring, error)
+	InMonth(ctx context.Context, userID string, m valueobject.Month) ([]monthcalc.FixedCost, error)
 }
 
 // Expenses reads the Expenses of a User.

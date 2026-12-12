@@ -98,18 +98,18 @@ func TestCalculate(t *testing.T) {
 	huge, _ := new(big.Int).SetString("999999999999999999", 10)
 	for name, c := range map[string]struct {
 		incomes     []*Recurring
-		occurrences []*big.Int
+		occurrences []Occurrence
 		expense     *big.Int
 		want        [5]string // income, fixedCost, expense, spending, leftover
 	}{
 		"no data": {nil, nil, new(big.Int), [5]string{"0", "0", "0", "0", "0"}},
 		"Leftover takes off both kinds of spending": {
-			[]*Recurring{created(time.January, 100)}, []*big.Int{baht(30), baht(1)}, baht(9),
+			[]*Recurring{created(time.January, 100)}, occurrencesOf(baht(30), baht(1)), baht(9),
 			[5]string{"10000", "3100", "900", "4000", "6000"},
 		},
 		"Leftover can be negative": {nil, nil, baht(1), [5]string{"0", "0", "100", "100", "-100"}},
 		"sums past 64 bits stay exact": {
-			nil, repeated(huge, 10), huge,
+			nil, occurrencesOf(repeated(huge, 10)...), huge,
 			[5]string{"0", "9999999999999999990", "999999999999999999", "10999999999999999989", "-10999999999999999989"},
 		},
 	} {
@@ -129,21 +129,10 @@ func repeated(amount *big.Int, n int) []*big.Int {
 	return amounts
 }
 
-// Scenarios 6 and 10 of the domain model: a Fixed Cost turned off still has its Occurrence
-// that Month, and none before its creation Month.
-func TestOccurrences(t *testing.T) {
-	netflix := created(time.March, 400)
-	netflix.TurnOffAfter(month(time.March))
-	again := created(time.January, 10)
-	again.TurnOffAfter(month(time.January))
-	again.SetAmount(month(time.April), baht(12))
-	again.TurnOn(month(time.April))
-
-	for i, want := range [5]int64{10, 0, 400, 12, 12} {
-		m := month(time.Month(i + 1))
-		got := Calculate(m, nil, Occurrences(m, []*Recurring{netflix, again}), new(big.Int)).FixedCost
-		if got.Cmp(baht(want)) != 0 {
-			t.Errorf("%s: %s satang, want %d baht", m, got, want)
-		}
+func occurrencesOf(amounts ...*big.Int) []Occurrence {
+	occurrences := make([]Occurrence, len(amounts))
+	for i, amount := range amounts {
+		occurrences[i] = Occurrence{Estimated: amount}
 	}
+	return occurrences
 }

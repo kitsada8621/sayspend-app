@@ -10,6 +10,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/money"
+	"github.com/kitsada8621/sayspend-app/internal/domain/monthcalc"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
@@ -144,13 +145,7 @@ func (s *Service) change(ctx context.Context, userID, id string, current valueob
 }
 
 func at(f entity.FixedCost, m valueobject.Month) FixedCost {
-	// No Occurrence can be ticked paid yet, so none counts towards the Installment Count.
-	const paid = 0
-	var remaining *int
-	if f.InstallmentCount != nil {
-		left := max(*f.InstallmentCount-paid, 0)
-		remaining = &left
-	}
+	paid, remaining := monthcalc.Installments(f.InstallmentCount, f.PaidMonths)
 	return FixedCost{
 		ID:                    f.ID,
 		Name:                  f.Name,

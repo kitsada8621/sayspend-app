@@ -227,6 +227,21 @@
       "installmentCount": "Enter a whole number of installments from 1 to 600"
     }
   },
+  "occurrence": {
+    "title": "Fixed cost this month",
+    "empty": "No Fixed cost this month",
+    "paid": "Paid: {{name}}",
+    "edit": "Set the actual amount of {{name}}",
+    "actualAmount": "Actual amount",
+    "estimated": "Estimated {{amount}}",
+    "useEstimate": "Use the estimate",
+    "save": "Save",
+    "cancel": "Cancel",
+    "error": {
+      "required": "This field is required",
+      "amount": "Enter an amount greater than 0 with at most 2 decimals"
+    }
+  },
   "llm": {
     "title": "LLM",
     "provider": "Provider",

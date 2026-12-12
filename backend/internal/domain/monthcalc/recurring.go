@@ -98,14 +98,3 @@ func (r *Recurring) IsOn() bool {
 	last := len(r.Periods) - 1
 	return last >= 0 && r.Periods[last].To == nil
 }
-
-// Occurrences returns the estimated amount of each of fixedCosts that appears in m.
-func Occurrences(m valueobject.Month, fixedCosts []*Recurring) []*big.Int {
-	var amounts []*big.Int
-	for _, fixedCost := range fixedCosts {
-		if fixedCost.ActiveIn(m) {
-			amounts = append(amounts, fixedCost.AmountAt(m))
-		}
-	}
-	return amounts
-}

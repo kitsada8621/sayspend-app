@@ -12,6 +12,7 @@ import { ExpenseFormDialog } from '../components/ExpenseFormDialog';
 import { ExpenseCards, ExpenseTable } from '../components/ExpenseItems';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { MonthSummaryRow } from '../components/MonthSummaryRow';
+import { OccurrenceChecklist } from '../components/OccurrenceChecklist';
 import { PageTitle } from '../components/PageTitle';
 import { Pager } from '../components/Pager';
 import { useExpenses } from '../hooks/useExpenses';
@@ -74,6 +75,7 @@ export function ExpensesPage() {
       </Stack>
       {/* A date range is not a Month, so there is nothing to sum up. */}
       {!hasRange && <MonthSummaryRow month={filter.month} />}
+      {!hasRange && <OccurrenceChecklist key={filter.month} month={filter.month} />}
       <ExpenseFilters
         filter={filter}
         categories={categories.data ?? []}

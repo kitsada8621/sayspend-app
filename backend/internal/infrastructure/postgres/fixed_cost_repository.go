@@ -9,7 +9,6 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/monthcalc"
-	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
 // FixedCostRepository stores Fixed Costs with their periods and amount versions.
@@ -25,21 +24,21 @@ func NewFixedCostRepository(pool *pgxpool.Pool) *FixedCostRepository {
 // List returns a page of a User's Fixed Costs. See fixedcost.Repository.
 func (r *FixedCostRepository) List(ctx context.Context, userID string, active *bool, offset, limit int) ([]entity.FixedCost, int, error) {
 	// Switched on is having an open period.
-	const where = ` FROM fixed_costs f WHERE f.user_id = $1 AND f.deleted_at IS NULL AND ($2::boolean IS NULL OR $2 = EXISTS (
-		SELECT 1 FROM fixed_cost_periods p WHERE p.fixed_cost_id = f.id AND p.to_month IS NULL))`
+	const where = ` FROM fixed_costs o WHERE o.user_id = $1 AND o.deleted_at IS NULL AND ($2::boolean IS NULL OR $2 = EXISTS (
+		SELECT 1 FROM fixed_cost_periods p WHERE p.fixed_cost_id = o.id AND p.to_month IS NULL))`
 
 	var total int
 	if err := r.pool.QueryRow(ctx, "SELECT count(*)"+where, userID, active).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := r.pool.Query(ctx, "SELECT f.id, f.name, f.installment_count"+where+" ORDER BY f.created_at, f.id LIMIT $3 OFFSET $4",
+	rows, err := r.pool.Query(ctx, "SELECT o.id, o.name, o.installment_count, (SELECT count(*)"+tickedPaid+")"+where+" ORDER BY o.created_at, o.id LIMIT $3 OFFSET $4",
 		userID, active, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
 	fixedCosts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (entity.FixedCost, error) {
 		var f entity.FixedCost
-		return f, row.Scan(&f.ID, &f.Name, &f.InstallmentCount)
+		return f, row.Scan(&f.ID, &f.Name, &f.InstallmentCount, &f.PaidMonths)
 	})
 	if err != nil {
 		return nil, 0, err
@@ -53,8 +52,8 @@ func (r *FixedCostRepository) List(ctx context.Context, userID string, active *b
 // Find returns one Fixed Cost of a User. See fixedcost.Repository.
 func (r *FixedCostRepository) Find(ctx context.Context, userID, id string) (entity.FixedCost, bool, error) {
 	f := entity.FixedCost{ID: id}
-	err := r.pool.QueryRow(ctx, "SELECT name, installment_count FROM fixed_costs WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
-		id, userID).Scan(&f.Name, &f.InstallmentCount)
+	err := r.pool.QueryRow(ctx, "SELECT name, installment_count, (SELECT count(*)"+tickedPaid+") FROM fixed_costs o WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
+		id, userID).Scan(&f.Name, &f.InstallmentCount, &f.PaidMonths)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.FixedCost{}, false, nil
 	}
@@ -66,11 +65,6 @@ func (r *FixedCostRepository) Find(ctx context.Context, userID, id string) (enti
 		return entity.FixedCost{}, false, err
 	}
 	return one[0], true, nil
-}
-
-// InMonth returns, for each Fixed Cost Active in m, its period and amount of then. See month.FixedCosts.
-func (r *FixedCostRepository) InMonth(ctx context.Context, userID string, m valueobject.Month) ([]*monthcalc.Recurring, error) {
-	return fixedCostSchedules.inMonth(ctx, r.pool, userID, m)
 }
 
 // Create inserts a Fixed Cost. See fixedcost.Repository.
@@ -113,8 +107,13 @@ func (r *FixedCostRepository) Change(ctx context.Context, userID, id string, cha
 		if err != nil {
 			return err
 		}
+		if err := fixedCostSchedules.replace(ctx, tx, id, f.Schedule); err != nil {
+			return err
+		}
+		// Counted after the periods changed, since only a tick inside one counts.
+		err = tx.QueryRow(ctx, "SELECT (SELECT count(*)"+tickedPaid+") FROM fixed_costs o WHERE id = $1 AND user_id = $2", id, userID).Scan(&f.PaidMonths)
 		changed = f
-		return fixedCostSchedules.replace(ctx, tx, id, f.Schedule)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.FixedCost{}, false, nil
