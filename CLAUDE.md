@@ -63,7 +63,10 @@ docker compose down -v
 
 ## Acceptance Criteria
 
-- Work is done only when the requester confirms it; MUST NOT self-declare done or AC passed.
+- After implementing a ticket, MUST verify every AC before reporting it as finished.
+- MUST tick each verified AC checkbox in the issue body (`- [x]`); MUST NOT tick an AC that fails or was not verified, and MUST report why.
+- A ticket with any unticked AC is not done; MUST keep working on it or report what blocks it.
+- Ticked AC is not completion: work is done only when the requester confirms it; MUST NOT self-declare done or close the issue before that.
 - MUST report results truthfully, including what was not done or not tested.
 
 ## Agent skills
