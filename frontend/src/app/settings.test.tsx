@@ -4,13 +4,13 @@ import i18n from 'i18next';
 import { http } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { apiUrl, failure, loggedIn, success } from '../test/api';
+import { apiUrl, failure, loggedIn, success, shell } from '../test/api';
 import type { Consent, LlmSettings, LlmSettingsInput } from '../types/llm';
 import { App } from './App';
 import './i18n';
 import { router } from './router';
 
-const server = setupServer();
+const server = setupServer(...shell);
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

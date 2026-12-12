@@ -20,6 +20,7 @@ export const router = createBrowserRouter([
             Component: AppShell,
             children: [
               { path: '/', lazy: async () => ({ Component: (await import('../pages/ChatPage')).ChatPage }) },
+              { path: '/chat/:conversationId', lazy: async () => ({ Component: (await import('../pages/ChatPage')).ChatPage }) },
               { path: '/expenses', lazy: async () => ({ Component: (await import('../pages/ExpensesPage')).ExpensesPage }) },
               { path: '/dashboard', lazy: async () => ({ Component: (await import('../pages/DashboardPage')).DashboardPage }) },
               { path: '/manage', lazy: async () => ({ Component: (await import('../pages/ManagePage')).ManagePage }) },

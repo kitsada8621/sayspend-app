@@ -61,3 +61,8 @@ func (m Month) Previous() Month {
 	}
 	return Month{Year: m.Year, Month: m.Month - 1}
 }
+
+// Location is the app timezone.
+func (c Clock) Location() *time.Location {
+	return c.location
+}

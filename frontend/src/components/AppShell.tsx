@@ -1,5 +1,6 @@
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
@@ -11,11 +12,12 @@ import { useTheme } from '@mui/material/styles';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Settings, Tags, Users } from 'lucide-react';
+import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Plus, Settings, Tags, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useSession } from '../hooks/useSession';
+import { ConversationHistory } from './ConversationHistory';
 import { PreferenceMenus } from './PreferenceMenus';
 import { ProfileMenu } from './ProfileMenu';
 
@@ -47,6 +49,11 @@ export function AppShell() {
           {t('common:app.name')}
         </Typography>
       </Toolbar>
+      <Box sx={{ px: 1 }}>
+        <Button component={Link} to="/" onClick={() => setDrawerOpen(false)} fullWidth variant="outlined" startIcon={<Plus />}>
+          {t('common:chat.newChat')}
+        </Button>
+      </Box>
       <Box component="nav" aria-label={t('common:nav.label')}>
         <List>
           {[...MENU, ...(isAdmin ? ADMIN_MENU : [])].map(({ to, label, icon: Icon }) => (
@@ -67,6 +74,7 @@ export function AppShell() {
           ))}
         </List>
       </Box>
+      <ConversationHistory onNavigate={() => setDrawerOpen(false)} />
       <Box sx={{ mt: 'auto', p: 1 }}>
         <ProfileMenu />
       </Box>

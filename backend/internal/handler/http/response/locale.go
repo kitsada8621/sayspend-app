@@ -24,6 +24,11 @@ func Text(c fiber.Ctx, key string) string {
 	return messages[language(c.Get(fiber.HeaderAcceptLanguage))][key]
 }
 
+// Language is the supported language that an Accept-Language header asks for.
+func Language(header string) string {
+	return language(header)
+}
+
 // mustReadLocale panics on a broken file: it is embedded, so only a bad build can cause it.
 func mustReadLocale(language string) map[string]string {
 	raw, err := localeFiles.ReadFile("locales/" + language + ".json")

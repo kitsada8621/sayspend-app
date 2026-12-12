@@ -25,6 +25,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/chat"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/consent"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
@@ -111,16 +112,23 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	consents := consent.NewService(postgres.NewConsentRepository(pool), time.Now)
+	months := month.NewService(incomes, fixedCosts, expenses, clock)
+	expenseService := expense.NewService(expenses, clock)
+	models := llmclient.NewClient()
+	llmSettings := llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, models)
+	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, models,
+		months, expenseService, clock, time.Now)
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
 		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
 		label.NewService(postgres.NewCategoryRepository(pool)),
 		label.NewService(postgres.NewPaymentMethodRepository(pool)),
-		expense.NewService(expenses, clock),
+		expenseService,
 		income.NewService(incomes, clock),
 		fixedcost.NewService(fixedCosts, clock),
-		month.NewService(incomes, fixedCosts, expenses, clock),
+		months,
 		consents,
-		llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient()))
+		llmSettings,
+		conversations)
 	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,

@@ -64,14 +64,27 @@ interface RequestOptions {
 }
 
 /** Calls the API. An expired access token is refreshed once and the request repeated. */
-export async function request<T>(
-  path: string,
-  init: RequestInit = {},
+export function request<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}) {
+  return withFreshToken(() => send<T>(path, init), options);
+}
+
+/** Calls an endpoint that answers with a stream. Refusals are thrown like those of request. */
+export function requestStream(path: string, init: RequestInit) {
+  return withFreshToken(async () => {
+    const response = await call(path, init);
+    if (response.ok && response.body) return response.body;
+    await envelopeOf(response, init);
+    throw unexpectedError(response.status);
+  });
+}
+
+async function withFreshToken<T>(
+  attempt: () => Promise<T>,
   { keepSessionOnOutage = false }: RequestOptions = {},
-): Promise<ApiResponse<T>> {
+): Promise<T> {
   const sentToken = accessToken;
   try {
-    return await send<T>(path, init);
+    return await attempt();
   } catch (error) {
     if (!isExpired(error)) throw error;
   }
@@ -88,7 +101,7 @@ export async function request<T>(
   }
 
   try {
-    return await send<T>(path, init);
+    return await attempt();
   } catch (error) {
     if (isExpired(error)) endSession();
     throw error;
@@ -104,20 +117,22 @@ function endSession() {
   notifySessionExpired();
 }
 
-async function send<T>(path: string, init: RequestInit): Promise<ApiResponse<T>> {
+async function call(path: string, init: RequestInit) {
   const headers = new Headers(init.headers);
   headers.set('Accept-Language', i18n.language);
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
 
-  let response: Response;
   try {
-    response = await fetch(new URL(BASE_PATH + path, window.location.origin), { ...init, headers });
+    return await fetch(new URL(BASE_PATH + path, window.location.origin), { ...init, headers });
   } catch (error) {
     // An aborted request is not a failure to report.
     if (init.signal?.aborted) throw error;
     throw unexpectedError(0);
   }
+}
 
+// The envelope of a response, thrown as an ApiError when it reports a failure.
+async function envelopeOf<T>(response: Response, init: RequestInit): Promise<ApiResponse<T>> {
   const body = (await response.json().catch((error: unknown) => {
     if (init.signal?.aborted) throw error;
     return null;
@@ -125,4 +140,8 @@ async function send<T>(path: string, init: RequestInit): Promise<ApiResponse<T>>
   if (!body?.code) throw unexpectedError(response.status);
   if (!response.ok) throw new ApiError(response.status, body.code, body.message, body.errors);
   return body;
+}
+
+async function send<T>(path: string, init: RequestInit) {
+  return envelopeOf<T>(await call(path, init), init);
 }

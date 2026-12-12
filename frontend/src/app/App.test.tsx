@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { loggedIn } from '../test/api';
+import { loggedIn, shell } from '../test/api';
 import { setViewport } from '../test/viewport';
 import { detectLanguage, LANGUAGE_STORAGE_KEY } from '../utils/language';
 import { App } from './App';
 import './i18n';
 
-const server = setupServer(loggedIn);
+const server = setupServer(loggedIn, ...shell);
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterAll(() => server.close());
 

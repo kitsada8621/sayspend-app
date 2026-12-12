@@ -169,3 +169,36 @@ func mask(key string) string {
 	}
 	return key[:3] + "…" + key[len(key)-4:]
 }
+
+// ChatEndpoint is the agent gate: it returns where the User's chat goes, or a FORBIDDEN
+// error saying what is missing.
+func (s *Service) ChatEndpoint(ctx context.Context, userID string) (Endpoint, error) {
+	locked := func(reason string) (Endpoint, error) {
+		return Endpoint{}, &domain.Error{Code: domain.CodeForbidden, Reason: reason}
+	}
+	stored, found, err := s.settings.Find(ctx, userID)
+	if err != nil {
+		return Endpoint{}, fmt.Errorf("find llm settings: %w", err)
+	}
+	// Only a self-hosted server may have no key.
+	if !found || (stored.EncryptedAPIKey == nil && stored.Provider != entity.ProviderOpenAICompatible) {
+		return locked("llm_not_configured")
+	}
+	accepted, err := s.consents.Accepted(ctx, userID)
+	if err != nil {
+		return Endpoint{}, err
+	}
+	if !accepted {
+		return locked("consent_required")
+	}
+	if stored.Provider != entity.ProviderOpenAI && stored.Provider != entity.ProviderOpenAICompatible {
+		return locked("chat_unsupported")
+	}
+	endpoint := Endpoint{Provider: stored.Provider, BaseURL: stored.BaseURL, Model: stored.Model}
+	if stored.EncryptedAPIKey != nil {
+		if endpoint.APIKey, err = s.cipher.Decrypt(stored.EncryptedAPIKey, userID); err != nil {
+			return Endpoint{}, fmt.Errorf("decrypt api key: %w", err)
+		}
+	}
+	return endpoint, nil
+}

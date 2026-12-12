@@ -40,5 +40,8 @@
   "reason.llm_unsupported": "ยังทดสอบผู้ให้บริการนี้ไม่ได้",
   "reason.llm_unreachable": "เชื่อมต่อผู้ให้บริการไม่ได้",
   "reason.llm_key_refused": "ผู้ให้บริการปฏิเสธ API key",
-  "reason.llm_failed": "ผู้ให้บริการไม่รับคำขอ กรุณาตรวจสอบ Base URL และชื่อโมเดล"
+  "reason.llm_failed": "ผู้ให้บริการไม่รับคำขอ กรุณาตรวจสอบ Base URL และชื่อโมเดล",
+  "reason.llm_not_configured": "กรุณาตั้งค่า LLM ก่อนใช้แชต",
+  "reason.chat_unsupported": "แชตยังไม่รองรับผู้ให้บริการนี้",
+  "reason.reply_streaming": "กำลังตอบข้อความก่อนหน้าอยู่"
 }

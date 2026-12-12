@@ -15,6 +15,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/middleware"
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/chat"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/consent"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
@@ -43,6 +44,7 @@ func NewApp(
 	months *month.Service,
 	consents *consent.Service,
 	llmSettings *llm.Service,
+	conversations *chat.Service,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: response.ErrorHandler(logger),
@@ -80,6 +82,8 @@ func NewApp(
 
 	consentHandler{consents: consents}.register(api, "/consent", handler.requireActiveUser)
 	llmHandler{llm: llmSettings}.register(api, "/llm-settings", handler.requireActiveUser)
+
+	conversationHandler{chat: conversations, logger: logger}.register(api, "/conversations", handler.requireActiveUser)
 
 	admin := adminHandler{users: users, links: links, logger: logger}
 	adminAPI := api.Group("/admin", handler.requireAdmin)

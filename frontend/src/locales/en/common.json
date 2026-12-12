@@ -296,5 +296,44 @@
     "pie": "Spending breakdown",
     "bars": "Income and spending over 6 months",
     "empty": "Nothing spent this month"
+  },
+  "chat": {
+    "welcome": "Ask me about your money",
+    "prompts": {
+      "spent": "How much have I spent this month?",
+      "forecast": "How much will I have left next month?",
+      "list": "What did I spend on this month?"
+    },
+    "input": "Type a message",
+    "send": "Send",
+    "stop": "Stop",
+    "status": {
+      "thinking": "Thinking…",
+      "searching": "Looking up your data…",
+      "writing": "Writing…"
+    },
+    "earlier": "Show earlier messages",
+    "newChat": "New chat",
+    "history": "Chat history",
+    "more": "Show more conversations",
+    "options": "Options for {{title}}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "titleLabel": "Conversation title",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete conversation",
+    "deleteWarning": "Delete {{title}} and all of its messages? This cannot be undone.",
+    "locked": {
+      "noSettings": "The LLM is not set up, so chat cannot be used",
+      "noConsent": "Consent is not accepted, so chat cannot be used",
+      "unsupported": "Chat does not support this provider yet"
+    },
+    "toSettings": "Set up the API key",
+    "addByForm": "Add by form",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long"
+    }
   }
 }

@@ -4,7 +4,7 @@ import i18n from 'i18next';
 import { http } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiUrl, failure, loggedIn, success } from '../test/api';
+import { apiUrl, failure, loggedIn, success, shell } from '../test/api';
 import { setViewport } from '../test/viewport';
 import type { Dashboard } from '../types/dashboard';
 import { App } from './App';
@@ -27,7 +27,7 @@ interface Drawn {
   xAxis?: { data: string[] };
 }
 
-const server = setupServer();
+const server = setupServer(...shell);
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();

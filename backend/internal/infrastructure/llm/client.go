@@ -2,7 +2,6 @@
 package llm
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -38,6 +37,8 @@ func refuseLinkLocal(_, address string, _ syscall.RawConn) error {
 // Client speaks the OpenAI chat protocol, which OpenAI and most local servers share.
 type Client struct {
 	http *http.Client
+	// streams has no overall timeout, which would cut a long reply off.
+	streams *http.Client
 }
 
 // NewClient returns a Client. Users choose the address, private ones included for local
@@ -45,21 +46,17 @@ type Client struct {
 func NewClient() *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{Timeout: timeout, Control: refuseLinkLocal}).DialContext
-	return &Client{http: &http.Client{
-		Transport:     transport,
-		Timeout:       timeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &Client{
+		http:    &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: noRedirect},
+		streams: &http.Client{Transport: transport, CheckRedirect: noRedirect},
+	}
 }
 
 // Check asks the model for a reply. See llm.Client.
 func (c *Client) Check(ctx context.Context, endpoint llm.Endpoint) error {
 	if endpoint.Provider != entity.ProviderOpenAI && endpoint.Provider != entity.ProviderOpenAICompatible {
 		return llm.ErrUnsupported
-	}
-	baseURL := endpoint.BaseURL
-	if baseURL == "" {
-		baseURL = openAIBaseURL
 	}
 	body, err := json.Marshal(map[string]any{
 		"model":    endpoint.Model,
@@ -68,27 +65,11 @@ func (c *Client) Check(ctx context.Context, endpoint llm.Endpoint) error {
 	if err != nil {
 		return fmt.Errorf("encode chat request: %w", err)
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/chat/completions", bytes.NewReader(body))
+	response, err := c.post(ctx, c.http, endpoint, body)
 	if err != nil {
-		return llm.ErrUnreachable
-	}
-	request.Header.Set("Content-Type", "application/json")
-	if endpoint.APIKey != "" {
-		request.Header.Set("Authorization", "Bearer "+endpoint.APIKey)
-	}
-
-	response, err := c.http.Do(request)
-	if err != nil {
-		return llm.ErrUnreachable
+		return err
 	}
 	defer func() { _ = response.Body.Close() }()
-	switch response.StatusCode {
-	case http.StatusOK:
-	case http.StatusUnauthorized, http.StatusForbidden:
-		return llm.ErrKeyRefused
-	default:
-		return llm.ErrFailed
-	}
 	var reply struct {
 		Choices []json.RawMessage `json:"choices"`
 	}
