@@ -1,0 +1,90 @@
+{
+    "permissions": {
+        "deny": [
+            "Read(**/*.asc)",
+            "Edit(**/*.asc)",
+            "Read(**/*.gpg)",
+            "Edit(**/*.gpg)",
+            "Read(**/*.pgp)",
+            "Edit(**/*.pgp)",
+            "Read(**/*.pfx)",
+            "Edit(**/*.pfx)",
+            "Read(**/*.p12)",
+            "Edit(**/*.p12)",
+            "Read(**/*.pem)",
+            "Edit(**/*.pem)",
+            "Read(**/*.ppk)",
+            "Edit(**/*.ppk)",
+            "Read(**/*.key)",
+            "Edit(**/*.key)",
+            "Read(**/*.jks)",
+            "Edit(**/*.jks)",
+            "Read(**/*.keystore)",
+            "Edit(**/*.keystore)",
+            "Read(**/id_rsa*)",
+            "Edit(**/id_rsa*)",
+            "Read(**/id_ecdsa*)",
+            "Edit(**/id_ecdsa*)",
+            "Read(**/id_ed25519*)",
+            "Edit(**/id_ed25519*)",
+            "Read(**/.env)",
+            "Edit(**/.env)",
+            "Read(**/.env.local)",
+            "Edit(**/.env.local)",
+            "Read(**/.env.*.local)",
+            "Edit(**/.env.*.local)",
+            "Read(**/.env.development)",
+            "Edit(**/.env.development)",
+            "Read(**/.env.production)",
+            "Edit(**/.env.production)",
+            "Read(**/.env.staging)",
+            "Edit(**/.env.staging)",
+            "Read(**/.env.test)",
+            "Edit(**/.env.test)",
+            "Read(**/secrets.json)",
+            "Edit(**/secrets.json)",
+            "Read(**/appsettings.*.local.json)",
+            "Edit(**/appsettings.*.local.json)",
+            "Read(**/credentials*.json)",
+            "Edit(**/credentials*.json)",
+            "Read(~/.microsoft/usersecrets/**)",
+            "Read(~/.ssh/**)",
+            "Read(~/.aws/**)",
+            "Read(~/.npmrc)",
+            "Bash(printenv*)",
+            "Bash(git push --force*)",
+            "Bash(git push -f*)",
+            "Bash(git commit --no-verify*)",
+            "Bash(dotnet user-secrets list*)"
+        ],
+        "additionalDirectories": [
+            "../sayspend-ctx"
+        ]
+    },
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Glob|Grep",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "command -v python3 >/dev/null 2>&1 || { echo 'guard-secrets: python3 is required' >&2; exit 2; }; python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-secrets.py\""
+                    }
+                ]
+            }
+        ]
+    },
+    "enabledPlugins": {
+        "mattpocock-skills@mattpocock": true
+    },
+    "extraKnownMarketplaces": {
+        "mattpocock": {
+            "source": {
+                "source": "github",
+                "repo": "mattpocock/skills",
+                "ref": "v1.3.2"
+            },
+            "autoUpdate": false
+        }
+    }
+}

@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Pre-commit:
+#   1. block secret files by name (.env, keys, certs) even if their content looks harmless
+#   2. scan staged changes for secrets with gitleaks
+# Abort the commit if gitleaks is not installed.
+
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E -i \
+  '(^|/)(\.env(\..+)?|.+\.(pem|key|pfx|p12|ppk|jks|keystore|gpg|asc|pgp)|id_(rsa|ecdsa|ed25519)(\.pub)?|secrets\.json|appsettings\..+\.local\.json|credentials.*\.json)$' \
+  | grep -E -v -i '(^|/)\.env\.example$')
+
+if [ -n "$blocked" ]; then
+  echo "pre-commit: secret files must not be committed:" >&2
+  echo "$blocked" | sed 's/^/  - /' >&2
+  echo "Unstage them (git restore --staged <file>) and use environment variables instead." >&2
+  exit 1
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not found on this machine - aborting commit" >&2
+  echo "Install it from https://github.com/gitleaks/gitleaks#installing" >&2
+  exit 1
+fi
+
+# Pipe the staged diff via stdin: `gitleaks git` exits 0 when its own git call fails (e.g. snap confinement).
+git diff --cached --no-color -U0 --diff-filter=ACMR | gitleaks stdin --redact --no-banner

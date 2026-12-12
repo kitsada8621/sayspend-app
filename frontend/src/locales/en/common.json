@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "SaySpend"
+  },
+  "error": {
+    "unexpected": "Something went wrong"
+  }
+}

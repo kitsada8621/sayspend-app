@@ -1,0 +1,44 @@
+# Secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+*.jks
+*.keystore
+*.gpg
+*.asc
+*.pgp
+id_rsa*
+id_ecdsa*
+id_ed25519*
+secrets.json
+appsettings.*.local.json
+credentials*.json
+
+# Claude Code (settings.json and hooks are shared; local overrides are not)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Node / Vite
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
