@@ -1,0 +1,13 @@
+{
+  "VALIDATION_ERROR": "The data is invalid",
+  "BAD_REQUEST": "The request is invalid",
+  "UNAUTHORIZED": "Please log in",
+  "TOKEN_EXPIRED": "Your session has expired",
+  "FORBIDDEN": "You are not allowed to do this",
+  "NOT_FOUND": "The requested resource was not found",
+  "CONFLICT": "This conflicts with existing data",
+  "BUSINESS_RULE_VIOLATION": "This action is not allowed",
+  "RATE_LIMITED": "Too many requests, please try again later",
+  "INTERNAL_ERROR": "Something went wrong, please try again",
+  "rule.required": "This field is required"
+}

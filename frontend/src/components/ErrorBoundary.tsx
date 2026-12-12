@@ -1,6 +1,5 @@
-import Alert from '@mui/material/Alert';
 import { Component, type ReactNode } from 'react';
-import { Translation } from 'react-i18next';
+import { UnexpectedError } from './UnexpectedError';
 
 interface Props {
   children: ReactNode;
@@ -19,7 +18,6 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    if (!this.state.hasError) return this.props.children;
-    return <Translation>{(t) => <Alert severity="error">{t('common:error.unexpected')}</Alert>}</Translation>;
+    return this.state.hasError ? <UnexpectedError /> : this.props.children;
   }
 }

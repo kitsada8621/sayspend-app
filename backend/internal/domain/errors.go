@@ -1,0 +1,32 @@
+// Package domain holds the business entities and rules.
+package domain
+
+// Code is a stable error code from the API catalog.
+type Code string
+
+const (
+	CodeValidation   Code = "VALIDATION_ERROR"
+	CodeBadRequest   Code = "BAD_REQUEST"
+	CodeUnauthorized Code = "UNAUTHORIZED"
+	CodeTokenExpired Code = "TOKEN_EXPIRED"
+	CodeForbidden    Code = "FORBIDDEN"
+	CodeNotFound     Code = "NOT_FOUND"
+	CodeConflict     Code = "CONFLICT"
+	CodeBusinessRule Code = "BUSINESS_RULE_VIOLATION"
+	CodeRateLimited  Code = "RATE_LIMITED"
+	CodeInternal     Code = "INTERNAL_ERROR"
+)
+
+// Error is an expected failure.
+type Error struct {
+	Code   Code
+	Fields []FieldError
+}
+
+// FieldError names the rule an input field broke.
+type FieldError struct {
+	Field string
+	Rule  string
+}
+
+func (e *Error) Error() string { return string(e.Code) }

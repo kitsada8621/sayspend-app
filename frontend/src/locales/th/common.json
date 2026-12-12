@@ -2,6 +2,26 @@
   "app": {
     "name": "SaySpend"
   },
+  "nav": {
+    "label": "เมนูหลัก",
+    "openMenu": "เปิดเมนู",
+    "chat": "แชต",
+    "expenses": "รายรับรายจ่าย",
+    "dashboard": "แดชบอร์ด",
+    "manage": "จัดการ",
+    "settings": "ตั้งค่า"
+  },
+  "language": {
+    "label": "ภาษา",
+    "th": "ไทย",
+    "en": "English"
+  },
+  "theme": {
+    "label": "ธีม",
+    "system": "ตามเครื่อง",
+    "light": "สว่าง",
+    "dark": "มืด"
+  },
   "error": {
     "unexpected": "เกิดข้อผิดพลาดที่ไม่คาดคิด"
   }
