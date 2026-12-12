@@ -85,3 +85,27 @@ func (r *Recurring) TurnOff(current valueobject.Month) {
 	}
 	r.Periods[last].To = &end
 }
+
+// TurnOffAfter stops it from counting after current, which is the rule of a Fixed Cost.
+func (r *Recurring) TurnOffAfter(current valueobject.Month) {
+	if r.IsOn() {
+		r.Periods[len(r.Periods)-1].To = &current
+	}
+}
+
+// IsOn reports whether it is switched on: it counts from here on until turned off.
+func (r *Recurring) IsOn() bool {
+	last := len(r.Periods) - 1
+	return last >= 0 && r.Periods[last].To == nil
+}
+
+// Occurrences returns the estimated amount of each of fixedCosts that appears in m.
+func Occurrences(m valueobject.Month, fixedCosts []*Recurring) []*big.Int {
+	var amounts []*big.Int
+	for _, fixedCost := range fixedCosts {
+		if fixedCost.ActiveIn(m) {
+			amounts = append(amounts, fixedCost.AmountAt(m))
+		}
+	}
+	return amounts
+}

@@ -23,7 +23,7 @@ func (h incomeHandler) register(router fiber.Router, path string, guard fiber.Ha
 }
 
 func (h incomeHandler) list(c fiber.Ctx) error {
-	query, err := request.ParseIncomeList(c)
+	query, err := request.ParseRecurringList(c)
 	if err != nil {
 		return err
 	}

@@ -37,21 +37,26 @@ type IncomePatch struct {
 
 // Validate returns one error per invalid field.
 func (p IncomePatch) Validate() []domain.FieldError {
+	if p.Name == nil && p.Amount == nil {
+		return []domain.FieldError{{Field: "name", Rule: "required"}}
+	}
+	return nameAndAmountFields(p.Name, p.Amount, entity.MaxIncomeNameLength)
+}
+
+// nameAndAmountFields checks those of the two that are given, for an Income or a Fixed Cost.
+func nameAndAmountFields(name, amount *string, maxNameLength int) []domain.FieldError {
 	var fields []domain.FieldError
 	fail := func(field, rule string) {
 		if rule != "" {
 			fields = append(fields, domain.FieldError{Field: field, Rule: rule})
 		}
 	}
-	if p.Name == nil && p.Amount == nil {
-		fail("name", "required")
+	if name != nil {
+		fail("name", textRule(strings.TrimSpace(*name), maxNameLength, unicode.IsControl))
 	}
-	if p.Name != nil {
-		fail("name", textRule(strings.TrimSpace(*p.Name), entity.MaxIncomeNameLength, unicode.IsControl))
-	}
-	if p.Amount != nil {
-		switch _, ok := money.Parse(*p.Amount); {
-		case *p.Amount == "":
+	if amount != nil {
+		switch _, ok := money.Parse(*amount); {
+		case *amount == "":
 			fail("amount", "required")
 		case !ok:
 			fail("amount", "money")
@@ -74,7 +79,7 @@ func (p IncomePatch) Changes() income.Changes {
 	return changes
 }
 
-// Active is the body of PUT /incomes/{id}/active.
+// Active is the body of PUT /incomes/{id}/active and /fixed-costs/{id}/active.
 type Active struct {
 	Active *bool `json:"active"`
 }
@@ -87,17 +92,17 @@ func (a Active) Validate() []domain.FieldError {
 	return nil
 }
 
-// IncomeList is the query of GET /incomes.
-type IncomeList struct {
+// RecurringList is the query of GET /incomes and GET /fixed-costs.
+type RecurringList struct {
 	Paging
 	// Active is nil to keep both.
 	Active *bool
 }
 
-// ParseIncomeList reads and validates the query of GET /incomes.
-func ParseIncomeList(c fiber.Ctx) (IncomeList, error) {
+// ParseRecurringList reads and validates the query of GET /incomes and GET /fixed-costs.
+func ParseRecurringList(c fiber.Ctx) (RecurringList, error) {
 	page, fields := readPage(c)
-	query := IncomeList{Paging: page}
+	query := RecurringList{Paging: page}
 	switch c.Query("active") {
 	case "":
 	case "true", "false":
@@ -107,7 +112,7 @@ func ParseIncomeList(c fiber.Ctx) (IncomeList, error) {
 		fields = append(fields, domain.FieldError{Field: "active", Rule: "invalidValue"})
 	}
 	if len(fields) > 0 {
-		return IncomeList{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
+		return RecurringList{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
 	}
 	return query, nil
 }

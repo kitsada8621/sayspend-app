@@ -4,18 +4,20 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IncomeList } from '../components/IncomeList';
 import { LabelList } from '../components/LabelList';
 import { PageTitle } from '../components/PageTitle';
+import { RecurringList } from '../components/RecurringList';
 import type { LabelKind } from '../types/label';
+import type { RecurringKind } from '../types/recurring';
 
-// Fixed Cost gets its tab with its own feature.
-const TABS = ['income', 'category', 'paymentMethod'] as const;
-type ManageTab = 'income' | LabelKind;
+const TABS = ['fixedCost', 'income', 'category', 'paymentMethod'] as const;
+type ManageTab = RecurringKind | LabelKind;
+
+const isRecurring = (tab: ManageTab): tab is RecurringKind => tab === 'income' || tab === 'fixedCost';
 
 export function ManagePage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<ManageTab>('income');
+  const [tab, setTab] = useState<ManageTab>('fixedCost');
   const id = useId();
 
   return (
@@ -28,13 +30,13 @@ export function ManagePage() {
             value={value}
             id={`${id}-${value}`}
             aria-controls={`${id}-panel`}
-            label={t(value === 'income' ? 'common:income.tab' : `common:labels.${value}.tab`)}
+            label={t(isRecurring(value) ? `common:${value}.tab` : `common:labels.${value}.tab`)}
           />
         ))}
       </Tabs>
       <Box role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {/* The key starts each tab on its first page. */}
-        {tab === 'income' ? <IncomeList /> : <LabelList key={tab} kind={tab} />}
+        {isRecurring(tab) ? <RecurringList key={tab} kind={tab} /> : <LabelList key={tab} kind={tab} />}
       </Box>
     </Stack>
   );

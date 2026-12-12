@@ -199,9 +199,21 @@
     "editTitle": "Edit Income",
     "deleteTitle": "Delete Income",
     "deleteWarning": "Delete {{name}}? It stops counting from this month. Past months keep it.",
-    "empty": "No Income yet",
+    "empty": "No Income yet"
+  },
+  "fixedCost": {
+    "tab": "Fixed cost",
+    "add": "Add Fixed cost",
+    "editTitle": "Edit Fixed cost",
+    "deleteTitle": "Delete Fixed cost",
+    "deleteWarning": "Delete {{name}}? It still counts this month and stops from next month. Past months keep it.",
+    "empty": "No Fixed cost yet"
+  },
+  "recurring": {
     "name": "Name",
     "amount": "Amount",
+    "installmentCount": "Installment count (optional)",
+    "installmentsLeft": "Installments left: {{left}}",
     "active": "Active: {{name}}",
     "edit": "Edit {{name}}",
     "delete": "Delete {{name}}",
@@ -211,7 +223,8 @@
     "error": {
       "required": "This field is required",
       "tooLong": "This value is too long",
-      "amount": "Enter an amount greater than 0 with at most 2 decimals"
+      "amount": "Enter an amount greater than 0 with at most 2 decimals",
+      "installmentCount": "Enter a whole number of installments from 1 to 600"
     }
   }
 }

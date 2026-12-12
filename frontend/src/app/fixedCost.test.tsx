@@ -1,0 +1,194 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import i18n from 'i18next';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { apiUrl, loggedIn, success } from '../test/api';
+import type { Recurring } from '../types/recurring';
+import { App } from './App';
+import './i18n';
+import { router } from './router';
+
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const TEXT = {
+  th: {
+    manage: 'จัดการ',
+    tab: 'Fixed cost',
+    add: 'เพิ่ม Fixed cost',
+    empty: 'ยังไม่มี Fixed cost',
+    amount: '฿400.00',
+    remaining: 'เหลือ 10 งวด',
+    name: 'ชื่อรายการ',
+    money: 'จำนวนเงิน',
+    count: 'จำนวนงวด (ไม่บังคับ)',
+    badCount: 'กรุณากรอกจำนวนงวดเป็นจำนวนเต็ม 1 ถึง 600',
+    save: 'บันทึก',
+    cancel: 'ยกเลิก',
+    active: (name: string) => `ใช้งาน ${name}`,
+    edit: (name: string) => `แก้ไข ${name}`,
+    remove: (name: string) => `ลบ ${name}`,
+    confirmRemove: 'ลบ',
+  },
+  en: {
+    manage: 'Manage',
+    tab: 'Fixed cost',
+    add: 'Add Fixed cost',
+    empty: 'No Fixed cost yet',
+    amount: 'THB 400.00',
+    remaining: 'Installments left: 10',
+    name: 'Name',
+    money: 'Amount',
+    count: 'Installment count (optional)',
+    badCount: 'Enter a whole number of installments from 1 to 600',
+    save: 'Save',
+    cancel: 'Cancel',
+    active: (name: string) => `Active: ${name}`,
+    edit: (name: string) => `Edit ${name}`,
+    remove: (name: string) => `Delete ${name}`,
+    confirmRemove: 'Delete',
+  },
+};
+
+function paged(data: unknown[]) {
+  return HttpResponse.json({
+    status: 200,
+    code: 'SUCCESS',
+    message: 'OK',
+    data,
+    meta: { page: 1, pageSize: 20, totalItems: data.length, totalPages: 1 },
+    traceId: 't',
+  });
+}
+
+const NETFLIX: Recurring = { id: 'f1', name: 'Netflix', amount: '400.00', active: true };
+const LOAN: Recurring = { id: 'f2', name: 'Loan', amount: '400.00', active: true, installmentCount: 10, installmentsRemaining: 10 };
+
+describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
+  const text = TEXT[language];
+  let fixedCosts: Recurring[];
+  let sent: unknown[];
+
+  beforeEach(async () => {
+    fixedCosts = [NETFLIX];
+    sent = [];
+    await i18n.changeLanguage(language);
+    server.use(
+      loggedIn,
+      http.get(apiUrl('/fixed-costs'), () => paged(fixedCosts)),
+      http.post(apiUrl('/fixed-costs'), async ({ request }) => {
+        const body = (await request.json()) as { name: string; amount: string };
+        sent.push({ method: 'POST', body });
+        fixedCosts = [...fixedCosts, { id: 'f3', active: true, name: body.name, amount: body.amount }];
+        return success(fixedCosts.at(-1));
+      }),
+      http.patch(apiUrl('/fixed-costs/:id'), async ({ request }) => {
+        sent.push({ method: 'PATCH', body: await request.json() });
+        return success(LOAN);
+      }),
+      http.put(apiUrl('/fixed-costs/f1/active'), async ({ request }) => {
+        const body = (await request.json()) as { active: boolean };
+        sent.push({ method: 'PUT', body });
+        fixedCosts = [{ ...NETFLIX, ...body }];
+        return success(fixedCosts[0]);
+      }),
+      http.delete(apiUrl('/fixed-costs/f1'), () => {
+        sent.push({ method: 'DELETE' });
+        fixedCosts = [];
+        return success();
+      }),
+    );
+    await router.navigate('/');
+  });
+
+  async function openTab() {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('link', { name: text.manage }));
+    await user.click(await screen.findByRole('tab', { name: text.tab }));
+    return user;
+  }
+
+  const input = (label: string) => within(screen.getByRole('dialog')).getByLabelText(label, { selector: 'input' }) as HTMLInputElement;
+
+  it('lists them with the amount and the installments left', async () => {
+    fixedCosts = [NETFLIX, LOAN];
+    await openTab();
+
+    const netflix = (await screen.findByText('Netflix')).closest('li')!;
+    expect(netflix.textContent!.replace(/\s/g, ' ')).toContain(text.amount);
+    expect(netflix.textContent).not.toContain(text.remaining);
+    expect(screen.getByText('Loan').closest('li')!.textContent).toContain(text.remaining);
+  });
+
+  it('adds one with no end, and one with a checked Installment Count', async () => {
+    fixedCosts = [];
+    const user = await openTab();
+    expect(await screen.findByText(text.empty)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: text.add }));
+    await user.type(input(text.name), ' Rent ');
+    await user.type(input(text.money), '500');
+    await user.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: text.add }));
+    await user.type(input(text.name), 'Car');
+    await user.type(input(text.money), '9000');
+    for (const bad of ['0', '601', '1.5']) {
+      await user.clear(input(text.count));
+      await user.type(input(text.count), bad);
+      await user.click(screen.getByRole('button', { name: text.save }));
+      expect(screen.getByText(text.badCount)).toBeTruthy();
+    }
+    await user.clear(input(text.count));
+    await user.type(input(text.count), '48');
+    await user.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(sent).toEqual([
+      { method: 'POST', body: { name: 'Rent', amount: '500', installmentCount: null } },
+      { method: 'POST', body: { name: 'Car', amount: '9000', installmentCount: 48 } },
+    ]);
+  });
+
+  it('edits one, and can take its end away', async () => {
+    fixedCosts = [LOAN];
+    const user = await openTab();
+    await user.click(await screen.findByRole('button', { name: text.edit('Loan') }));
+    expect(input(text.count).value).toBe('10');
+
+    await user.clear(input(text.count));
+    await user.click(screen.getByRole('button', { name: text.save }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toEqual([{ method: 'PATCH', body: { name: 'Loan', amount: '400.00', installmentCount: null } }]);
+  });
+
+  it('turns one off', async () => {
+    const user = await openTab();
+
+    await user.click(await screen.findByRole('switch', { name: text.active('Netflix') }));
+
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('switch', { name: text.active('Netflix') }).checked).toBe(false));
+    expect(sent).toEqual([{ method: 'PUT', body: { active: false } }]);
+  });
+
+  it('deletes only after a confirmation', async () => {
+    const user = await openTab();
+
+    await user.click(await screen.findByRole('button', { name: text.remove('Netflix') }));
+    await user.click(screen.getByRole('button', { name: text.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: text.remove('Netflix') }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: text.confirmRemove }));
+    expect(await screen.findByText(text.empty)).toBeTruthy();
+    expect(sent).toEqual([{ method: 'DELETE' }]);
+  });
+});

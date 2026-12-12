@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl, failure, loggedIn, success } from '../test/api';
-import type { Income } from '../types/income';
+import type { Recurring as Income } from '../types/recurring';
 import { App } from './App';
 import './i18n';
 import { router } from './router';

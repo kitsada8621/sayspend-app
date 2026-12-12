@@ -128,3 +128,22 @@ func repeated(amount *big.Int, n int) []*big.Int {
 	}
 	return amounts
 }
+
+// Scenarios 6 and 10 of the domain model: a Fixed Cost turned off still has its Occurrence
+// that Month, and none before its creation Month.
+func TestOccurrences(t *testing.T) {
+	netflix := created(time.March, 400)
+	netflix.TurnOffAfter(month(time.March))
+	again := created(time.January, 10)
+	again.TurnOffAfter(month(time.January))
+	again.SetAmount(month(time.April), baht(12))
+	again.TurnOn(month(time.April))
+
+	for i, want := range [5]int64{10, 0, 400, 12, 12} {
+		m := month(time.Month(i + 1))
+		got := Calculate(m, nil, Occurrences(m, []*Recurring{netflix, again}), new(big.Int)).FixedCost
+		if got.Cmp(baht(want)) != 0 {
+			t.Errorf("%s: %s satang, want %d baht", m, got, want)
+		}
+	}
+}

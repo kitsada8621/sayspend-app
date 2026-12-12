@@ -7,20 +7,21 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRemoveIncome } from '../hooks/useIncomes';
-import type { Income } from '../types/income';
+import { useRemoveRecurring } from '../hooks/useRecurring';
+import type { Recurring, RecurringKind } from '../types/recurring';
 
 interface Props {
+  kind: RecurringKind;
   open: boolean;
   // Kept after closing, so that the text stays during the closing animation.
-  income: Income | null;
+  item: Recurring | null;
   onClose: () => void;
 }
 
-export function DeleteIncomeDialog({ open, income, onClose }: Props) {
+export function DeleteRecurringDialog({ kind, open, item, onClose }: Props) {
   const { t } = useTranslation();
   const titleId = useId();
-  const remove = useRemoveIncome();
+  const remove = useRemoveRecurring(kind);
 
   return (
     <Dialog
@@ -31,7 +32,7 @@ export function DeleteIncomeDialog({ open, income, onClose }: Props) {
       maxWidth="xs"
       slotProps={{ transition: { onExited: () => remove.reset() } }}
     >
-      <DialogTitle id={titleId}>{t('common:income.deleteTitle')}</DialogTitle>
+      <DialogTitle id={titleId}>{t(`common:${kind}.deleteTitle`)}</DialogTitle>
       <DialogContent>
         {remove.error && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -39,20 +40,20 @@ export function DeleteIncomeDialog({ open, income, onClose }: Props) {
           </Alert>
         )}
         <DialogContentText sx={{ overflowWrap: 'anywhere' }}>
-          {t('common:income.deleteWarning', { name: income?.name })}
+          {t(`common:${kind}.deleteWarning`, { name: item?.name })}
         </DialogContentText>
       </DialogContent>
       <DialogActions>
         <Button color="inherit" disabled={remove.isPending} onClick={onClose}>
-          {t('common:income.cancel')}
+          {t('common:recurring.cancel')}
         </Button>
         <Button
           variant="contained"
           color="error"
           loading={remove.isPending}
-          onClick={() => income && remove.mutate(income.id, { onSuccess: onClose })}
+          onClick={() => item && remove.mutate(item.id, { onSuccess: onClose })}
         >
-          {t('common:income.confirmDelete')}
+          {t('common:recurring.confirmDelete')}
         </Button>
       </DialogActions>
     </Dialog>

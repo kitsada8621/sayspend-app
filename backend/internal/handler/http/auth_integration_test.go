@@ -26,6 +26,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
@@ -96,7 +97,8 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 		label.NewService(postgres.NewCategoryRepository(pool)), label.NewService(postgres.NewPaymentMethodRepository(pool)),
 		expense.NewService(postgres.NewExpenseRepository(pool), clock),
 		income.NewService(postgres.NewIncomeRepository(pool), clock),
-		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewExpenseRepository(pool)))
+		fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock),
+		month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool)))
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {
 			t.Fatal(err)

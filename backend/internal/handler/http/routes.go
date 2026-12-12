@@ -16,6 +16,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/handler/http/response"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
@@ -36,6 +37,7 @@ func NewApp(
 	paymentMethods *label.Service,
 	expenses *expense.Service,
 	incomes *income.Service,
+	fixedCosts *fixedcost.Service,
 	months *month.Service,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
@@ -65,6 +67,7 @@ func NewApp(
 
 	expenseHandler{expenses: expenses}.register(api, "/expenses", handler.requireActiveUser)
 	incomeHandler{incomes: incomes}.register(api, "/incomes", handler.requireActiveUser)
+	fixedCostHandler{fixedCosts: fixedCosts}.register(api, "/fixed-costs", handler.requireActiveUser)
 	api.Get("/months/:month/summary", handler.requireActiveUser, monthHandler{months: months}.summary)
 
 	admin := adminHandler{users: users, links: links, logger: logger}
