@@ -104,13 +104,17 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 	}
 	llmSettings := llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, llmclient.NewClient())
 	months := month.NewService(postgres.NewIncomeRepository(pool), postgres.NewFixedCostRepository(pool), postgres.NewExpenseRepository(pool), clock)
-	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, llmclient.NewClient(), months,
-		expense.NewService(postgres.NewExpenseRepository(pool), clock), clock, now)
+	expenses := expense.NewService(postgres.NewExpenseRepository(pool), clock)
+	incomes := income.NewService(postgres.NewIncomeRepository(pool), clock)
+	fixedCosts := fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock)
+	categories := label.NewService(postgres.NewCategoryRepository(pool))
+	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
+	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, llmclient.NewClient(), chat.Readers{
+		Months: months, Expenses: expenses, FixedCosts: fixedCosts, Incomes: incomes,
+		Categories: categories, PaymentMethods: paymentMethods,
+	}, clock, now)
 	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()), links,
-		label.NewService(postgres.NewCategoryRepository(pool)), label.NewService(postgres.NewPaymentMethodRepository(pool)),
-		expense.NewService(postgres.NewExpenseRepository(pool), clock),
-		income.NewService(postgres.NewIncomeRepository(pool), clock),
-		fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock),
+		categories, paymentMethods, expenses, incomes, fixedCosts,
 		months, consents, llmSettings, conversations)
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {

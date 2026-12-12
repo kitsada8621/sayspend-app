@@ -14,6 +14,9 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 )
@@ -27,13 +30,22 @@ const (
 	storeTimeout = 5 * time.Second
 )
 
+// Readers are the services the tools read the User's records from.
+type Readers struct {
+	Months         *month.Service
+	Expenses       *expense.Service
+	FixedCosts     *fixedcost.Service
+	Incomes        *income.Service
+	Categories     *label.Service
+	PaymentMethods *label.Service
+}
+
 // Service manages Conversations. userID is always the authenticated User.
 type Service struct {
 	conversations Repository
 	gate          *llm.Service
 	model         Model
-	months        *month.Service
-	expenses      *expense.Service
+	readers       Readers
 	clock         valueobject.Clock
 	now           func() time.Time
 	// streaming holds the Conversations that are being replied to.
@@ -41,12 +53,12 @@ type Service struct {
 }
 
 // NewService wires the use case.
-func NewService(conversations Repository, gate *llm.Service, model Model, months *month.Service,
-	expenses *expense.Service, clock valueobject.Clock, now func() time.Time,
+func NewService(conversations Repository, gate *llm.Service, model Model, readers Readers,
+	clock valueobject.Clock, now func() time.Time,
 ) *Service {
 	return &Service{
-		conversations: conversations, gate: gate, model: model, months: months,
-		expenses: expenses, clock: clock, now: now,
+		conversations: conversations, gate: gate, model: model, readers: readers,
+		clock: clock, now: now,
 	}
 }
 
@@ -303,7 +315,7 @@ func (r *Reply) generate(ctx context.Context, written *strings.Builder, emit fun
 		}
 		turns = append(turns, Turn{Role: entity.FromAssistant, Content: said.String(), ToolCalls: calls})
 		for _, call := range calls {
-			result, err := r.service.call(ctx, r.userID, call)
+			result, err := r.service.call(ctx, r.userID, r.conversationID, call)
 			if err != nil {
 				return err
 			}

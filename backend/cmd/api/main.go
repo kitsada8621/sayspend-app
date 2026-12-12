@@ -116,15 +116,21 @@ func run(logger *slog.Logger) error {
 	expenseService := expense.NewService(expenses, clock)
 	models := llmclient.NewClient()
 	llmSettings := llm.NewService(postgres.NewLLMSettingsRepository(pool), consents, keys, models)
-	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, models,
-		months, expenseService, clock, time.Now)
+	incomeService := income.NewService(incomes, clock)
+	fixedCostService := fixedcost.NewService(fixedCosts, clock)
+	categories := label.NewService(postgres.NewCategoryRepository(pool))
+	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
+	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, models, chat.Readers{
+		Months: months, Expenses: expenseService, FixedCosts: fixedCostService, Incomes: incomeService,
+		Categories: categories, PaymentMethods: paymentMethods,
+	}, clock, time.Now)
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
 		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
-		label.NewService(postgres.NewCategoryRepository(pool)),
-		label.NewService(postgres.NewPaymentMethodRepository(pool)),
+		categories,
+		paymentMethods,
 		expenseService,
-		income.NewService(incomes, clock),
-		fixedcost.NewService(fixedCosts, clock),
+		incomeService,
+		fixedCostService,
 		months,
 		consents,
 		llmSettings,

@@ -17,8 +17,15 @@ import (
 const (
 	toolMonthSummary = "get_month_summary"
 	toolListExpenses = "list_expenses"
-	// Expenses given to the model per call.
-	expensePageSize = 100
+	toolSpending     = "get_spending_by_category"
+	toolFixedCosts   = "list_fixed_costs"
+	toolOccurrences  = "list_occurrences"
+	toolIncomes      = "list_incomes"
+	toolCategories   = "list_categories"
+	toolMethods      = "list_payment_methods"
+	toolSearch       = "search_conversations"
+	// Items given to the model per call.
+	toolPageSize = 100
 )
 
 // The tools only read. None takes a User: that comes from the request alone.
@@ -38,13 +45,72 @@ var tools = []Tool{
 			"month": text("YYYY-MM"),
 			"from":  text("YYYY-MM-DD"),
 			"to":    text("YYYY-MM-DD"),
-			"page":  map[string]any{"type": "integer", "minimum": 1},
+			"page":  pageNumber(),
 		}),
+	},
+	{
+		Name: toolSpending,
+		Description: "Recorded expenses added up per category in THB, largest first, with their total. " +
+			"The entry without a category is the expenses that have none. Fixed Costs are not included. " +
+			"Give month, or both from and to; with neither it is the current month.",
+		Parameters: object(map[string]any{
+			"month": text("YYYY-MM"),
+			"from":  text("YYYY-MM-DD"),
+			"to":    text("YYYY-MM-DD"),
+		}),
+	},
+	{
+		Name: toolFixedCosts,
+		Description: "Fixed Costs, with their amount in THB per month as of the current month and their installments. " +
+			"Active is whether one is switched on.",
+		Parameters: object(map[string]any{"page": pageNumber()}),
+	},
+	{
+		Name: toolOccurrences,
+		Description: "The Occurrences of one month: each Fixed Cost that appears in it, with the amount that " +
+			"counts in THB, the estimate, the actual amount if the User set one, and whether it is paid.",
+		Parameters: object(map[string]any{
+			"month": text("YYYY-MM. Leave out for the current month."),
+			"page":  pageNumber(),
+		}),
+	},
+	{
+		Name: toolIncomes,
+		Description: "Monthly Incomes, with their amount in THB as of the current month. " +
+			"Active is whether one counts in the current month.",
+		Parameters: object(map[string]any{"page": pageNumber()}),
+	},
+	{
+		Name:        toolCategories,
+		Description: "Names of the User's expense categories.",
+		Parameters:  object(map[string]any{"page": pageNumber()}),
+	},
+	{
+		Name:        toolMethods,
+		Description: "Names of the User's payment methods.",
+		Parameters:  object(map[string]any{"page": pageNumber()}),
+	},
+	{
+		Name: toolSearch,
+		Description: "Searches the messages of the User's other conversations for a piece of text, ignoring " +
+			"case, newest first. It matches the exact characters, not the meaning, so search one short word " +
+			"or phrase and try another wording if nothing is found. " +
+			"What was said then may be out of date: take numbers from the other tools.",
+		Parameters: object(map[string]any{
+			"text": text("What to look for"),
+			"page": pageNumber(),
+		}, "text"),
 	},
 }
 
-func object(properties map[string]any) map[string]any {
-	return map[string]any{"type": "object", "properties": properties}
+func pageNumber() map[string]any { return map[string]any{"type": "integer", "minimum": 1} }
+
+func object(properties map[string]any, required ...string) map[string]any {
+	schema := map[string]any{"type": "object", "properties": properties}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	return schema
 }
 
 func text(description string) map[string]any {
@@ -54,8 +120,8 @@ func text(description string) map[string]any {
 // badArguments is told to the model, which may then try again.
 var errBadArguments = errors.New("invalid arguments")
 
-// call runs a tool for userID and returns what the model is told.
-func (s *Service) call(ctx context.Context, userID string, call ToolCall) (string, error) {
+// call runs a tool for userID, replying in conversationID, and returns what the model is told.
+func (s *Service) call(ctx context.Context, userID, conversationID string, call ToolCall) (string, error) {
 	var result any
 	var err error
 	switch call.Name {
@@ -63,6 +129,20 @@ func (s *Service) call(ctx context.Context, userID string, call ToolCall) (strin
 		result, err = s.monthSummary(ctx, userID, call.Arguments)
 	case toolListExpenses:
 		result, err = s.listExpenses(ctx, userID, call.Arguments)
+	case toolSpending:
+		result, err = s.spendingByCategory(ctx, userID, call.Arguments)
+	case toolFixedCosts:
+		result, err = s.listFixedCosts(ctx, userID, call.Arguments)
+	case toolOccurrences:
+		result, err = s.listOccurrences(ctx, userID, call.Arguments)
+	case toolIncomes:
+		result, err = s.listIncomes(ctx, userID, call.Arguments)
+	case toolCategories:
+		result, err = listLabels(ctx, s.readers.Categories, "categories", userID, call.Arguments)
+	case toolMethods:
+		result, err = listLabels(ctx, s.readers.PaymentMethods, "paymentMethods", userID, call.Arguments)
+	case toolSearch:
+		result, err = s.searchConversations(ctx, userID, conversationID, call.Arguments)
 	default:
 		err = fmt.Errorf("%w: no such tool", errBadArguments)
 	}
@@ -97,19 +177,81 @@ func parseMonth(text string) (valueobject.Month, error) {
 	return parsed, nil
 }
 
+// parseDays reads the ends of a range of days. An empty one stays zero.
+func parseDays(from, to string) (first, last time.Time, err error) {
+	for _, end := range []struct {
+		text string
+		into *time.Time
+	}{{from, &first}, {to, &last}} {
+		if end.text == "" {
+			continue
+		}
+		day, err := time.Parse(time.DateOnly, end.text)
+		if err != nil || day.Year() < 1 {
+			return first, last, fmt.Errorf("%w: from and to must be YYYY-MM-DD", errBadArguments)
+		}
+		*end.into = day
+	}
+	return first, last, nil
+}
+
+// monthOrCurrent parses the month a tool was given, the current one when it was given none.
+func (s *Service) monthOrCurrent(text string) (valueobject.Month, error) {
+	if text == "" {
+		return s.clock.CurrentMonth(), nil
+	}
+	return parseMonth(text)
+}
+
+func (s *Service) spendingByCategory(ctx context.Context, userID, raw string) (any, error) {
+	var args struct{ Month, From, To string }
+	if err := arguments(raw, &args); err != nil {
+		return nil, err
+	}
+	from, to, err := parseDays(args.From, args.To)
+	if err != nil {
+		return nil, err
+	}
+	if args.Month != "" || args.From == "" && args.To == "" {
+		wanted, err := s.monthOrCurrent(args.Month)
+		if err != nil {
+			return nil, err
+		}
+		from, to = wanted.Days()
+	} else if from.IsZero() || to.IsZero() || to.Before(from) {
+		return nil, fmt.Errorf("%w: give both from and to, from not after to", errBadArguments)
+	}
+	spending, err := s.readers.Months.SpendingByCategory(ctx, userID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	categories := make([]categoryTotal, len(spending.Categories))
+	for i, c := range spending.Categories {
+		categories[i] = categoryTotal{Category: c.CategoryName, Amount: c.Amount.StringFixed(2)}
+	}
+	return map[string]any{
+		"from":        from.Format(time.DateOnly),
+		"to":          to.Format(time.DateOnly),
+		"categories":  categories,
+		"totalAmount": spending.Total.StringFixed(2),
+	}, nil
+}
+
+type categoryTotal struct {
+	Category string `json:"category,omitempty"`
+	Amount   string `json:"amount"`
+}
+
 func (s *Service) monthSummary(ctx context.Context, userID, raw string) (any, error) {
 	var args struct{ Month string }
 	if err := arguments(raw, &args); err != nil {
 		return nil, err
 	}
-	wanted := s.clock.CurrentMonth()
-	if args.Month != "" {
-		var err error
-		if wanted, err = parseMonth(args.Month); err != nil {
-			return nil, err
-		}
+	wanted, err := s.monthOrCurrent(args.Month)
+	if err != nil {
+		return nil, err
 	}
-	summary, err := s.months.Summary(ctx, userID, wanted)
+	summary, err := s.readers.Months.Summary(ctx, userID, wanted)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +283,7 @@ func (s *Service) listExpenses(ctx context.Context, userID, raw string) (any, er
 	if err := arguments(raw, &args); err != nil {
 		return nil, err
 	}
-	query := expense.Query{Page: max(args.Page, 1), PageSize: expensePageSize}
+	query := expense.Query{Page: max(args.Page, 1), PageSize: toolPageSize}
 	if args.Month != "" {
 		wanted, err := parseMonth(args.Month)
 		if err != nil {
@@ -149,21 +291,12 @@ func (s *Service) listExpenses(ctx context.Context, userID, raw string) (any, er
 		}
 		query.Month = &wanted
 	} else {
-		for _, end := range []struct {
-			text string
-			into *time.Time
-		}{{args.From, &query.From}, {args.To, &query.To}} {
-			if end.text == "" {
-				continue
-			}
-			day, err := time.Parse(time.DateOnly, end.text)
-			if err != nil || day.Year() < 1 {
-				return nil, fmt.Errorf("%w: from and to must be YYYY-MM-DD", errBadArguments)
-			}
-			*end.into = day
+		var err error
+		if query.From, query.To, err = parseDays(args.From, args.To); err != nil {
+			return nil, err
 		}
 	}
-	found, err := s.expenses.List(ctx, userID, query)
+	found, err := s.readers.Expenses.List(ctx, userID, query)
 	if err != nil {
 		return nil, err
 	}

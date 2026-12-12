@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"math/big"
+	"slices"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -45,6 +46,13 @@ type Expenses interface {
 	ByCategory(ctx context.Context, userID string, from, to time.Time) ([]Spent, error)
 }
 
+// Spending is what the Expenses of a range of days add up to, per Category and in all.
+type Spending struct {
+	// Categories come largest first. Their Month is not set.
+	Categories []Spent
+	Total      decimal.Decimal
+}
+
 // Totals is the totals of one of several Months.
 type Totals struct {
 	Month   valueobject.Month
@@ -80,6 +88,29 @@ func (s *Service) Summary(ctx context.Context, userID string, m valueobject.Mont
 		return monthcalc.Summary{}, err
 	}
 	return totals[0].Summary, nil
+}
+
+// SpendingByCategory adds up the Expenses dated from the first day to the last per Category.
+func (s *Service) SpendingByCategory(ctx context.Context, userID string, from, to time.Time) (Spending, error) {
+	spent, err := s.expenses.ByCategory(ctx, userID, from, to)
+	if err != nil {
+		return Spending{}, fmt.Errorf("total expenses: %w", err)
+	}
+	// The rows of several Months are merged into one per Category.
+	indexOf := make(map[string]int, len(spent))
+	var spending Spending
+	for _, row := range spent {
+		i, seen := indexOf[row.CategoryID]
+		if !seen {
+			i = len(spending.Categories)
+			indexOf[row.CategoryID] = i
+			spending.Categories = append(spending.Categories, Spent{CategoryID: row.CategoryID, CategoryName: row.CategoryName})
+		}
+		spending.Categories[i].Amount = spending.Categories[i].Amount.Add(row.Amount)
+		spending.Total = spending.Total.Add(row.Amount)
+	}
+	slices.SortStableFunc(spending.Categories, func(a, b Spent) int { return b.Amount.Cmp(a.Amount) })
+	return spending, nil
 }
 
 // Dashboard computes the Dashboard of m, or of the current Month when m is nil.

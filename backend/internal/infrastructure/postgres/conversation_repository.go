@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/chat"
 )
 
 // ConversationRepository stores Conversations and their messages.
@@ -116,6 +117,32 @@ func (r *ConversationRepository) Recent(ctx context.Context, userID, id string, 
 	found, err := pgx.CollectRows(rows, scanMessage)
 	slices.Reverse(found)
 	return found, err
+}
+
+// strpos takes the text as it is, where LIKE would read % and _ in it as wildcards. No btree
+// index serves a substring: it scans the messages of one User, found by the user and
+// Conversation indexes, which ADR-0002 accepts as small.
+const matchesOf = ` FROM messages m JOIN conversations c ON c.id = m.conversation_id
+	WHERE c.user_id = $1 AND c.id <> $2 AND strpos(lower(m.content), lower($3)) > 0`
+
+// Search returns a page of the messages of a User that contain text. See chat.Repository.
+func (r *ConversationRepository) Search(ctx context.Context, userID, exceptID, text string, offset, limit int) ([]chat.Match, int, error) {
+	var total int
+	if err := r.pool.QueryRow(ctx, "SELECT count(*)"+matchesOf, userID, exceptID, text).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	// The excerpt is 300 characters, starting up to 100 before the text.
+	rows, err := r.pool.Query(ctx, `SELECT c.title, m.role,
+		substr(m.content, greatest(strpos(lower(m.content), lower($3)) - 100, 1), 300), m.created_at`+matchesOf+
+		" ORDER BY m.created_at DESC, m.seq DESC LIMIT $4 OFFSET $5", userID, exceptID, text, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	found, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (chat.Match, error) {
+		var m chat.Match
+		return m, row.Scan(&m.Title, &m.Role, &m.Excerpt, &m.SentAt)
+	})
+	return found, total, err
 }
 
 // Add stores a message. See chat.Repository.
