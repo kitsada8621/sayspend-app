@@ -45,6 +45,35 @@ func (l Login) Validate() []domain.FieldError {
 	return fields
 }
 
+// ChangePassword is the body of PUT /me/password.
+type ChangePassword struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+// Validate returns one error per invalid field.
+func (p ChangePassword) Validate() []domain.FieldError {
+	var fields []domain.FieldError
+	fail := func(field, rule string) {
+		fields = append(fields, domain.FieldError{Field: field, Rule: rule})
+	}
+	switch {
+	case p.CurrentPassword == "":
+		fail("currentPassword", "required")
+	case utf8.RuneCountInString(p.CurrentPassword) > auth.MaxPasswordLength:
+		fail("currentPassword", "maxLength")
+	}
+	switch length := utf8.RuneCountInString(p.NewPassword); {
+	case length == 0:
+		fail("newPassword", "required")
+	case length < auth.MinPasswordLength:
+		fail("newPassword", "passwordMinLength")
+	case length > auth.MaxPasswordLength:
+		fail("newPassword", "maxLength")
+	}
+	return fields
+}
+
 // Bind decodes a JSON body into dest, rejecting unknown fields, and validates it.
 // Requiring the JSON content type keeps plain HTML forms on other sites out.
 func Bind(c fiber.Ctx, dest interface{ Validate() []domain.FieldError }) error {

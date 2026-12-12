@@ -43,6 +43,28 @@ func (r *UserRepository) CreateIfAbsent(ctx context.Context, user entity.User) (
 	return tag.RowsAffected() == 1, nil
 }
 
+// ChangePassword updates the hash and replaces the User's tokens. See auth.UserRepository.
+// Updating the User first locks the row, which holds back token rotations until it is done.
+func (r *UserRepository) ChangePassword(ctx context.Context, userID, oldHash, newHash string, session entity.RefreshToken) (bool, error) {
+	var changed bool
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2", userID, oldHash, newHash)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		changed = true
+		if _, err := tx.Exec(ctx, "DELETE FROM refresh_tokens WHERE user_id = $1", userID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, insertRefreshToken, session.Hash, userID, session.FamilyID, session.ExpiresAt)
+		return err
+	})
+	if err != nil {
+		return false, err
+	}
+	return changed, nil
+}
+
 func (r *UserRepository) find(ctx context.Context, query, argument string) (entity.User, bool, error) {
 	return scanUser(r.pool.QueryRow(ctx, query, argument))
 }

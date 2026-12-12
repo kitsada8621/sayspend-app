@@ -26,13 +26,26 @@ const insertRefreshToken = "INSERT INTO refresh_tokens (token_hash, user_id, fam
 
 const deleteExpiredTokens = "DELETE FROM refresh_tokens WHERE user_id = $1 AND expires_at <= $2"
 
-// Create stores token and drops the User's expired ones.
-func (r *RefreshTokenRepository) Create(ctx context.Context, token entity.RefreshToken, now time.Time) error {
-	if _, err := r.pool.Exec(ctx, deleteExpiredTokens, token.UserID, now); err != nil {
+// Create stores token and drops the User's expired ones. See auth.TokenRepository.
+func (r *RefreshTokenRepository) Create(ctx context.Context, token entity.RefreshToken, passwordHash string, now time.Time) (bool, error) {
+	var created bool
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		// The lock holds a password change back until this token is stored, so it is deleted too.
+		tag, err := tx.Exec(ctx, "SELECT FROM users WHERE id = $1 AND password_hash = $2 FOR SHARE", token.UserID, passwordHash)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		created = true
+		if _, err := tx.Exec(ctx, deleteExpiredTokens, token.UserID, now); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, insertRefreshToken, token.Hash, token.UserID, token.FamilyID, token.ExpiresAt)
 		return err
+	})
+	if err != nil {
+		return false, err
 	}
-	_, err := r.pool.Exec(ctx, insertRefreshToken, token.Hash, token.UserID, token.FamilyID, token.ExpiresAt)
-	return err
+	return created, nil
 }
 
 // Rotate replaces a usable token with next. See auth.TokenRepository.
@@ -46,6 +59,10 @@ func (r *RefreshTokenRepository) Rotate(ctx context.Context, oldHash []byte, nex
 		if errors.Is(err, pgx.ErrNoRows) {
 			var revoked bool
 			err = tx.QueryRow(ctx, "SELECT revoked_at IS NOT NULL, user_id FROM refresh_tokens WHERE token_hash = $1", oldHash).Scan(&revoked, &user.ID)
+			// A password change deletes tokens, possibly while this rotation waited for it.
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
 			if err != nil || !revoked {
 				return err
 			}
@@ -89,15 +106,20 @@ func (r *RefreshTokenRepository) Revoke(ctx context.Context, hash []byte, userID
 }
 
 // inFamily runs change in a transaction that holds the lock of the token's family, so a
-// token being rotated cannot escape a revocation. An unknown token runs nothing.
+// token being rotated cannot escape a revocation. It also shares a lock on the User's row,
+// so that it cannot escape a password change either. An unknown token runs nothing.
 func (r *RefreshTokenRepository) inFamily(ctx context.Context, hash []byte, change func(tx pgx.Tx, familyID string) error) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
-		var familyID string
-		err := tx.QueryRow(ctx, "SELECT family_id FROM refresh_tokens WHERE token_hash = $1", hash).Scan(&familyID)
+		var userID, familyID string
+		err := tx.QueryRow(ctx, "SELECT user_id, family_id FROM refresh_tokens WHERE token_hash = $1", hash).Scan(&userID, &familyID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
+			return err
+		}
+		// The User comes before any token, which is the order a password change takes too.
+		if _, err := tx.Exec(ctx, "SELECT FROM users WHERE id = $1 FOR SHARE", userID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", familyID); err != nil {

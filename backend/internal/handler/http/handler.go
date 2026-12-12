@@ -77,6 +77,30 @@ func (h authHandler) me(c fiber.Ctx) error {
 	return response.OK(c, response.NewUser(user))
 }
 
+func (h authHandler) changePassword(c fiber.Ctx) error {
+	var body request.ChangePassword
+	if err := request.Bind(c, &body); err != nil {
+		return err
+	}
+	who := identity(c)
+	refresh, err := h.auth.ChangePassword(c.Context(), who, body.CurrentPassword, body.NewPassword)
+	if err != nil {
+		var failure *domain.Error
+		if errors.As(err, &failure) {
+			switch failure.Code {
+			case domain.CodeValidation:
+				h.logEvent(c, "passwordChangeFailed", who.UserID)
+			case domain.CodeRateLimited:
+				h.logEvent(c, "passwordChangeLockedOut", who.UserID)
+			}
+		}
+		return err
+	}
+	h.logEvent(c, "passwordChanged", who.UserID)
+	setRefreshCookie(c, refresh, int(auth.RefreshTokenTTL/time.Second))
+	return response.OK(c, nil)
+}
+
 // logEvent records an auth event. It never takes an email, a password or a token.
 func (h authHandler) logEvent(c fiber.Ctx, event, userID string) {
 	h.logger.Info("auth event", "event", event, "userId", userID, "traceId", response.TraceID(c))

@@ -33,5 +33,20 @@
     "invalidEmail": "Enter a valid email address",
     "logout": "Log out"
   },
-  "loading": "Loading"
+  "loading": "Loading",
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "save": "Save",
+    "cancel": "Cancel",
+    "changed": "Password changed",
+    "error": {
+      "required": "This field is required",
+      "tooShort": "The password must be at least 8 characters",
+      "tooLong": "This value is too long",
+      "mismatch": "The new passwords do not match"
+    }
+  }
 }

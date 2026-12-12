@@ -3,6 +3,7 @@
 package http_test
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	apihttp "github.com/kitsada8621/sayspend-app/internal/handler/http"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/postgres"
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
@@ -31,6 +33,8 @@ type server struct {
 	auth *auth.Service
 	logs *strings.Builder
 	now  time.Time
+	// afterFindByEmail runs once, between a login reading its User and storing its session.
+	afterFindByEmail func()
 	// deactivate is how a test reaches a state no endpoint can produce yet.
 	deactivate func(email string)
 }
@@ -50,7 +54,7 @@ func newServer(t *testing.T) *server {
 	s := &server{t: t, logs: &strings.Builder{}, now: time.Now()}
 	now := func() time.Time { return s.now }
 	s.auth, err = auth.NewService(
-		postgres.NewUserRepository(pool),
+		hookedUsers{postgres.NewUserRepository(pool), s},
 		postgres.NewRefreshTokenRepository(pool),
 		security.NewArgon2id(),
 		security.NewJWT([]byte(rand.Text()+rand.Text()), now),
@@ -66,6 +70,20 @@ func newServer(t *testing.T) *server {
 		}
 	}
 	return s
+}
+
+type hookedUsers struct {
+	auth.UserRepository
+	s *server
+}
+
+func (h hookedUsers) FindByEmail(ctx context.Context, email string) (entity.User, bool, error) {
+	user, found, err := h.UserRepository.FindByEmail(ctx, email)
+	if hook := h.s.afterFindByEmail; hook != nil {
+		h.s.afterFindByEmail = nil
+		hook()
+	}
+	return user, found, err
 }
 
 // seedAdmin creates an Admin with a unique email and returns its credentials.
@@ -106,13 +124,13 @@ type user struct {
 }
 
 type call struct {
-	method, path, body, bearer, refresh, ip string
+	method, path, body, bearer, refresh, ip, language string
 }
 
 func (s *server) do(c call) reply {
 	s.t.Helper()
 	req := httptest.NewRequest(c.method, "/api/v1"+c.path, strings.NewReader(c.body))
-	req.Header.Set("Accept-Language", "en")
+	req.Header.Set("Accept-Language", cmp.Or(c.language, "en"))
 	if c.body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}

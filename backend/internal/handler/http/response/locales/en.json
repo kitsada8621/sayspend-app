@@ -13,5 +13,7 @@
   "SUCCESS": "OK",
   "reason.invalid_credentials": "The email or password is incorrect",
   "rule.email": "Enter a valid email address",
-  "rule.maxLength": "This value is too long"
+  "rule.maxLength": "This value is too long",
+  "rule.passwordMinLength": "The password must be at least 8 characters",
+  "rule.incorrectPassword": "The current password is incorrect"
 }

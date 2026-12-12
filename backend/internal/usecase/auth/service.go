@@ -49,13 +49,15 @@ type Session struct {
 
 // Service is the authentication use case.
 type Service struct {
-	users   UserRepository
-	tokens  TokenRepository
-	hasher  PasswordHasher
-	access  AccessTokens
-	now     func() time.Time
-	lockout lockout
-	decoy   string
+	users  UserRepository
+	tokens TokenRepository
+	hasher PasswordHasher
+	access AccessTokens
+	now    func() time.Time
+	// lockout counts logins per email, passwordLockout password changes per User id.
+	lockout         lockout
+	passwordLockout lockout
+	decoy           string
 }
 
 // NewService wires the use case. now is the clock.
@@ -66,13 +68,14 @@ func NewService(users UserRepository, tokens TokenRepository, hasher PasswordHas
 		return nil, fmt.Errorf("prepare password check: %w", err)
 	}
 	return &Service{
-		users:   users,
-		tokens:  tokens,
-		hasher:  hasher,
-		access:  access,
-		now:     now,
-		lockout: lockout{entries: map[string]attempts{}},
-		decoy:   decoy,
+		users:           users,
+		tokens:          tokens,
+		hasher:          hasher,
+		access:          access,
+		now:             now,
+		lockout:         lockout{entries: map[string]attempts{}},
+		passwordLockout: lockout{entries: map[string]attempts{}},
+		decoy:           decoy,
 	}, nil
 }
 
@@ -96,20 +99,18 @@ func (s *Service) Login(ctx context.Context, email, password string) (Session, e
 		return Session{}, fmt.Errorf("verify password: %w", err)
 	}
 	if !found || !matches || user.Status != entity.StatusActive {
-		return Session{}, fmt.Errorf("login rejected: %w", &domain.Error{Code: domain.CodeUnauthorized, Reason: "invalid_credentials"})
+		return Session{}, rejectedLogin()
 	}
 	s.lockout.reset(email)
 
-	refresh := newRefreshToken()
 	now := s.now()
-	err = s.tokens.Create(ctx, entity.RefreshToken{
-		Hash:      hashToken(refresh),
-		UserID:    user.ID,
-		FamilyID:  rand.Text(),
-		ExpiresAt: now.Add(RefreshTokenTTL),
-	}, now)
+	refresh, token := newLoginToken(user.ID, now)
+	created, err := s.tokens.Create(ctx, token, user.PasswordHash, now)
 	if err != nil {
 		return Session{}, fmt.Errorf("store refresh token: %w", err)
+	}
+	if !created {
+		return Session{}, rejectedLogin()
 	}
 	return s.session(user, refresh)
 }
@@ -207,6 +208,21 @@ func (s *Service) session(user entity.User, refresh string) (Session, error) {
 
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+func rejectedLogin() error {
+	return fmt.Errorf("login rejected: %w", &domain.Error{Code: domain.CodeUnauthorized, Reason: "invalid_credentials"})
+}
+
+// newLoginToken starts a new family. It returns the token for the client and its stored form.
+func newLoginToken(userID string, now time.Time) (string, entity.RefreshToken) {
+	refresh := newRefreshToken()
+	return refresh, entity.RefreshToken{
+		Hash:      hashToken(refresh),
+		UserID:    userID,
+		FamilyID:  rand.Text(),
+		ExpiresAt: now.Add(RefreshTokenTTL),
+	}
 }
 
 func newRefreshToken() string {

@@ -39,6 +39,7 @@ func NewApp(logger *slog.Logger, service *auth.Service) *fiber.App {
 	api.Use(handler.requireAuth)
 	api.Post("/auth/logout", handler.logout)
 	api.Get("/me", handler.me)
+	api.Put("/me/password", handler.changePassword)
 	return app
 }
 
