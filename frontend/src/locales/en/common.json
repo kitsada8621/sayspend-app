@@ -186,5 +186,32 @@
       "tooLong": "This value is too long",
       "amount": "Enter an amount greater than 0 with at most 2 decimals"
     }
+  },
+  "summary": {
+    "income": "Income",
+    "fixedCost": "Fixed cost",
+    "expense": "Expenses",
+    "leftover": "Leftover"
+  },
+  "income": {
+    "tab": "Income",
+    "add": "Add Income",
+    "editTitle": "Edit Income",
+    "deleteTitle": "Delete Income",
+    "deleteWarning": "Delete {{name}}? It stops counting from this month. Past months keep it.",
+    "empty": "No Income yet",
+    "name": "Name",
+    "amount": "Amount",
+    "active": "Active: {{name}}",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "confirmDelete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "amount": "Enter an amount greater than 0 with at most 2 decimals"
+    }
   }
 }

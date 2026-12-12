@@ -1,0 +1,125 @@
+package request
+
+import (
+	"strings"
+	"unicode"
+
+	"github.com/gofiber/fiber/v3"
+
+	"github.com/kitsada8621/sayspend-app/internal/domain"
+	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/money"
+	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
+)
+
+// Income is the body of POST /incomes.
+type Income struct {
+	Name   string `json:"name"`
+	Amount string `json:"amount"`
+}
+
+// Validate returns one error per invalid field.
+func (i Income) Validate() []domain.FieldError {
+	return IncomePatch{Name: &i.Name, Amount: &i.Amount}.Validate()
+}
+
+// Changes is the body as the use case takes it. It is meaningful only after Validate passed.
+func (i Income) Changes() income.Changes {
+	return IncomePatch{Name: &i.Name, Amount: &i.Amount}.Changes()
+}
+
+// IncomePatch is the body of PATCH /incomes/{id}. At least one field is given.
+type IncomePatch struct {
+	Name   *string `json:"name"`
+	Amount *string `json:"amount"`
+}
+
+// Validate returns one error per invalid field.
+func (p IncomePatch) Validate() []domain.FieldError {
+	var fields []domain.FieldError
+	fail := func(field, rule string) {
+		if rule != "" {
+			fields = append(fields, domain.FieldError{Field: field, Rule: rule})
+		}
+	}
+	if p.Name == nil && p.Amount == nil {
+		fail("name", "required")
+	}
+	if p.Name != nil {
+		fail("name", textRule(strings.TrimSpace(*p.Name), entity.MaxIncomeNameLength, unicode.IsControl))
+	}
+	if p.Amount != nil {
+		switch _, ok := money.Parse(*p.Amount); {
+		case *p.Amount == "":
+			fail("amount", "required")
+		case !ok:
+			fail("amount", "money")
+		}
+	}
+	return fields
+}
+
+// Changes is the body as the use case takes it. It is meaningful only after Validate passed.
+func (p IncomePatch) Changes() income.Changes {
+	var changes income.Changes
+	if p.Name != nil {
+		name := strings.TrimSpace(*p.Name)
+		changes.Name = &name
+	}
+	if p.Amount != nil {
+		amount, _ := money.Parse(*p.Amount)
+		changes.Amount = &amount
+	}
+	return changes
+}
+
+// Active is the body of PUT /incomes/{id}/active.
+type Active struct {
+	Active *bool `json:"active"`
+}
+
+// Validate returns one error per invalid field.
+func (a Active) Validate() []domain.FieldError {
+	if a.Active == nil {
+		return []domain.FieldError{{Field: "active", Rule: "required"}}
+	}
+	return nil
+}
+
+// IncomeList is the query of GET /incomes.
+type IncomeList struct {
+	Paging
+	// Active is nil to keep both.
+	Active *bool
+}
+
+// ParseIncomeList reads and validates the query of GET /incomes.
+func ParseIncomeList(c fiber.Ctx) (IncomeList, error) {
+	page, fields := readPage(c)
+	query := IncomeList{Paging: page}
+	switch c.Query("active") {
+	case "":
+	case "true", "false":
+		active := c.Query("active") == "true"
+		query.Active = &active
+	default:
+		fields = append(fields, domain.FieldError{Field: "active", Rule: "invalidValue"})
+	}
+	if len(fields) > 0 {
+		return IncomeList{}, &domain.Error{Code: domain.CodeValidation, Fields: fields}
+	}
+	return query, nil
+}
+
+// MonthParam reads the month of the path.
+func MonthParam(c fiber.Ctx) (valueobject.Month, error) {
+	month, ok := valueobject.ParseMonth(c.Params("month"))
+	if !ok {
+		return valueobject.Month{}, &domain.Error{
+			Code:   domain.CodeValidation,
+			Fields: []domain.FieldError{{Field: "month", Rule: "invalidValue"}},
+		}
+	}
+	return month, nil
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/money"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 )
@@ -53,7 +54,7 @@ func (e Expense) parse() (expense.Input, []domain.FieldError) {
 	// The database cannot store a NUL, and no name needs the other control characters.
 	fail("name", textRule(input.Name, entity.MaxExpenseNameLength, unicode.IsControl))
 
-	amount, ok := valueobject.ParseMoney(e.Amount)
+	amount, ok := money.Parse(e.Amount)
 	input.Amount = amount
 	switch {
 	case e.Amount == "":

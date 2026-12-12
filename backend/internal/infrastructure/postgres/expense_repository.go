@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -164,4 +165,12 @@ func labelError(err error) error {
 		}
 	}
 	return err
+}
+
+// Total adds up a User's Expenses of a range of days. See month.Expenses.
+func (r *ExpenseRepository) Total(ctx context.Context, userID string, from, to time.Time) (decimal.Decimal, error) {
+	var total decimal.Decimal
+	err := r.pool.QueryRow(ctx, "SELECT coalesce(sum(amount), 0) FROM expenses WHERE user_id = $1 AND date >= $2 AND date <= $3",
+		userID, from, to).Scan(&total)
+	return total, err
 }

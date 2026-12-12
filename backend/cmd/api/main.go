@@ -25,8 +25,10 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/infrastructure/security"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
@@ -97,11 +99,14 @@ func run(logger *slog.Logger) error {
 		links.Mailer = mail.NewSMTP(cfg.SMTP)
 	}
 
+	expenses := postgres.NewExpenseRepository(pool)
+	incomes := postgres.NewIncomeRepository(pool)
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
 		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
 		label.NewService(postgres.NewCategoryRepository(pool)),
 		label.NewService(postgres.NewPaymentMethodRepository(pool)),
-		expense.NewService(postgres.NewExpenseRepository(pool), clock))
+		expense.NewService(expenses, clock),
+		income.NewService(incomes, clock), month.NewService(incomes, expenses))
 	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,

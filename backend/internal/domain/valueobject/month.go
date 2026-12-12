@@ -48,3 +48,16 @@ func (m Month) Days() (first, last time.Time) {
 	first = time.Date(m.Year, m.Month, 1, 0, 0, 0, 0, time.UTC)
 	return first, first.AddDate(0, 1, -1)
 }
+
+// Before reports whether m comes earlier than other.
+func (m Month) Before(other Month) bool {
+	return m.Year < other.Year || (m.Year == other.Year && m.Month < other.Month)
+}
+
+// Previous is the Month before m.
+func (m Month) Previous() Month {
+	if m.Month == time.January {
+		return Month{Year: m.Year - 1, Month: time.December}
+	}
+	return Month{Year: m.Year, Month: m.Month - 1}
+}

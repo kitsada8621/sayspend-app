@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { listExpenses, removeExpense, saveExpense } from '../services/expenses';
 import type { ExpenseFilter, ExpenseInput } from '../types/expense';
 import { fieldErrorsOf } from './fieldErrors';
+import { MONTH_SUMMARY_KEY } from './useMonthSummary';
 
 export function useExpenses(filter: ExpenseFilter, page: number, pageSize: number) {
   const list = useQuery({
@@ -14,10 +15,17 @@ export function useExpenses(filter: ExpenseFilter, page: number, pageSize: numbe
   return { ...list, fieldErrors: fieldErrorsOf(list.error) };
 }
 
-// Every change makes the lists stale, also a refused one: another tab may have got there first.
+// Every change makes the lists and the totals stale, also a refused one: another tab may have got there first.
 function useExpenseMutation<Variables>(mutationFn: (variables: Variables) => Promise<void>) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: ['expenses'] }) });
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['expenses'] }),
+        queryClient.invalidateQueries({ queryKey: [MONTH_SUMMARY_KEY] }),
+      ]),
+  });
 }
 
 export function useSaveExpense() {

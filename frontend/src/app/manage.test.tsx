@@ -75,6 +75,7 @@ describe.each(['th', 'en'] as const)('the Manage page in %s', (language) => {
     server.use(
       loggedIn,
       http.get(apiUrl('/categories'), () => page([])),
+      http.get(apiUrl('/incomes'), () => page([])),
       http.get(apiUrl('/payment-methods'), () => page([])),
     );
     await router.navigate('/');

@@ -102,7 +102,8 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
 
     await fill(user, 'old-password', 'new-password', 'new-passwore');
     expect(screen.getByText(text.mismatch)).toBeTruthy();
-  });
+    // Typing a password over the limit takes seconds when the other test files run too.
+  }, 15_000);
 
   it('shows the server validation errors under their fields', async () => {
     server.use(

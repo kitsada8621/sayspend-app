@@ -1,11 +1,11 @@
 import { NONE, type Expense, type ExpenseInput } from '../types/expense';
 import { today } from './date';
 import { lengthOf } from './lengthOf';
+import { isMoney } from './money';
 
 // The limits of the API contract.
 const MAX_NAME_LENGTH = 100;
 const MAX_NOTE_LENGTH = 500;
-const MONEY = /^(0|[1-9]\d{0,15})(\.\d{1,2})?$/;
 
 export interface ExpenseValues {
   amount: string;
@@ -50,8 +50,7 @@ export function expenseErrors(values: ExpenseValues) {
 
   const amount = values.amount.trim();
   if (!amount) errors.set('amount', 'common:expense.error.required');
-  // Above zero means a digit other than 0 somewhere.
-  else if (!MONEY.test(amount) || !/[1-9]/.test(amount)) errors.set('amount', 'common:expense.error.amount');
+  else if (!isMoney(amount)) errors.set('amount', 'common:expense.error.amount');
 
   if (!values.date) errors.set('date', 'common:expense.error.required');
   if (lengthOf(values.note.trim()) > MAX_NOTE_LENGTH) errors.set('note', 'common:expense.error.tooLong');
