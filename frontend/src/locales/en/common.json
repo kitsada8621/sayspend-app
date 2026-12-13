@@ -291,7 +291,11 @@
     "agree": "I accept",
     "accept": "Accept and continue",
     "withdraw": "Withdraw Consent",
-    "accepted": "You accepted on {{date}}"
+    "acceptedOn": "Accepted on",
+    "status": {
+      "accepted": "Accepted",
+      "notAccepted": "Not accepted"
+    }
   },
   "display": {
     "title": "Display"

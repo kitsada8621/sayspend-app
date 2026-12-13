@@ -1,11 +1,11 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { useSaveLlmSettings, useTestLlmSettings } from '../hooks/useLlm';
 import { LLM_PROVIDERS, type LlmSettings } from '../types/llm';
 import { keyMustBeReentered, llmErrors, llmFormValues, llmInput, type LlmFormValues } from '../utils/llmForm';
 import { DeleteApiKeyDialog } from './DeleteApiKeyDialog';
+import { DetailList, DetailRow } from './DetailList';
 
 interface Props {
   saved: LlmSettings | null;
@@ -132,23 +133,26 @@ export function LlmSettingsForm({ saved, consented }: Props) {
         />
       ) : null}
       {saved?.hasApiKey && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <Typography color="text.secondary">{t('common:llm.savedKey')}</Typography>
-          <Typography sx={{ mr: 'auto' }}>{saved.apiKeyMasked}</Typography>
-          {!reenter && (
-            <Button
-              onClick={() => {
-                setChangingKey(!changingKey);
-                change({ apiKey: '' });
-              }}
-            >
-              {t(changingKey ? 'common:llm.keepKey' : 'common:llm.change')}
+        <Box>
+          <DetailList fontSize={13}>
+            <DetailRow label={t('common:llm.savedKey')}>{saved.apiKeyMasked}</DetailRow>
+          </DetailList>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {!reenter && (
+              <Button
+                onClick={() => {
+                  setChangingKey(!changingKey);
+                  change({ apiKey: '' });
+                }}
+              >
+                {t(changingKey ? 'common:llm.keepKey' : 'common:llm.change')}
+              </Button>
+            )}
+            <Button color="error" onClick={() => setDeleting(true)}>
+              {t('common:llm.deleteKey')}
             </Button>
-          )}
-          <Button color="error" onClick={() => setDeleting(true)}>
-            {t('common:llm.deleteKey')}
-          </Button>
-        </Stack>
+          </Stack>
+        </Box>
       )}
       {!consented && <Alert severity="info">{t('common:llm.needsConsent')}</Alert>}
       {failure.error && failure.fieldErrors.size === 0 && <Alert severity="error">{failure.error.message}</Alert>}

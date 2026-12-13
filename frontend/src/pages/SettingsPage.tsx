@@ -8,21 +8,32 @@ import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
-import { ConsentCard } from '../components/ConsentCard';
+import { ConsentCard, ConsentStatus } from '../components/ConsentCard';
 import { DisplaySettings } from '../components/DisplaySettings';
 import { LlmSettingsForm } from '../components/LlmSettingsForm';
 import { useConsent, useLlmSettings } from '../hooks/useLlm';
 
-function Section({ title, children, ref }: { title: string; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
+interface SectionProps {
+  title: string;
+  // A status pill, opposite the title.
+  status?: ReactNode;
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}
+
+function Section({ title, status, children, ref }: SectionProps) {
   const titleId = useId();
   return (
     // Focusable by script only, for a link that leads to the section.
     <Card component="section" aria-labelledby={titleId} ref={ref} tabIndex={ref ? -1 : undefined} sx={{ '&:focus': { outline: 'none' } }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography id={titleId} variant="h6" component="h2">
-            {title}
-          </Typography>
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography id={titleId} component="h2" sx={{ fontSize: 14, fontWeight: 700 }}>
+              {title}
+            </Typography>
+            {status}
+          </Stack>
           {children}
         </Stack>
       </CardContent>
@@ -50,7 +61,7 @@ export function SettingsPage() {
       {error && <Alert severity="error">{error.message}</Alert>}
       {loaded && consent.data && settings.data !== undefined ? (
         <>
-          <Section title={t('common:consent.title')}>
+          <Section title={t('common:consent.title')} status={<ConsentStatus accepted={consent.data.accepted} />}>
             <ConsentCard consent={consent.data} />
           </Section>
           <Section title={t('common:llm.title')}>

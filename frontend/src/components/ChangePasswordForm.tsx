@@ -34,7 +34,7 @@ export function ChangePasswordForm() {
   return (
     <form noValidate onSubmit={submit}>
       <Stack spacing={2}>
-        <Typography>{t('common:password.title')}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{t('common:password.title')}</Typography>
         {change.isSuccess && <Alert severity="success">{t('common:password.changed')}</Alert>}
         {change.error && change.fieldErrors.size === 0 && <Alert severity="error">{change.error.message}</Alert>}
         {FIELDS.map(({ name, label, autoComplete }) => {

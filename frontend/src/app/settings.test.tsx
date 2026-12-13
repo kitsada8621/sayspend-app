@@ -40,6 +40,12 @@ const TEXT = {
     language: 'ภาษา',
     theme: 'ธีม',
     dark: 'มืด',
+    consentTitle: 'ความยินยอม (PDPA)',
+    acceptedDay: '1 ธ.ค. 2569',
+    accepted: 'ยินยอมแล้ว',
+    notAccepted: 'ยังไม่ยินยอม',
+    acceptedOn: 'ยอมรับเมื่อ',
+    savedKey: 'API key ที่บันทึกไว้',
     other: { button: 'English', heading: 'Settings' },
   },
   en: {
@@ -66,6 +72,12 @@ const TEXT = {
     language: 'Language',
     theme: 'Theme',
     dark: 'Dark',
+    consentTitle: 'Consent (PDPA)',
+    acceptedDay: 'Dec 1, 2026',
+    accepted: 'Accepted',
+    notAccepted: 'Not accepted',
+    acceptedOn: 'Accepted on',
+    savedKey: 'Saved API key',
     other: { button: 'ไทย', heading: 'ตั้งค่า' },
   },
 };
@@ -149,6 +161,23 @@ describe.each(['th', 'en'] as const)('Settings in %s', (language) => {
     await user.click(button(text.withdraw));
     await waitFor(() => expect(button(text.save).disabled).toBe(true));
     expect(sent.at(-1)).toEqual({ method: 'WITHDRAW' });
+  });
+
+  it('shows the Consent as a status pill, and what is stored as label and value rows', async () => {
+    settings = SAVED;
+    const user = await open();
+    const consentCard = within(screen.getByRole('region', { name: text.consentTitle }));
+    const llm = within(screen.getByRole('region', { name: 'LLM' }));
+    const rows = (card: typeof llm) =>
+      card.queryAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+
+    expect(consentCard.getByTestId('status-pill').textContent).toBe(text.accepted);
+    expect(rows(consentCard)).toEqual([[text.acceptedOn, text.acceptedDay]]);
+    expect(rows(llm)).toEqual([[text.savedKey, 'sk-…a1b2']]);
+
+    await user.click(button(text.withdraw));
+    await waitFor(() => expect(consentCard.getByTestId('status-pill').textContent).toBe(text.notAccepted));
+    expect(rows(consentCard)).toEqual([]);
   });
 
   it('accepts no Consent text that it does not show', async () => {
