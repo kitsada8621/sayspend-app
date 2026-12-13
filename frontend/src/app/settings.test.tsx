@@ -122,12 +122,16 @@ describe.each(['th', 'en'] as const)('Settings in %s', (language) => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole('link', { name: text.settings }));
-    await screen.findByRole('button', { name: text.save });
+    await screen.findByRole('region', { name: 'LLM' });
     return user;
   }
 
   const input = (label: string) => screen.getByLabelText(label, { selector: 'input' }) as HTMLInputElement;
-  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+  // The Account section has a Save button of its own.
+  const button = (name: string) =>
+    (name === text.save ? within(screen.getByRole('region', { name: 'LLM' })) : screen).getByRole<HTMLButtonElement>('button', {
+      name,
+    });
 
   it('saves nothing before the Consent is accepted', async () => {
     consent = { currentVersion: '1', accepted: false };

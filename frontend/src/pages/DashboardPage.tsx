@@ -9,7 +9,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonthBars } from '../components/MonthBars';
 import { MonthNavigator } from '../components/MonthNavigator';
-import { PageTitle } from '../components/PageTitle';
 import { SpendingPie } from '../components/SpendingPie';
 import { useDashboard } from '../hooks/useDashboard';
 import { currentMonth } from '../utils/date';
@@ -25,7 +24,6 @@ export function DashboardPage() {
 
   return (
     <Stack spacing={2}>
-      <PageTitle title={t('common:nav.dashboard')} />
       <Box>
         <MonthNavigator month={month} onChange={setMonth} />
       </Box>

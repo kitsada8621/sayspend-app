@@ -4,18 +4,20 @@ import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { ConsentCard } from '../components/ConsentCard';
 import { DisplaySettings } from '../components/DisplaySettings';
 import { LlmSettingsForm } from '../components/LlmSettingsForm';
-import { PageTitle } from '../components/PageTitle';
 import { useConsent, useLlmSettings } from '../hooks/useLlm';
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, ref }: { title: string; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   const titleId = useId();
   return (
-    <Card component="section" aria-labelledby={titleId}>
+    // Focusable by script only, for a link that leads to the section.
+    <Card component="section" aria-labelledby={titleId} ref={ref} tabIndex={ref ? -1 : undefined} sx={{ '&:focus': { outline: 'none' } }}>
       <CardContent>
         <Stack spacing={2}>
           <Typography id={titleId} variant="h6" component="h2">
@@ -33,13 +35,20 @@ export function SettingsPage() {
   const consent = useConsent();
   const settings = useLlmSettings();
   const error = consent.error ?? settings.error;
+  // The form starts from the settings once, so it must not start from a cached copy.
+  const loaded = !!consent.data && settings.data !== undefined && settings.isFetchedAfterMount;
+  const account = useRef<HTMLDivElement>(null);
+  const { hash, key } = useLocation();
+  // Not before the sections above have their height. Focusing scrolls to the section.
+  const settled = loaded || !!error;
+  useEffect(() => {
+    if (settled && hash === '#account') account.current?.focus();
+  }, [settled, hash, key]);
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 'sm' }}>
-      <PageTitle title={t('common:nav.settings')} />
       {error && <Alert severity="error">{error.message}</Alert>}
-      {/* The form starts from the settings once, so it must not start from a cached copy. */}
-      {consent.data && settings.data !== undefined && settings.isFetchedAfterMount ? (
+      {loaded && consent.data && settings.data !== undefined ? (
         <>
           <Section title={t('common:consent.title')}>
             <ConsentCard consent={consent.data} />
@@ -51,6 +60,9 @@ export function SettingsPage() {
       ) : (
         !error && <CircularProgress aria-label={t('common:loading')} />
       )}
+      <Section title={t('common:account.title')} ref={account}>
+        <ChangePasswordForm />
+      </Section>
       <Section title={t('common:display.title')}>
         <DisplaySettings />
       </Section>

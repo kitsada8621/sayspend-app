@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { CreateUserDialog } from '../components/CreateUserDialog';
 import { DeleteUserDialog } from '../components/DeleteUserDialog';
 import { InviteUserDialog } from '../components/InviteUserDialog';
-import { PageTitle } from '../components/PageTitle';
 import { Pager } from '../components/Pager';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
 import { useSession } from '../hooks/useSession';
@@ -46,31 +45,28 @@ export function AdminUsersPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-        <PageTitle title={t('common:users.title')} />
-        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-          <Button
-            variant="outlined"
-            startIcon={<Mail />}
-            onClick={() => {
-              setStatus.reset();
-              setInviting(true);
-            }}
-          >
-            {t('common:users.invite')}
-          </Button>
-          <Button
-            variant="contained"
-            color="accent"
-            startIcon={<UserPlus />}
-            onClick={() => {
-              setStatus.reset();
-              setCreating(true);
-            }}
-          >
-            {t('common:users.create')}
-          </Button>
-        </Stack>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}>
+        <Button
+          variant="outlined"
+          startIcon={<Mail />}
+          onClick={() => {
+            setStatus.reset();
+            setInviting(true);
+          }}
+        >
+          {t('common:users.invite')}
+        </Button>
+        <Button
+          variant="contained"
+          color="accent"
+          startIcon={<UserPlus />}
+          onClick={() => {
+            setStatus.reset();
+            setCreating(true);
+          }}
+        >
+          {t('common:users.create')}
+        </Button>
       </Stack>
       {error && <Alert severity="error">{error.message}</Alert>}
       {list.isPending && <LinearProgress aria-label={t('common:loading')} />}

@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "SaySpend"
+    "name": "SaySpend",
+    "subtitle": "Personal finance assistant"
   },
   "nav": {
     "label": "Main menu",
@@ -41,7 +42,6 @@
     "new": "New password",
     "confirm": "Confirm new password",
     "save": "Save",
-    "cancel": "Cancel",
     "changed": "Password changed",
     "error": {
       "required": "This field is required",
@@ -315,7 +315,7 @@
     },
     "earlier": "Show earlier messages",
     "newChat": "New chat",
-    "history": "Chat history",
+    "history": "Conversation history",
     "more": "Show more conversations",
     "options": "Options for {{title}}",
     "rename": "Rename",
@@ -334,6 +334,13 @@
     "error": {
       "required": "This field is required",
       "tooLong": "This value is too long"
+    },
+    "start": "Start a new conversation",
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "lastWeek": "Previous 7 days",
+      "older": "Older"
     }
   },
   "proposal": {
@@ -385,5 +392,13 @@
     "delete": "Delete",
     "confirmDelete": "Confirm delete",
     "deleteWarning": "Do you really want to delete this? It cannot be undone."
+  },
+  "account": {
+    "title": "Account",
+    "menu": "Account menu"
+  },
+  "appearance": {
+    "label": "Appearance",
+    "hint": "Switch between light and dark"
   }
 }

@@ -27,7 +27,8 @@ const TEXT = {
     stop: 'หยุด',
     searching: 'กำลังค้นข้อมูล…',
     newChat: 'แชตใหม่',
-    history: 'ประวัติแชต',
+    start: 'เริ่มบทสนทนาใหม่',
+    history: 'ประวัติการสนทนา',
     menu: (title: string) => `ตัวเลือกของ ${title}`,
     rename: 'เปลี่ยนชื่อ',
     remove: 'ลบ',
@@ -47,7 +48,8 @@ const TEXT = {
     stop: 'Stop',
     searching: 'Looking up your data…',
     newChat: 'New chat',
-    history: 'Chat history',
+    start: 'Start a new conversation',
+    history: 'Conversation history',
     menu: (title: string) => `Options for ${title}`,
     rename: 'Rename',
     remove: 'Delete',
@@ -315,8 +317,7 @@ describe.each(['th', 'en'] as const)('Chat in %s', (language) => {
     ]);
 
     await router.navigate('/chat/c2');
-    // The button, not the history entry that has no title yet.
-    await user.click((await screen.findAllByRole('link', { name: text.newChat }))[0]);
+    await user.click(await screen.findByRole('link', { name: text.start }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 

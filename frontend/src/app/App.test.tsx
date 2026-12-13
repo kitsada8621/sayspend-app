@@ -18,17 +18,11 @@ const TEXT = {
     menu: ['แชต', 'รายรับรายจ่าย', 'แดชบอร์ด', 'จัดการ', 'ตั้งค่า'],
     navigation: 'เมนูหลัก',
     openMenu: 'เปิดเมนู',
-    language: 'ภาษา',
-    theme: 'ธีม',
-    dark: 'มืด',
   },
   en: {
     menu: ['Chat', 'Expenses', 'Dashboard', 'Manage', 'Settings'],
     navigation: 'Main menu',
     openMenu: 'Open menu',
-    language: 'Language',
-    theme: 'Theme',
-    dark: 'Dark',
   },
 };
 
@@ -72,17 +66,6 @@ describe.each(['th', 'en'] as const)('app shell in %s', (language) => {
     expect(await screen.findByRole('heading', { level: 1, name: text.menu[1] })).toBeTruthy();
     await expect.poll(() => screen.queryByRole('link', { name: text.menu[1] })).toBeNull();
   });
-
-  it('lets the User override the theme and remembers it', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(await screen.findByRole('button', { name: text.theme }));
-    await user.click(screen.getByRole('menuitem', { name: text.dark }));
-
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('mui-mode')).toBe('dark');
-  });
 });
 
 describe('language', () => {
@@ -92,8 +75,8 @@ describe('language', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'ภาษา' }));
-    await user.click(screen.getByRole('menuitem', { name: 'English' }));
+    await user.click(await screen.findByRole('link', { name: 'ตั้งค่า' }));
+    await user.click(await screen.findByRole('button', { name: 'English' }));
 
     expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeTruthy();
     expect(document.documentElement.lang).toBe('en');

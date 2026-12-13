@@ -211,7 +211,13 @@ export const theme = createTheme({
             paddingBottom: 4,
             '& .MuiListItemText-root': { marginTop: 2, marginBottom: 2 },
           },
-          '&:hover': { backgroundColor: theme.vars!.palette.background.raised },
+          // A link in the sidebar. NavLink marks the current page.
+          '&[href]': { color: theme.vars!.palette.text.secondary },
+          '&:hover': { backgroundColor: theme.vars!.palette.background.raised, color: theme.vars!.palette.text.primary },
+          '&[aria-current="page"], &[aria-current="page"]:hover': {
+            backgroundColor: theme.vars!.palette.secondary.main,
+            color: theme.vars!.palette.secondary.contrastText,
+          },
         }),
       },
     },

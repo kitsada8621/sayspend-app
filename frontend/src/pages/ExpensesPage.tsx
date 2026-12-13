@@ -13,7 +13,6 @@ import { ExpenseCards, ExpenseTable } from '../components/ExpenseItems';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { MonthSummaryRow } from '../components/MonthSummaryRow';
 import { OccurrenceChecklist } from '../components/OccurrenceChecklist';
-import { PageTitle } from '../components/PageTitle';
 import { Pager } from '../components/Pager';
 import { useExpenses } from '../hooks/useExpenses';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -61,7 +60,6 @@ export function ExpensesPage() {
 
   return (
     <Stack spacing={2}>
-      <PageTitle title={t('common:nav.expenses')} />
       <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
         <MonthNavigator
           month={filter.month}

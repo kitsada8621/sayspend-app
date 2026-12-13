@@ -10,7 +10,6 @@ import { useNavigate, useParams } from 'react-router';
 import { ChatComposer } from '../components/ChatComposer';
 import { ChatLockBanner } from '../components/ChatLockBanner';
 import { ChatMessages } from '../components/ChatMessages';
-import { PageTitle } from '../components/PageTitle';
 import { QuickAddExpense } from '../components/QuickAddExpense';
 import { useMessages, useReply, useReplyFailure, useSendMessage } from '../hooks/useChat';
 import { useConsent, useLlmSettings } from '../hooks/useLlm';
@@ -60,8 +59,7 @@ function Chat({ conversationId }: { conversationId?: string }) {
   }
 
   return (
-    <Stack spacing={2} sx={{ minHeight: (theme) => `calc(100dvh - ${theme.spacing(14)})`, maxWidth: 'md', mx: 'auto' }}>
-      <PageTitle title={t('common:nav.chat')} />
+    <Stack spacing={2} sx={{ flexGrow: 1, width: '100%', maxWidth: 'md', mx: 'auto' }}>
       <Box sx={{ flexGrow: 1 }}>
         {loading && <CircularProgress aria-label={t('common:loading')} />}
         {history.hasPreviousPage && (

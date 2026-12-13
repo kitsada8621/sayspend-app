@@ -20,3 +20,17 @@ export function shiftMonth(value: string, by: number) {
   const [year, month] = value.split('-').map(Number);
   return monthOf(year, month + by);
 }
+
+export const AGE_GROUPS = ['today', 'yesterday', 'lastWeek', 'older'] as const;
+
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+
+/** How long ago an instant was, in days of the User's own calendar. */
+export function ageGroupOf(timestamp: string, now = new Date()): AgeGroup {
+  // Calendar days, so that a clock change does not count as part of a day.
+  const dayNumber = (at: Date) => Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) / 86_400_000;
+  const age = dayNumber(now) - dayNumber(new Date(timestamp));
+  if (age <= 0) return 'today';
+  if (age === 1) return 'yesterday';
+  return age <= 7 ? 'lastWeek' : 'older';
+}

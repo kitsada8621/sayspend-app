@@ -22,6 +22,7 @@ const TEXT = {
     required: 'กรุณากรอกข้อมูลช่องนี้',
     invalidEmail: 'กรุณากรอกอีเมลให้ถูกต้อง',
     logout: 'ออกจากระบบ',
+    menu: 'เมนูบัญชี',
     expenses: 'รายรับรายจ่าย',
   },
   en: {
@@ -31,6 +32,7 @@ const TEXT = {
     required: 'This field is required',
     invalidEmail: 'Enter a valid email address',
     logout: 'Log out',
+    menu: 'Account menu',
     expenses: 'Expenses',
   },
 };
@@ -120,10 +122,10 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { level: 1, name: text.expenses })).toBeTruthy();
-    expect(screen.getByRole('button', { name: USER.email })).toBeTruthy();
+    expect(screen.getByText(USER.email)).toBeTruthy();
   });
 
-  it('logs out from the profile menu', async () => {
+  it('logs out from the account menu', async () => {
     let authorization: string | null = null;
     server.use(
       loggedIn,
@@ -135,7 +137,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: USER.email }));
+    await user.click(await screen.findByRole('button', { name: text.menu }));
     await user.click(screen.getByRole('menuitem', { name: text.logout }));
 
     expect(await email()).toBeTruthy();
@@ -147,11 +149,11 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: USER.email }));
+    await user.click(await screen.findByRole('button', { name: text.menu }));
     await user.click(screen.getByRole('menuitem', { name: text.logout }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('server is broken');
-    expect(screen.getByRole('button', { name: USER.email, hidden: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: text.menu, hidden: true })).toBeTruthy();
   });
 
   it('stays logged in when logging out needs a refresh that breaks', async () => {
@@ -161,7 +163,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     );
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: USER.email }));
+    await user.click(await screen.findByRole('button', { name: text.menu }));
     server.use(http.post(apiUrl('/auth/refresh'), () => failure(500, 'INTERNAL_ERROR', 'server is broken')));
 
     await user.click(screen.getByRole('menuitem', { name: text.logout }));
@@ -182,7 +184,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: USER.email }));
+    await user.click(await screen.findByRole('button', { name: text.menu }));
     await user.click(screen.getByRole('menuitem', { name: text.logout }));
 
     expect(await email()).toBeTruthy();
@@ -198,7 +200,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     render(<App />);
 
     // The refresh cookie is refused from here on: the default handler answers 401.
-    await user.click(await screen.findByRole('button', { name: USER.email }));
+    await user.click(await screen.findByRole('button', { name: text.menu }));
     await user.click(screen.getByRole('menuitem', { name: text.logout }));
 
     expect(await email()).toBeTruthy();

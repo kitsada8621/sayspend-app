@@ -5,7 +5,6 @@ import Tabs from '@mui/material/Tabs';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LabelList } from '../components/LabelList';
-import { PageTitle } from '../components/PageTitle';
 import { RecurringList } from '../components/RecurringList';
 import type { LabelKind } from '../types/label';
 import type { RecurringKind } from '../types/recurring';
@@ -22,7 +21,6 @@ export function ManagePage() {
 
   return (
     <Stack spacing={2}>
-      <PageTitle title={t('common:nav.manage')} />
       <Tabs value={tab} onChange={(_, next: ManageTab) => setTab(next)} variant="scrollable" allowScrollButtonsMobile>
         {TABS.map((value) => (
           <Tab

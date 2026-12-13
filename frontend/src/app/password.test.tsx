@@ -1,10 +1,10 @@
-import { render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { http } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { apiUrl, failure, loggedIn, success, USER, shell } from '../test/api';
+import { apiUrl, failure, loggedIn, success, shell } from '../test/api';
 import { App } from './App';
 import './i18n';
 import { router } from './router';
@@ -16,12 +16,13 @@ afterAll(() => server.close());
 
 const TEXT = {
   th: {
+    menu: 'เมนูบัญชี',
     menuItem: 'เปลี่ยนรหัสผ่าน',
+    account: 'บัญชี',
     current: 'รหัสผ่านปัจจุบัน',
     next: 'รหัสผ่านใหม่',
     confirm: 'ยืนยันรหัสผ่านใหม่',
     save: 'บันทึก',
-    cancel: 'ยกเลิก',
     required: 'กรุณากรอกข้อมูลช่องนี้',
     tooShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร',
     tooLong: 'ข้อความยาวเกินไป',
@@ -29,12 +30,13 @@ const TEXT = {
     changed: 'เปลี่ยนรหัสผ่านแล้ว',
   },
   en: {
+    menu: 'Account menu',
     menuItem: 'Change password',
+    account: 'Account',
     current: 'Current password',
     next: 'New password',
     confirm: 'Confirm new password',
     save: 'Save',
-    cancel: 'Cancel',
     required: 'This field is required',
     tooShort: 'The password must be at least 8 characters',
     tooLong: 'This value is too long',
@@ -46,14 +48,19 @@ const TEXT = {
 describe.each(['th', 'en'] as const)('changing the password in %s', (language) => {
   const text = TEXT[language];
   const field = (name: string) => screen.getByLabelText(name, { selector: 'input' });
-  const save = () => screen.getByRole('button', { name: text.save });
+  const account = () => screen.getByRole('region', { name: text.account });
+  const save = () => within(account()).getByRole('button', { name: text.save });
 
-  async function openDialog() {
+  async function chooseInMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: text.menu }));
+    await user.click(screen.getByRole('menuitem', { name: text.menuItem }));
+  }
+
+  async function openPage() {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole('button', { name: USER.email }));
-    await user.click(screen.getByRole('menuitem', { name: text.menuItem }));
-    await screen.findByRole('dialog', { name: text.menuItem });
+    await chooseInMenu(user);
+    await screen.findByRole('region', { name: text.account });
     return user;
   }
 
@@ -71,6 +78,19 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
     await router.navigate('/');
   });
 
+  it('opens the Account section of Settings from the account menu, not a dialog', async () => {
+    const user = await openPage();
+
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(account()));
+
+    // Choosing it again on that page brings the section back into view.
+    (document.activeElement as HTMLElement).blur();
+    await chooseInMenu(user);
+    await waitFor(() => expect(document.activeElement).toBe(account()));
+  });
+
   it('sends the current and new password, then says it worked', async () => {
     let sent: unknown;
     server.use(
@@ -79,17 +99,17 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
         return success();
       }),
     );
-    const user = await openDialog();
+    const user = await openPage();
 
     await fill(user, 'old-password', 'new-password');
 
     expect(await screen.findByText(text.changed)).toBeTruthy();
     expect(sent).toEqual({ currentPassword: 'old-password', newPassword: 'new-password' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect((field(text.current) as HTMLInputElement).value).toBe(''));
   });
 
   it('checks the fields before asking the server', async () => {
-    const user = await openDialog();
+    const user = await openPage();
 
     await user.click(save());
     expect(screen.getAllByText(text.required)).toHaveLength(3);
@@ -114,7 +134,7 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
         ]),
       ),
     );
-    const user = await openDialog();
+    const user = await openPage();
 
     await fill(user, 'old-password', 'new-password');
 
@@ -123,26 +143,25 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
     expect(field(text.next).getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('server says weak password')).toBeTruthy();
     // The field messages say it all, so there is no banner.
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(account()).queryByRole('alert')).toBeNull();
   });
 
   it('shows other server errors as they are', async () => {
     server.use(http.put(apiUrl('/me/password'), () => failure(429, 'RATE_LIMITED', 'server says slow down')));
-    const user = await openDialog();
+    const user = await openPage();
 
     await fill(user, 'old-password', 'new-password');
 
-    expect((await screen.findByRole('alert')).textContent).toContain('server says slow down');
+    expect((await within(account()).findByRole('alert')).textContent).toContain('server says slow down');
   });
 
-  it('forgets what was typed when it is closed', async () => {
-    const user = await openDialog();
+  it('forgets what was typed when the User leaves the page', async () => {
+    const user = await openPage();
     await user.type(field(text.current), 'old-password');
 
-    await user.click(screen.getByRole('button', { name: text.cancel }));
-    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
-    await user.click(screen.getByRole('button', { name: USER.email }));
-    await user.click(screen.getByRole('menuitem', { name: text.menuItem }));
+    await router.navigate('/');
+    await chooseInMenu(user);
+    await screen.findByRole('region', { name: text.account });
 
     expect((field(text.current) as HTMLInputElement).value).toBe('');
   });
