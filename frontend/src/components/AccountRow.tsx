@@ -1,5 +1,4 @@
 import Alert from '@mui/material/Alert';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -14,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useLogout } from '../hooks/useAuthActions';
 import { useSession } from '../hooks/useSession';
+import { UserAvatar } from './UserAvatar';
 
 export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation();
@@ -26,12 +26,7 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.125, mt: 0.875, pt: 1.375, px: 0.875, borderTop: 1, borderColor: 'divider' }}>
-      <Avatar
-        aria-hidden
-        sx={{ width: 33, height: 33, fontSize: 12, fontWeight: 700, bgcolor: 'secondary.main', color: 'secondary.contrastText' }}
-      >
-        {email.charAt(0).toUpperCase()}
-      </Avatar>
+      <UserAvatar email={email} size={33} />
       <Typography noWrap title={email} sx={{ flexGrow: 1, minWidth: 0, fontSize: 11, fontWeight: 600 }}>
         {email}
       </Typography>

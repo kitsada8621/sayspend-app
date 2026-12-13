@@ -9,10 +9,13 @@ interface Radii {
   sm: number;
 }
 
-// The mockup's card shadow, and the stronger one of menus and drawers.
+// The mockup's card shadow, the stronger one of menus and drawers, and those of the chat's
+// composer and prompt chips.
 interface Shadow {
   card: string;
   float: string;
+  composer: string;
+  chip: string;
 }
 
 declare module '@mui/material/styles' {
@@ -84,7 +87,12 @@ export const theme = createTheme({
         background: backgrounds('#F5F2FA', '#E6E0F5', '#8B5CF6', '#FDFBFF'),
         text: { primary: '#2E294E', secondary: '#655E85' },
         divider: '#E6E0F5',
-        shadow: { card: '0 5px 20px rgba(46,41,78,.07)', float: '0 16px 42px rgba(46,41,78,.17)' },
+        shadow: {
+          card: '0 5px 20px rgba(46,41,78,.07)',
+          float: '0 16px 42px rgba(46,41,78,.17)',
+          composer: '0 6px 24px rgba(46,41,78,.09)',
+          chip: '0 2px 9px rgba(46,41,78,.045)',
+        },
       },
     },
     dark: {
@@ -96,7 +104,12 @@ export const theme = createTheme({
         background: backgrounds('#1F1C30', '#302B47', '#A78BFA', '#14121F'),
         text: { primary: '#F4F3FA', secondary: '#ABA4C7' },
         divider: '#302B47',
-        shadow: { card: '0 5px 20px rgba(0,0,0,.18)', float: '0 16px 42px rgba(0,0,0,.42)' },
+        shadow: {
+          card: '0 5px 20px rgba(0,0,0,.18)',
+          float: '0 16px 42px rgba(0,0,0,.42)',
+          composer: '0 6px 24px rgba(46,41,78,.09)',
+          chip: '0 2px 9px rgba(46,41,78,.045)',
+        },
       },
     },
   },

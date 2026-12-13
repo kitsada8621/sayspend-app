@@ -12,6 +12,8 @@ export function Markdown({ text }: { text: string }) {
       sx={{
         overflowWrap: 'anywhere',
         '& p': { my: 1 },
+        '& > :first-child': { mt: 0 },
+        '& > :last-child': { mb: 0 },
         '& pre': { overflowX: 'auto' },
         '& table': { borderCollapse: 'collapse', my: 1 },
         '& th, & td': { border: 1, borderColor: 'divider', px: 1.5, py: 0.5 },

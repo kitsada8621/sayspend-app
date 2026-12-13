@@ -41,6 +41,14 @@ const TEXT = {
     addTitle: 'เพิ่มรายจ่าย',
     earlier: 'ดูข้อความก่อนหน้า',
     more: 'ดูบทสนทนาเพิ่ม',
+    privacy: 'บทสนทนาส่วนตัวของคุณ',
+    welcome: 'วันนี้อยากจัดการเรื่องอะไรดี?',
+    prompts: ['เดือนนี้ใช้ไปเท่าไหร่', 'เพิ่มค่ากาแฟ 65 บาท', 'เดือนหน้าจะเหลือเท่าไหร่', 'เดือนนี้จ่ายอะไรไปบ้าง'],
+    send: 'ส่ง',
+    you: 'คุณ',
+    assistant: 'ผู้ช่วยการเงิน',
+    times: ['09:32', '14:05'],
+    disclaimer: 'ผู้ช่วย AI อาจแสดงข้อมูลคลาดเคลื่อน โปรดตรวจสอบก่อนยืนยันรายการทางการเงิน',
   },
   en: {
     prompt: 'How much have I spent this month?',
@@ -62,6 +70,20 @@ const TEXT = {
     addTitle: 'Add Expense',
     earlier: 'Show earlier messages',
     more: 'Show more conversations',
+    privacy: 'Your private conversation',
+    welcome: 'What would you like to sort out today?',
+    prompts: [
+      'How much have I spent this month?',
+      'Add 65 baht for coffee',
+      'How much will I have left next month?',
+      'What did I spend on this month?',
+    ],
+    send: 'Send',
+    you: 'You',
+    assistant: 'Finance assistant',
+    times: ['09:32 AM', '02:05 PM'],
+    disclaimer:
+      'The AI assistant can get information wrong. Please check before you confirm a financial record.',
   },
 };
 
@@ -195,6 +217,57 @@ describe.each(['th', 'en'] as const)('Chat in %s', (language) => {
     await waitFor(() => expect(screen.queryByRole('button', { name: text.stop })).toBeNull());
     expect(screen.getByRole('table')).toBeTruthy();
     expect(await within(screen.getByRole('navigation', { name: text.history })).findByText(text.prompt)).toBeTruthy();
+  });
+
+  it('shows the welcome, the prompts and the disclaimer until a message is sent', async () => {
+    const user = await open();
+    await ready();
+
+    expect(screen.getByText(text.privacy)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: text.welcome })).toBeTruthy();
+    expect(screen.getByText(text.disclaimer)).toBeTruthy();
+    for (const prompt of text.prompts) expect(screen.getByRole('button', { name: prompt })).toBeTruthy();
+    // Icon only, so its name is not written on it.
+    const send = screen.getByRole<HTMLButtonElement>('button', { name: text.send });
+    expect(send.textContent).toBe('');
+    expect(send.disabled).toBe(true);
+
+    await user.type(input(), 'hi');
+    await user.click(send);
+    reply.emit({ type: 'status', status: 'thinking' });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/chat/${first}`));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: text.prompts[0] })).toBeNull());
+    for (const prompt of text.prompts) expect(screen.queryByRole('button', { name: prompt })).toBeNull();
+    expect(screen.queryByRole('heading', { name: text.welcome })).toBeNull();
+    expect(screen.getByText(text.disclaimer)).toBeTruthy();
+    expect((await screen.findByRole('button', { name: text.stop })).textContent).toBe('');
+    // The reply being written already says who writes it.
+    expect(screen.getByText(text.assistant)).toBeTruthy();
+    reply.close();
+  });
+
+  it('shows who sent each message and when', async () => {
+    conversations = [conversation(first, 'Old')];
+    const at = (hour: number, minute: number) => new Date(2026, 11, 11, hour, minute).toISOString();
+    history = [
+      { ...message('m1', 'user', 'a question'), createdAt: at(9, 32) },
+      { ...message('m2', 'assistant', 'an answer'), createdAt: at(14, 5) },
+    ];
+    const user = await open();
+    await user.click(await screen.findByRole('link', { name: /Old/ }));
+
+    const [question, answer] = await screen.findAllByRole('article');
+    for (const [shown, sender, time, content] of [
+      [question, text.you, text.times[0], 'a question'],
+      [answer, text.assistant, text.times[1], 'an answer'],
+    ] as const) {
+      expect(within(shown).getByText(sender)).toBeTruthy();
+      expect(within(shown).getByText(time)).toBeTruthy();
+      expect(within(shown).getByText(content)).toBeTruthy();
+      expect(shown.querySelector('.MuiAvatar-root')).toBeTruthy();
+    }
+    expect(screen.queryByRole('button', { name: text.prompts[0] })).toBeNull();
   });
 
   it('sends with Enter, keeps a line break with Shift+Enter, and stops on request', async () => {

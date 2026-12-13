@@ -1,12 +1,16 @@
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import { Send, Square } from 'lucide-react';
+import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import InputBase from '@mui/material/InputBase';
+import { ArrowUp, Square } from 'lucide-react';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 // The API contract's limit, in characters.
 const MAX_LENGTH = 4000;
+
+// The mockup's send button, grown to a touch target on a phone.
+const BUTTON_SIZE = { xs: 44, sm: 37 };
+const BUTTON_SX = { width: BUTTON_SIZE, height: BUTTON_SIZE, flexShrink: 0, borderRadius: '14px' };
 
 interface Props {
   value: string;
@@ -35,27 +39,63 @@ export function ChatComposer({ value, disabled, replying, stoppable, onChange, o
   }
 
   return (
-    <Stack component="form" direction="row" spacing={1} onSubmit={submit} sx={{ alignItems: 'flex-end' }}>
-      <TextField
+    <Box
+      component="form"
+      onSubmit={submit}
+      sx={(theme) => ({
+        display: 'flex',
+        alignItems: 'flex-end',
+        gap: '9px',
+        padding: '8px 9px 8px 13px',
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: '19px',
+        bgcolor: disabled ? 'background.raised' : 'background.paper',
+        boxShadow: theme.vars!.palette.shadow.composer,
+        [theme.breakpoints.up('sm')]: { padding: '10px 11px 10px 16px', borderRadius: '23px' },
+        '&:focus-within': {
+          borderColor: `color-mix(in srgb, ${theme.vars!.palette.primary.main} 55%, transparent)`,
+          boxShadow: `0 0 0 3px color-mix(in srgb, ${theme.vars!.palette.primary.main} 12%, transparent), ${theme.vars!.palette.shadow.composer}`,
+        },
+      })}
+    >
+      <InputBase
         fullWidth
         multiline
         maxRows={6}
         value={value}
         disabled={disabled}
-        placeholder={t('common:chat.input')}
+        placeholder={t('common:chat.placeholder')}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={keyDown}
-        slotProps={{ htmlInput: { 'aria-label': t('common:chat.input'), maxLength: MAX_LENGTH } }}
+        inputProps={{ 'aria-label': t('common:chat.input'), maxLength: MAX_LENGTH }}
+        sx={{ minHeight: BUTTON_SIZE, py: 0.5, fontSize: 12, lineHeight: 1.7 }}
       />
       {replying ? (
-        <Button variant="outlined" startIcon={<Square />} disabled={!stoppable} onClick={onStop}>
-          {t('common:chat.stop')}
-        </Button>
+        <IconButton
+          aria-label={t('common:chat.stop')}
+          disabled={!stoppable}
+          onClick={onStop}
+          sx={{ ...BUTTON_SX, bgcolor: 'background.raised', color: 'text.primary' }}
+        >
+          <Square size={18} />
+        </IconButton>
       ) : (
-        <Button type="submit" variant="contained" color="accent" startIcon={<Send />} disabled={!canSend}>
-          {t('common:chat.send')}
-        </Button>
+        <IconButton
+          type="submit"
+          aria-label={t('common:chat.send')}
+          disabled={!canSend}
+          sx={{
+            ...BUTTON_SX,
+            bgcolor: 'accent.main',
+            color: 'accent.contrastText',
+            '&:hover': { bgcolor: 'accent.main', filter: 'brightness(.96)', transform: 'translateY(-1px)' },
+            '&.Mui-disabled': { bgcolor: 'accent.main', color: 'accent.contrastText', opacity: 0.5 },
+          }}
+        >
+          <ArrowUp size={18} />
+        </IconButton>
       )}
-    </Stack>
+    </Box>
   );
 }

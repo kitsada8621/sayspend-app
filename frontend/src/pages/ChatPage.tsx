@@ -4,18 +4,19 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { LockKeyhole } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { ChatComposer } from '../components/ChatComposer';
 import { ChatLockBanner } from '../components/ChatLockBanner';
 import { ChatMessages } from '../components/ChatMessages';
+import { ChatWelcome } from '../components/ChatWelcome';
+import { PromptChips } from '../components/PromptChips';
 import { QuickAddExpense } from '../components/QuickAddExpense';
 import { useMessages, useReply, useReplyFailure, useSendMessage } from '../hooks/useChat';
 import { useConsent, useLlmSettings } from '../hooks/useLlm';
 import { chatLock } from '../services/chat';
-
-const PROMPTS = ['spent', 'forecast', 'list'] as const;
 
 export function ChatPage() {
   const { conversationId } = useParams();
@@ -48,7 +49,15 @@ function Chat({ conversationId }: { conversationId?: string }) {
   const loading = !!conversationId && !history.data && !reply && !history.error;
   const disabled = !known || !!lock || loading || starting || !!history.error;
   const empty = !conversationId || (!!history.data && messages.length === 0 && !reply);
+  const end = useRef<HTMLDivElement>(null);
+  const lastId = messages.at(-1)?.id;
   const failure = history.error?.message ?? consent.error?.message ?? settings.error?.message ?? error ?? replyFailure;
+
+  // Follows the conversation as it grows, but not when earlier messages are added above. The
+  // end of the page is below the composer, so nothing stays hidden behind it.
+  useEffect(() => {
+    if (lastId || reply) end.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [lastId, reply?.text, reply?.proposals.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function submit(content: string) {
     void send(conversationId, content.trim(), (id) => {
@@ -59,58 +68,76 @@ function Chat({ conversationId }: { conversationId?: string }) {
   }
 
   return (
-    <Stack spacing={2} sx={{ flexGrow: 1, width: '100%', maxWidth: 'md', mx: 'auto' }}>
-      <Box sx={{ flexGrow: 1 }}>
-        {loading && <CircularProgress aria-label={t('common:loading')} />}
-        {history.hasPreviousPage && (
-          <Button loading={history.isFetchingPreviousPage} onClick={() => void history.fetchPreviousPage()}>
-            {t('common:chat.earlier')}
-          </Button>
-        )}
-        {empty ? (
-          <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', py: 6 }}>
-            <Typography variant="h5" component="p">
-              {t('common:chat.welcome')}
+    // The mockup's chat has its own paddings, in place of those around every page.
+    <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, m: -3 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          width: '100%',
+          maxWidth: 900,
+          mx: 'auto',
+          px: { xs: '13px', sm: '30px' },
+          pt: { xs: '7px', sm: '13px' },
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: 0.75,
+            minHeight: { xs: 22, sm: 28 },
+            color: 'text.secondary',
+          }}
+        >
+          <LockKeyhole size={13} aria-hidden />
+          <Typography sx={{ fontSize: 10 }}>{t('common:chat.privacy')}</Typography>
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, py: { xs: '18px', sm: 3 } }}>
+          {loading && <CircularProgress aria-label={t('common:loading')} />}
+          {history.hasPreviousPage && (
+            <Button
+              loading={history.isFetchingPreviousPage}
+              onClick={() => void history.fetchPreviousPage()}
+              sx={{ alignSelf: 'center', mb: 2 }}
+            >
+              {t('common:chat.earlier')}
+            </Button>
+          )}
+          {empty ? <ChatWelcome /> : <ChatMessages messages={messages} reply={reply} />}
+        </Box>
+        <Stack spacing={1} sx={{ position: 'sticky', bottom: 0, pt: '5px', pb: { xs: '12px', sm: '18px' }, bgcolor: 'background.default' }}>
+          {failure && <Alert severity="error">{failure}</Alert>}
+          {lock && (
+            <ChatLockBanner
+              lock={lock}
+              onAdd={() => {
+                setOpening((current) => current + 1);
+                setAdding(true);
+              }}
+            />
+          )}
+          {empty && <PromptChips disabled={disabled} onPick={submit} />}
+          <Box>
+            <ChatComposer
+              value={draft}
+              disabled={disabled}
+              replying={!!reply}
+              stoppable={!!reply?.accepted}
+              onChange={setDraft}
+              onSend={() => submit(draft)}
+              onStop={() => conversationId && stop(conversationId)}
+            />
+            <Typography sx={{ fontSize: { xs: 8, sm: 9 }, color: 'text.secondary', textAlign: 'center', mt: { xs: '7px', sm: '9px' } }}>
+              {t('common:chat.disclaimer')}
             </Typography>
-            <Stack spacing={1}>
-              {PROMPTS.map((prompt) => (
-                <Button
-                  key={prompt}
-                  variant="outlined"
-                  disabled={disabled}
-                  onClick={() => submit(t(`common:chat.prompts.${prompt}`))}
-                >
-                  {t(`common:chat.prompts.${prompt}`)}
-                </Button>
-              ))}
-            </Stack>
-          </Stack>
-        ) : (
-          <ChatMessages messages={messages} reply={reply} />
-        )}
+          </Box>
+        </Stack>
+        <div ref={end} />
       </Box>
-      <Stack spacing={1} sx={{ position: 'sticky', bottom: 0, py: 1, bgcolor: 'background.default' }}>
-        {failure && <Alert severity="error">{failure}</Alert>}
-        {lock && (
-          <ChatLockBanner
-            lock={lock}
-            onAdd={() => {
-              setOpening((current) => current + 1);
-              setAdding(true);
-            }}
-          />
-        )}
-        <ChatComposer
-          value={draft}
-          disabled={disabled}
-          replying={!!reply}
-          stoppable={!!reply?.accepted}
-          onChange={setDraft}
-          onSend={() => submit(draft)}
-          onStop={() => conversationId && stop(conversationId)}
-        />
-      </Stack>
       {opening > 0 && <QuickAddExpense key={opening} open={adding} onClose={() => setAdding(false)} />}
-    </Stack>
+    </Box>
   );
 }

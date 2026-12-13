@@ -299,9 +299,10 @@
     "empty": "Nothing spent this month"
   },
   "chat": {
-    "welcome": "Ask me about your money",
+    "welcome": "What would you like to sort out today?",
     "prompts": {
       "spent": "How much have I spent this month?",
+      "add": "Add 65 baht for coffee",
       "forecast": "How much will I have left next month?",
       "list": "What did I spend on this month?"
     },
@@ -341,6 +342,14 @@
       "yesterday": "Yesterday",
       "lastWeek": "Previous 7 days",
       "older": "Older"
+    },
+    "welcomeHint": "Record income and expenses, ask about your data, or plan your money.",
+    "placeholder": "Message the finance assistant…",
+    "privacy": "Your private conversation",
+    "disclaimer": "The AI assistant can get information wrong. Please check before you confirm a financial record.",
+    "sender": {
+      "user": "You",
+      "assistant": "Finance assistant"
     }
   },
   "proposal": {
