@@ -68,15 +68,13 @@ export function AppShell() {
           fontSize: 13,
           fontWeight: 600,
           borderRadius: (theme) => `${theme.radii.md}px`,
-          boxShadow: (theme) => `0 4px 12px color-mix(in srgb, ${theme.vars!.palette.accent.main} 22%, transparent)`,
-          '&:hover': { transform: 'translateY(-1px)' },
         }}
       >
         {t('common:chat.start')}
       </Button>
       <ConversationHistory onNavigate={closeDrawer} />
       <Box component="nav" aria-label={t('common:nav.label')} sx={{ mt: 'auto', pt: 1.5 }}>
-        <List disablePadding>
+        <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {/* The API refuses everyone else; hiding the entry only saves them the trip. */}
           {[...PAGES, ...(isAdmin ? ADMIN_PAGES : [])].map(({ to, label }) => {
             const Icon = ICONS[to];

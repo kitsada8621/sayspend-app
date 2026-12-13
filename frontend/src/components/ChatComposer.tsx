@@ -89,7 +89,7 @@ export function ChatComposer({ value, disabled, replying, stoppable, onChange, o
             ...BUTTON_SX,
             bgcolor: 'accent.main',
             color: 'accent.contrastText',
-            '&:hover': { bgcolor: 'accent.main', filter: 'brightness(.96)', transform: 'translateY(-1px)' },
+            '&:hover': { bgcolor: 'accent.main', filter: 'brightness(.94)' },
             '&.Mui-disabled': { bgcolor: 'accent.main', color: 'accent.contrastText', opacity: 0.5 },
           }}
         >

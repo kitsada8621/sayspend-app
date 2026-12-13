@@ -47,7 +47,7 @@ export function PromptChips({ disabled, onPick }: { disabled: boolean; onPick: (
             boxShadow: theme.vars!.palette.shadow.chip,
             '& .MuiButton-startIcon': { color: 'primary.main' },
             '& .MuiButton-startIcon .lucide': { width: 14, height: 14 },
-            '&:hover': { bgcolor: 'background.primarySoft', color: 'primary.main', transform: 'translateY(-1px)' },
+            '&:hover': { bgcolor: 'background.primarySoft', color: 'primary.main' },
           })}
         >
           {t(`common:chat.prompts.${key}`)}

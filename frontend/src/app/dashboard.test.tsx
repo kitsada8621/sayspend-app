@@ -178,8 +178,8 @@ describe.each(['th', 'en'] as const)('the Dashboard in %s', (language) => {
   });
 
   it.each([
-    [false, '#F5F2FA', '#2E294E', '#655E85'],
-    [true, '#1F1C30', '#F4F3FA', '#ABA4C7'],
+    [false, '#FFFFFF', '#3D3856', '#655E85'],
+    [true, '#1F1C30', '#E4E1EE', '#ABA4C7'],
   ])('draws the tooltips of the charts on the theme surface (dark: %s)', async (dark, surface, ink, muted) => {
     setViewport({ width: 1280, dark });
     await open();

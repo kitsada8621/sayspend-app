@@ -84,8 +84,8 @@ export const theme = createTheme({
         secondary: { main: '#FFEDD5', contrastText: '#2E294E' },
         accent: { main: '#F59E0B', contrastText: '#2E294E' },
         error: { main: '#C23838', contrastText: '#FFFFFF' },
-        background: backgrounds('#F5F2FA', '#E6E0F5', '#8B5CF6', '#FDFBFF'),
-        text: { primary: '#2E294E', secondary: '#655E85' },
+        background: backgrounds('#FFFFFF', '#E6E0F5', '#8B5CF6', '#F3F0F8'),
+        text: { primary: '#3D3856', secondary: '#655E85' },
         divider: '#E6E0F5',
         shadow: {
           card: '0 5px 20px rgba(46,41,78,.07)',
@@ -99,10 +99,10 @@ export const theme = createTheme({
       palette: {
         primary: { main: '#A78BFA', contrastText: '#14121F' },
         secondary: { main: '#3D2C28', contrastText: '#F4F3FA' },
-        accent: { main: '#FACC15', contrastText: '#14121F' },
+        accent: { main: '#E8B021', contrastText: '#14121F' },
         error: { main: '#E47770', contrastText: '#14121F' },
         background: backgrounds('#1F1C30', '#302B47', '#A78BFA', '#14121F'),
-        text: { primary: '#F4F3FA', secondary: '#ABA4C7' },
+        text: { primary: '#E4E1EE', secondary: '#ABA4C7' },
         divider: '#302B47',
         shadow: {
           card: '0 5px 20px rgba(0,0,0,.18)',
@@ -159,7 +159,9 @@ export const theme = createTheme({
         }),
       },
     },
+    // Section 9.2: buttons are flat, with no shadow.
     MuiButton: {
+      defaultProps: { disableElevation: true },
       styleOverrides: {
         root: ({ theme }) => ({
           ...sized(theme, DESKTOP_BUTTON),
@@ -168,6 +170,13 @@ export const theme = createTheme({
             '& .MuiButton-icon .lucide': { width: DESKTOP_ICON, height: DESKTOP_ICON },
           },
           variants: [
+            // On hover a filled button darkens a little rather than lifting.
+            {
+              props: { variant: 'contained', color: 'accent' },
+              style: {
+                '&:hover': { backgroundColor: `color-mix(in srgb, ${theme.vars!.palette.accent.main} 90%, #000)` },
+              },
+            },
             // The mockup's secondary button: a raised surface in place of the outline.
             {
               props: { variant: 'outlined' },

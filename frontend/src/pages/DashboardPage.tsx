@@ -31,7 +31,7 @@ export function DashboardPage() {
       {dashboard.isFetching && <LinearProgress aria-label={t('common:loading')} />}
       {data && (
         <>
-          <Box data-testid="dashboard-cards" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1 }}>
+          <Box data-testid="dashboard-cards" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
             {CARDS.map((total) => (
               <Card key={total}>
                 <CardContent sx={{ '&:last-child': { pb: 2 } }}>
@@ -50,7 +50,7 @@ export function DashboardPage() {
               </Card>
             ))}
           </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
             <Card>
               <CardContent>
                 <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700, mb: 1 }}>
