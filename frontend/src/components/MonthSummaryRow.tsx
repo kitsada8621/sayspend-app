@@ -25,7 +25,7 @@ export function MonthSummaryRow({ month }: { month: string }) {
       sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 1 }}
     >
       {TOTALS.map((total) => (
-        <Card key={total} variant="outlined">
+        <Card key={total}>
           <CardContent sx={{ '&:last-child': { pb: 2 } }}>
             <Typography variant="body2" color="text.secondary">
               {t(`common:summary.${total}`)}

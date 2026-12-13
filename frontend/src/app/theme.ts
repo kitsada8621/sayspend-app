@@ -1,11 +1,38 @@
-import { createTheme } from '@mui/material/styles';
+import { createTheme, type Theme } from '@mui/material/styles';
+import type {} from '@mui/material/themeCssVarsAugmentation';
+
+// The corner radii of section 9.2, in pixels.
+interface Radii {
+  xl: number;
+  lg: number;
+  md: number;
+  sm: number;
+}
+
+// The mockup's card shadow, and the stronger one of menus and drawers.
+interface Shadow {
+  card: string;
+  float: string;
+}
 
 declare module '@mui/material/styles' {
+  interface Theme {
+    radii: Radii;
+  }
+  interface ThemeOptions {
+    radii?: Radii;
+  }
   interface Palette {
     accent: Palette['primary'];
+    shadow: Shadow;
   }
   interface PaletteOptions {
     accent?: PaletteOptions['primary'];
+    shadow?: Shadow;
+  }
+  interface TypeBackground {
+    raised: string;
+    primarySoft: string;
   }
 }
 
@@ -15,8 +42,31 @@ declare module '@mui/material/Button' {
   }
 }
 
-// Smallest comfortable touch target, in pixels.
+const RADII: Radii = { xl: 24, lg: 20, md: 16, sm: 12 };
+
+// Smallest comfortable touch target on a phone, in pixels. Larger screens use the
+// sizes of the mockup.
 const TOUCH_TARGET = 44;
+const DESKTOP_BUTTON = 36;
+const DESKTOP_ROW = 38;
+const DESKTOP_ICON = 18;
+
+function sized(theme: Theme, desktop: number) {
+  return {
+    [theme.breakpoints.down('sm')]: { minHeight: TOUCH_TARGET },
+    [theme.breakpoints.up('sm')]: { minHeight: desktop },
+  };
+}
+
+// The backgrounds of section 9.1, with --bg-raised and --primary-soft derived from the others.
+function backgrounds(surface: string, border: string, primary: string, main: string) {
+  return {
+    default: main,
+    paper: surface,
+    raised: `color-mix(in srgb, ${surface} 50%, ${border})`,
+    primarySoft: `color-mix(in srgb, ${primary} 13%, ${main})`,
+  };
+}
 
 // The default mode follows the OS; MUI persists a user override.
 // Colors come from section 9.1 of docs/product/ui-prototype.md in sayspend-ctx.
@@ -28,9 +78,11 @@ export const theme = createTheme({
         primary: { main: '#8B5CF6', contrastText: '#FFFFFF' },
         secondary: { main: '#FFEDD5', contrastText: '#2E294E' },
         accent: { main: '#F59E0B', contrastText: '#2E294E' },
-        background: { default: '#FDFBFF', paper: '#F5F2FA' },
+        error: { main: '#C23838', contrastText: '#FFFFFF' },
+        background: backgrounds('#F5F2FA', '#E6E0F5', '#8B5CF6', '#FDFBFF'),
         text: { primary: '#2E294E', secondary: '#655E85' },
         divider: '#E6E0F5',
+        shadow: { card: '0 5px 20px rgba(46,41,78,.07)', float: '0 16px 42px rgba(46,41,78,.17)' },
       },
     },
     dark: {
@@ -38,22 +90,154 @@ export const theme = createTheme({
         primary: { main: '#A78BFA', contrastText: '#14121F' },
         secondary: { main: '#3D2C28', contrastText: '#F4F3FA' },
         accent: { main: '#FACC15', contrastText: '#14121F' },
-        background: { default: '#14121F', paper: '#1F1C30' },
+        error: { main: '#E47770', contrastText: '#14121F' },
+        background: backgrounds('#1F1C30', '#302B47', '#A78BFA', '#14121F'),
         text: { primary: '#F4F3FA', secondary: '#ABA4C7' },
         divider: '#302B47',
+        shadow: { card: '0 5px 20px rgba(0,0,0,.18)', float: '0 16px 42px rgba(0,0,0,.42)' },
       },
     },
   },
   // Below md (mobile and portrait tablet) the sidebar becomes a drawer.
   breakpoints: { values: { xs: 0, sm: 768, md: 1024, lg: 1280, xl: 1536 } },
-  typography: { fontFamily: '"Noto Sans Thai", sans-serif' },
+  radii: RADII,
+  shape: { borderRadius: RADII.sm },
+  typography: { fontFamily: '"Noto Sans Thai", sans-serif', button: { textTransform: 'none' } },
   components: {
     // MUI tints raised surfaces in dark mode, which would leave the palette.
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-    MuiButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
-    MuiIconButton: { styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } } },
-    MuiListItemButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
-    MuiToggleButton: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
-    MuiMenuItem: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
+    // Surface color and shadow set cards, menus, dialogs and buttons apart, not outlines.
+    MuiCard: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          border: 'none',
+          borderRadius: theme.radii.lg,
+          boxShadow: theme.vars!.palette.shadow.card,
+        }),
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: ({ theme }) => ({ borderRadius: theme.radii.xl, boxShadow: theme.vars!.palette.shadow.float }),
+      },
+    },
+    // Menus are popovers too, as is the month picker.
+    MuiPopover: {
+      styleOverrides: {
+        paper: ({ theme }) => ({ borderRadius: theme.radii.md, boxShadow: theme.vars!.palette.shadow.float }),
+      },
+    },
+    // A drawer over the page, and the bottom sheet of a form on a phone.
+    MuiDrawer: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          variants: [
+            {
+              props: { variant: 'temporary' },
+              style: { '& .MuiDrawer-paper': { boxShadow: theme.vars!.palette.shadow.float } },
+            },
+            {
+              props: { anchor: 'bottom' },
+              style: { '& .MuiDrawer-paper': { borderRadius: `${theme.radii.xl}px ${theme.radii.xl}px 0 0` } },
+            },
+          ],
+        }),
+      },
+    },
+    MuiButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...sized(theme, DESKTOP_BUTTON),
+          [theme.breakpoints.up('sm')]: {
+            minHeight: DESKTOP_BUTTON,
+            '& .MuiButton-icon .lucide': { width: DESKTOP_ICON, height: DESKTOP_ICON },
+          },
+          variants: [
+            // The mockup's secondary button: a raised surface in place of the outline.
+            {
+              props: { variant: 'outlined' },
+              // MUI draws the border again on a disabled button.
+              style: {
+                border: 'none',
+                backgroundColor: theme.vars!.palette.background.raised,
+                '&:hover': { backgroundColor: theme.vars!.palette.background.primarySoft },
+                '&.Mui-disabled': { border: 'none' },
+              },
+            },
+          ],
+        }),
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          borderRadius: theme.radii.sm,
+          [theme.breakpoints.down('sm')]: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET },
+          [theme.breakpoints.up('sm')]: {
+            minWidth: DESKTOP_BUTTON,
+            minHeight: DESKTOP_BUTTON,
+            '& .lucide': { width: DESKTOP_ICON, height: DESKTOP_ICON },
+          },
+        }),
+      },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET },
+          [theme.breakpoints.up('sm')]: { minHeight: DESKTOP_BUTTON, paddingTop: 6, paddingBottom: 6 },
+          border: 'none',
+          backgroundColor: theme.vars!.palette.background.raised,
+          '&:hover': { backgroundColor: theme.vars!.palette.background.primarySoft },
+          '&.Mui-disabled': { border: 'none' },
+          '&.Mui-selected, &.Mui-selected:hover': {
+            backgroundColor: theme.vars!.palette.secondary.main,
+            color: theme.vars!.palette.secondary.contrastText,
+          },
+        }),
+      },
+    },
+    MuiListItemButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: { minHeight: TOUCH_TARGET },
+          borderRadius: theme.radii.sm,
+          // MUI's padding makes a row with an icon 48px high.
+          [theme.breakpoints.up('sm')]: {
+            minHeight: DESKTOP_ROW,
+            paddingTop: 4,
+            paddingBottom: 4,
+            '& .MuiListItemText-root': { marginTop: 2, marginBottom: 2 },
+          },
+          '&:hover': { backgroundColor: theme.vars!.palette.background.raised },
+        }),
+      },
+    },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...sized(theme, DESKTOP_BUTTON),
+          '&:hover': { backgroundColor: theme.vars!.palette.background.raised },
+        }),
+      },
+    },
+    MuiCheckbox: { styleOverrides: { root: ({ theme }) => ({ [theme.breakpoints.down('sm')]: { padding: 10 } }) } },
+    MuiRadio: { styleOverrides: { root: ({ theme }) => ({ [theme.breakpoints.down('sm')]: { padding: 10 } }) } },
+    // MUI's switch is 38px high.
+    MuiSwitch: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            width: 64,
+            height: TOUCH_TARGET,
+            padding: 15,
+            '& .MuiSwitch-switchBase': { padding: 12 },
+          },
+        }),
+      },
+    },
+    MuiTabScrollButton: {
+      styleOverrides: { root: ({ theme }) => ({ [theme.breakpoints.down('sm')]: { width: TOUCH_TARGET } }) },
+    },
   },
 });

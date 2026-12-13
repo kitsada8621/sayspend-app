@@ -50,7 +50,7 @@ export function AppShell() {
         </Typography>
       </Toolbar>
       <Box sx={{ px: 1 }}>
-        <Button component={Link} to="/" onClick={() => setDrawerOpen(false)} fullWidth variant="outlined" startIcon={<Plus />}>
+        <Button component={Link} to="/" onClick={() => setDrawerOpen(false)} fullWidth variant="contained" color="accent" startIcon={<Plus />}>
           {t('common:chat.newChat')}
         </Button>
       </Box>

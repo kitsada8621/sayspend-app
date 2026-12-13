@@ -98,7 +98,7 @@ function ChangeProposalCard({ proposal, waiting = false }: Props) {
   }
 
   return (
-    <Card variant="outlined" role="group" aria-labelledby={titleId} sx={{ my: 1, maxWidth: 'sm' }}>
+    <Card role="group" aria-labelledby={titleId} sx={{ my: 1, maxWidth: 'sm' }}>
       <CardContent>
         <Typography id={titleId} variant="subtitle1" component="h2">
           {t(`common:proposal.title.${proposal.entity}.${proposal.action}`)}

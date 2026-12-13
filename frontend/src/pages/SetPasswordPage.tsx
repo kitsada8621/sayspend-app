@@ -25,7 +25,7 @@ export function SetPasswordPage() {
         <PreferenceMenus />
       </Box>
       <Box component="main" sx={{ flexGrow: 1, display: 'grid', placeItems: 'center' }}>
-        <Card variant="outlined" sx={{ width: '100%', maxWidth: 400 }}>
+        <Card sx={{ width: '100%', maxWidth: 400 }}>
           <CardContent>
             <Stack spacing={2}>
               <Typography variant="h6" component="p" sx={{ textAlign: 'center' }}>

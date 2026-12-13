@@ -47,7 +47,7 @@ export function LoginPage() {
         <PreferenceMenus />
       </Box>
       <Box component="main" sx={{ flexGrow: 1, display: 'grid', placeItems: 'center' }}>
-        <Card variant="outlined" sx={{ width: '100%', maxWidth: 400 }}>
+        <Card sx={{ width: '100%', maxWidth: 400 }}>
           <CardContent>
             <Stack component="form" noValidate onSubmit={submit} spacing={2}>
               <Typography variant="h4" component="h1" sx={{ textAlign: 'center' }}>

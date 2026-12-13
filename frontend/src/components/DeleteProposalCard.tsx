@@ -56,7 +56,7 @@ export function DeleteProposalCard({ proposal, waiting = false }: Props) {
   }
 
   return (
-    <Card variant="outlined" role="group" aria-labelledby={titleId} sx={{ my: 1, maxWidth: 'sm', borderColor: 'error.main' }}>
+    <Card role="group" aria-labelledby={titleId} sx={{ my: 1, maxWidth: 'sm' }}>
       <CardContent>
         <Typography id={titleId} variant="subtitle1" component="h2" sx={{ color: 'error.main' }}>
           {title}

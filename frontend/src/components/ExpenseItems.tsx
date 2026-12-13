@@ -122,7 +122,7 @@ export function ExpenseCards({ expenses, onEdit, onDelete }: Props) {
             {formatDay(date, i18n.language)}
           </Typography>
           {items.map((expense) => (
-            <Card key={expense.id} variant="outlined">
+            <Card key={expense.id}>
               <CardContent sx={{ '&:last-child': { pb: 1 } }}>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
                   <Title expense={expense} />

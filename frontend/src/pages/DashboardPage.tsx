@@ -35,7 +35,7 @@ export function DashboardPage() {
         <>
           <Box data-testid="dashboard-cards" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1 }}>
             {CARDS.map((total) => (
-              <Card key={total} variant="outlined">
+              <Card key={total}>
                 <CardContent sx={{ '&:last-child': { pb: 2 } }}>
                   <Typography variant="body2" color="text.secondary">
                     {t(`common:summary.${total}`)}
@@ -48,7 +48,7 @@ export function DashboardPage() {
             ))}
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
-            <Card variant="outlined">
+            <Card>
               <CardContent>
                 <Typography variant="h6" component="h2">
                   {t('common:dashboard.pie')}
@@ -60,7 +60,7 @@ export function DashboardPage() {
                 )}
               </CardContent>
             </Card>
-            <Card variant="outlined">
+            <Card>
               <CardContent>
                 <Typography variant="h6" component="h2">
                   {t('common:dashboard.bars')}

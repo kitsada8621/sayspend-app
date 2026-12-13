@@ -15,7 +15,7 @@ import { useConsent, useLlmSettings } from '../hooks/useLlm';
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
-    <Card component="section" variant="outlined" aria-labelledby={titleId}>
+    <Card component="section" aria-labelledby={titleId}>
       <CardContent>
         <Stack spacing={2}>
           <Typography id={titleId} variant="h6" component="h2">

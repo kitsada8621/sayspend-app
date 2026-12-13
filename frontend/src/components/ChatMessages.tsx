@@ -36,7 +36,7 @@ export function ChatMessages({ messages, reply }: Props) {
               maxWidth: '85%',
               px: 2,
               py: 1,
-              borderRadius: 2,
+              borderRadius: (theme) => `${theme.radii.lg}px`,
               bgcolor: 'secondary.main',
               color: 'secondary.contrastText',
             }}

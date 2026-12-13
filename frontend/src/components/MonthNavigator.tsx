@@ -65,8 +65,8 @@ export function MonthNavigator({ month, label, onChange }: Props) {
           {Array.from({ length: 12 }, (_, index) => monthOf(year, index + 1)).map((value) => (
             <Button
               key={value}
-              color="inherit"
-              variant={value === month ? 'outlined' : 'text'}
+              color={value === month ? 'secondary' : 'inherit'}
+              variant={value === month ? 'contained' : 'text'}
               aria-pressed={value === month}
               onClick={() => {
                 onChange(value);
