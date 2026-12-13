@@ -25,7 +25,8 @@ export function MonthBars({ bars, label }: { bars: MonthBar[]; label: string }) 
       axisPointer: { lineStyle: text },
       valueFormatter: (value: number) => formatMoney(String(value), i18n.language),
     },
-    legend: { bottom: 0, textStyle: text },
+    // Names the bars only: its items are smaller than a touch target.
+    legend: { bottom: 0, textStyle: text, selectedMode: false },
     grid: { left: 0, right: 0, top: 16, bottom: 40, containLabel: true },
     xAxis: {
       type: 'category',

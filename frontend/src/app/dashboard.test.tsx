@@ -26,6 +26,7 @@ interface Drawn {
   tooltip: { backgroundColor?: string; textStyle?: { color?: string }; axisPointer?: { lineStyle: { color: string } } };
   series: { type: string; data: unknown[] }[];
   xAxis?: { data: string[] };
+  legend?: { selectedMode?: boolean };
 }
 
 const server = setupServer(...shell);
@@ -151,6 +152,8 @@ describe.each(['th', 'en'] as const)('the Dashboard in %s', (language) => {
     expect(bars.series.map((series) => series.type)).toEqual(['bar', 'bar']);
     expect(bars.series.map((series) => series.data.length)).toEqual([6, 6]);
     expect(bars.xAxis!.data[0]).toBe(text.firstBar);
+    // The legend only names the bars: its items are too small to tap on a phone.
+    expect(bars.legend!.selectedMode).toBe(false);
   });
 
   it('shows the Month that is picked', async () => {
