@@ -2,7 +2,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Typography from '@mui/material/Typography';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAllLabels } from '../hooks/useLabels';
@@ -13,6 +12,7 @@ import { formatDay, formatMoney, formatMonth } from '../utils/format';
 import { proposalValues } from '../utils/expenseForm';
 import { ActualAmountDialog } from './ActualAmountDialog';
 import { DeleteProposalCard } from './DeleteProposalCard';
+import { DetailList, DetailRow } from './DetailList';
 import { ExpenseFormDialog } from './ExpenseFormDialog';
 import { LabelFormDialog } from './LabelFormDialog';
 import { ProposalFrame } from './ProposalFrame';
@@ -76,21 +76,16 @@ function ChangeProposalCard({ proposal, waiting = false }: Props) {
   // One field: what it will hold and, for a change, what it holds now.
   function row(label: string, value: ReactNode, old?: string, color?: string) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1.5, py: 1 }}>
-        <Typography component="dt" sx={{ fontSize: 11, color: 'text.secondary' }}>
-          {label}
-        </Typography>
-        <Box component="dd" sx={{ m: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 1 }}>
-          {old !== undefined && old !== value && (
-            <Typography component="del" sx={{ fontSize: 11, color: 'text.secondary' }}>
-              {old}
-            </Typography>
-          )}
-          <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, color }}>
-            {value}
-          </Typography>
+      <DetailRow label={label}>
+        {old !== undefined && old !== value && (
+          <Box component="del" sx={{ color: 'text.secondary', fontWeight: 400 }}>
+            {old}
+          </Box>
+        )}
+        <Box component="span" sx={{ color }}>
+          {value}
         </Box>
-      </Box>
+      </DetailRow>
     );
   }
 
@@ -195,7 +190,7 @@ function ChangeProposalCard({ proposal, waiting = false }: Props) {
         </>
       }
     >
-      <Box component="dl" sx={{ m: 0, '& > div + div': { borderTop: 1, borderColor: 'divider' } }}>
+      <DetailList fontSize={11}>
         {(entity === 'expense' || entity === 'income') &&
           row(
             t('common:proposal.type'),
@@ -238,7 +233,7 @@ function ChangeProposalCard({ proposal, waiting = false }: Props) {
             {row(t('common:expense.status'), paid(after.paid), paid(occurrence.paid))}
           </>
         )}
-      </Box>
+      </DetailList>
       {resolve.error && !editing && (
         <Alert severity="error" sx={{ mt: 1 }}>
           {resolve.error.message}

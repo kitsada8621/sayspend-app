@@ -22,7 +22,7 @@ const ALL = 'all';
 
 export function ExpenseFilters({ filter, categories, paymentMethods, errors, filtered, onChange, onClear }: Props) {
   const { t } = useTranslation();
-  const field = { sx: { minWidth: 160, flex: '1 1 160px' } } as const;
+  const field = { sx: { minWidth: 140, flex: '1 1 140px' } } as const;
 
   function choice(name: 'categoryId' | 'paymentMethodId' | 'paid', label: string, options: [string, string][]) {
     return (

@@ -34,6 +34,8 @@ const TEXT = {
     required: 'กรุณากรอกข้อมูลช่องนี้',
     badAmount: 'กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง',
     next: 'เดือนถัดไป',
+    statusPaid: 'จ่ายแล้ว',
+    statusUnpaid: 'ยังไม่จ่าย',
   },
   en: {
     title: 'Fixed cost this month',
@@ -50,6 +52,8 @@ const TEXT = {
     required: 'This field is required',
     badAmount: 'Enter an amount greater than 0 with at most 2 decimals',
     next: 'Next month',
+    statusPaid: 'Paid',
+    statusUnpaid: 'Unpaid',
   },
 };
 
@@ -144,6 +148,15 @@ describe.each(['th', 'en'] as const)('the Fixed Cost checklist in %s', (language
 
     await userEvent.click(screen.getByRole('button', { name: text.next }));
     expect(await screen.findByText(text.empty)).toBeTruthy();
+  });
+
+  it('shows the Paid Status of each as a status pill', async () => {
+    occurrences = [{ ...LOAN, paid: true }, ELECTRICITY];
+    const checklist = await open();
+
+    const [loan, electricity] = await checklist.findAllByRole('listitem');
+    expect(within(loan).getByTestId('status-pill').textContent).toBe(text.statusPaid);
+    expect(within(electricity).getByTestId('status-pill').textContent).toBe(text.statusUnpaid);
   });
 
   it('ticks and unticks Paid Status, and reads the totals again', async () => {

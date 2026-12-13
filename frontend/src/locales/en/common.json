@@ -174,7 +174,7 @@
     "unpaid": "Unpaid",
     "all": "All",
     "empty": "No Expenses",
-    "total": "Total {{amount}}",
+    "total": "Total",
     "filter": {
       "from": "From date",
       "to": "To date",

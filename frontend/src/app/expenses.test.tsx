@@ -349,6 +349,14 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     // The checklist of the Month comes before the days.
     expect(days).toEqual([text.checklist, text.day, text.otherDay]);
     const first = screen.getByRole('region', { name: text.day });
+    // A card lists its data as label and value rows, with the status in a pill.
+    const [lunch] = within(first).getAllByRole('article');
+    expect(within(lunch).getAllByRole('term').map((term) => term.textContent)).toEqual([
+      text.filters.category,
+      text.filters.method,
+    ]);
+    expect(within(lunch).getAllByRole('definition').map((value) => value.textContent)).toEqual(['Food', 'Cash']);
+    expect(within(lunch).getByTestId('status-pill').textContent).toBe(text.paid);
     expect(within(first).getByText('Lunch')).toBeTruthy();
     expect(within(first).getByText('Bus')).toBeTruthy();
     expect(within(first).queryByText('Rent')).toBeNull();

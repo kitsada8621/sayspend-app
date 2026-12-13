@@ -16,6 +16,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Expense } from '../types/expense';
 import { formatDay, formatMoney } from '../utils/format';
+import { DetailList, DetailRow } from './DetailList';
+import { PaidPill } from './PaidPill';
 
 interface Props {
   expenses: Expense[];
@@ -52,17 +54,34 @@ function Title({ expense }: { expense: Expense }) {
   );
 }
 
-function PaidChip({ paid }: { paid: boolean }) {
+// The badge of a Payment Method.
+function MethodBadge({ expense }: { expense: Expense }) {
   const { t } = useTranslation();
-  return <Chip size="small" variant={paid ? 'filled' : 'outlined'} label={t(paid ? 'common:expense.paid' : 'common:expense.unpaid')} />;
+  return <Chip size="small" color="secondary" label={expense.paymentMethod?.name ?? t('common:expense.noPaymentMethod')} />;
+}
+
+// An Expense is money going out, shown in the danger color.
+function Amount({ expense }: { expense: Expense }) {
+  const { i18n } = useTranslation();
+  return (
+    <Typography component="span" sx={{ whiteSpace: 'nowrap', fontWeight: 700, color: 'error.main' }}>
+      {formatMoney(expense.amount, i18n.language)}
+    </Typography>
+  );
 }
 
 export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
   const { t, i18n } = useTranslation();
 
   return (
-    <TableContainer>
-      <Table size="small">
+    <TableContainer component={Card}>
+      <Table
+        size="small"
+        sx={{
+          '& th': { color: 'text.secondary', fontSize: 12, fontWeight: 700 },
+          '& tbody tr:last-child td': { border: 0 },
+        }}
+      >
         <TableHead>
           <TableRow>
             <TableCell>{t('common:expense.date')}</TableCell>
@@ -83,13 +102,13 @@ export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
               </TableCell>
               <TableCell>{expense.category?.name ?? t('common:expense.noCategory')}</TableCell>
               <TableCell>
-                <Chip size="small" color="secondary" label={expense.paymentMethod?.name ?? t('common:expense.noPaymentMethod')} />
+                <MethodBadge expense={expense} />
               </TableCell>
               <TableCell>
-                <PaidChip paid={expense.paid} />
+                <PaidPill paid={expense.paid} />
               </TableCell>
-              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                {formatMoney(expense.amount, i18n.language)}
+              <TableCell align="right">
+                <Amount expense={expense} />
               </TableCell>
               <TableCell align="right">
                 <Actions expense={expense} onEdit={onEdit} onDelete={onDelete} />
@@ -122,21 +141,23 @@ export function ExpenseCards({ expenses, onEdit, onDelete }: Props) {
             {formatDay(date, i18n.language)}
           </Typography>
           {items.map((expense) => (
-            <Card key={expense.id}>
+            <Card key={expense.id} component="article">
               <CardContent sx={{ '&:last-child': { pb: 1 } }}>
-                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', mb: 1 }}>
                   <Title expense={expense} />
-                  <Typography sx={{ whiteSpace: 'nowrap' }}>{formatMoney(expense.amount, i18n.language)}</Typography>
+                  <Amount expense={expense} />
                 </Stack>
-                <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
+                <DetailList fontSize={13}>
+                  <DetailRow label={t('common:expense.category')}>
                     {expense.category?.name ?? t('common:expense.noCategory')}
-                  </Typography>
-                  <Chip size="small" color="secondary" label={expense.paymentMethod?.name ?? t('common:expense.noPaymentMethod')} />
-                  <PaidChip paid={expense.paid} />
-                  <Box sx={{ ml: 'auto' }}>
-                    <Actions expense={expense} onEdit={onEdit} onDelete={onDelete} />
-                  </Box>
+                  </DetailRow>
+                  <DetailRow label={t('common:expense.paymentMethod')}>
+                    <MethodBadge expense={expense} />
+                  </DetailRow>
+                </DetailList>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <PaidPill paid={expense.paid} />
+                  <Actions expense={expense} onEdit={onEdit} onDelete={onDelete} />
                 </Stack>
               </CardContent>
             </Card>

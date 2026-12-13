@@ -2,12 +2,12 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { Check, ClipboardCheck, X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Proposal } from '../types/chat';
+import { StatusPill } from './StatusPill';
 
 interface Props {
   title: string;
@@ -27,7 +27,6 @@ const ICONS = { pending: ClipboardCheck, confirmed: Check, cancelled: X };
 export function ProposalFrame({ title, status, danger = false, children, actions, dialogs }: Props) {
   const { t } = useTranslation();
   const titleId = useId();
-  const Icon = ICONS[status];
 
   return (
     <Card
@@ -50,12 +49,10 @@ export function ProposalFrame({ title, status, danger = false, children, actions
           >
             {title}
           </Typography>
-          <Chip
-            size="small"
-            color="secondary"
-            icon={<Icon size={11} aria-hidden />}
+          <StatusPill
+            icon={ICONS[status]}
             label={t(`common:proposal.status.${danger && status === 'confirmed' ? 'deleted' : status}`)}
-            sx={{ flexShrink: 0, fontSize: 9, fontWeight: 600 }}
+            fontSize={9}
           />
         </Box>
         {children}

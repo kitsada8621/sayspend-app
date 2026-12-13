@@ -1,5 +1,8 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -61,12 +64,14 @@ export function ExpensesPage() {
   return (
     <Stack spacing={2}>
       <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-        <MonthNavigator
-          month={filter.month}
-          label={hasRange ? t('common:month.range') : undefined}
-          // Picking a Month ends a range.
-          onChange={(month) => change({ month, from: '', to: '' })}
-        />
+        <Card sx={{ p: 0.5 }}>
+          <MonthNavigator
+            month={filter.month}
+            label={hasRange ? t('common:month.range') : undefined}
+            // Picking a Month ends a range.
+            onChange={(month) => change({ month, from: '', to: '' })}
+          />
+        </Card>
         <Button variant="contained" color="accent" startIcon={<Plus />} onClick={() => openForm(null)}>
           {t('common:expense.add')}
         </Button>
@@ -74,15 +79,39 @@ export function ExpensesPage() {
       {/* A date range is not a Month, so there is nothing to sum up. */}
       {!hasRange && <MonthSummaryRow month={filter.month} />}
       {!hasRange && <OccurrenceChecklist key={filter.month} month={filter.month} />}
-      <ExpenseFilters
-        filter={filter}
-        categories={categories.data ?? []}
-        paymentMethods={paymentMethods.data ?? []}
-        errors={list.fieldErrors}
-        filtered={hasRange || !!(filter.categoryId || filter.paymentMethodId || filter.paid)}
-        onChange={change}
-        onClear={() => change(NO_FILTERS)}
-      />
+      <Card>
+        <CardContent sx={{ '&:last-child': { pb: 2 } }}>
+          <ExpenseFilters
+            filter={filter}
+            categories={categories.data ?? []}
+            paymentMethods={paymentMethods.data ?? []}
+            errors={list.fieldErrors}
+            filtered={hasRange || !!(filter.categoryId || filter.paymentMethodId || filter.paid)}
+            onChange={change}
+            onClear={() => change(NO_FILTERS)}
+          />
+          {list.data && (
+            <Box
+              data-testid="expense-total"
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                gap: 1.5,
+                mt: 2,
+                pt: 1.5,
+                borderTop: 1,
+                borderColor: 'divider',
+              }}
+            >
+              <Typography color="text.secondary">{t('common:expense.total')}</Typography>
+              <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>
+                {formatMoney(list.data.totalAmount, i18n.language)}
+              </Typography>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
       {[list, categories, paymentMethods].map(
         ({ error }, index) =>
           error && (
@@ -92,11 +121,6 @@ export function ExpensesPage() {
           ),
       )}
       {list.isFetching && <LinearProgress aria-label={t('common:loading')} />}
-      {list.data && (
-        <Typography variant="h6" component="p" data-testid="expense-total">
-          {t('common:expense.total', { amount: formatMoney(list.data.totalAmount, i18n.language) })}
-        </Typography>
-      )}
       {list.data?.totalItems === 0 && <Typography color="text.secondary">{t('common:expense.empty')}</Typography>}
       {!!list.data?.expenses.length && (
         <Items
