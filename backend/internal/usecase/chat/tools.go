@@ -116,6 +116,58 @@ var tools = []Tool{
 		}, "name", "newName"),
 	},
 	{
+		Name:        toolCreatePaymentMethod,
+		Description: "Proposes a new payment method. Nothing is saved until the User confirms.",
+		Parameters:  object(map[string]any{"name": text("The new payment method")}, "name"),
+	},
+	{
+		Name:        toolUpdatePaymentMethod,
+		Description: "Proposes a new name for a payment method. Nothing is saved until the User confirms.",
+		Parameters: object(map[string]any{
+			"name":    text("The payment method as it is called now"),
+			"newName": text("What it should be called"),
+		}, "name", "newName"),
+	},
+	{
+		Name: toolCreateFixedCost,
+		Description: "Proposes a new Fixed Cost, which counts from the current month on. " +
+			"Nothing is saved until the User confirms.",
+		Parameters: object(recurringFields(map[string]any{"installmentCount": installmentCount()}), "name", "amount"),
+	},
+	{
+		Name: toolUpdateFixedCost,
+		Description: "Proposes a change to a Fixed Cost. Give its id from list_fixed_costs and only the fields " +
+			"that change. A new amount applies from the current month on. For the real amount or the Paid Status " +
+			"of one month use propose_update_occurrence. Nothing is saved until the User confirms.",
+		Parameters: object(recurringFields(map[string]any{
+			"id":               text("From list_fixed_costs"),
+			"installmentCount": installmentCount(),
+		}), "id"),
+	},
+	{
+		Name: toolCreateIncome,
+		Description: "Proposes a new monthly Income, which counts from the current month on. " +
+			"Nothing is saved until the User confirms.",
+		Parameters: object(recurringFields(map[string]any{}), "name", "amount"),
+	},
+	{
+		Name: toolUpdateIncome,
+		Description: "Proposes a change to an Income. Give its id from list_incomes and only the fields that " +
+			"change. A new amount applies from the current month on. Nothing is saved until the User confirms.",
+		Parameters: object(recurringFields(map[string]any{"id": text("From list_incomes")}), "id"),
+	},
+	{
+		Name: toolUpdateOccurrence,
+		Description: "Proposes the actual amount or the Paid Status of one Occurrence: one Fixed Cost in one " +
+			"month. Give only what changes. Nothing is saved until the User confirms.",
+		Parameters: object(map[string]any{
+			"fixedCostId":  text("From list_occurrences"),
+			"month":        text("YYYY-MM. Leave out for the current month."),
+			"actualAmount": text("THB, more than 0, at most 2 decimals. Empty goes back to the estimate."),
+			"paid":         map[string]any{"type": "boolean"},
+		}, "fixedCostId"),
+	},
+	{
 		Name: toolSearch,
 		Description: "Searches the messages of the User's other conversations for a piece of text, ignoring " +
 			"case, newest first. It matches the exact characters, not the meaning, so search one short word " +
@@ -129,6 +181,20 @@ var tools = []Tool{
 }
 
 func pageNumber() map[string]any { return map[string]any{"type": "integer", "minimum": 1} }
+
+// recurringFields is the schema of what an Income or a Fixed Cost holds, added to more.
+func recurringFields(more map[string]any) map[string]any {
+	more["name"] = text("What it is called")
+	more["amount"] = text("THB per month, more than 0, at most 2 decimals")
+	return more
+}
+
+func installmentCount() map[string]any {
+	return map[string]any{
+		"type": "integer", "minimum": 0, "maximum": entity.MaxInstallmentCount,
+		"description": "Number of paid installments that end it. 0 for no end.",
+	}
+}
 
 func object(properties map[string]any, required ...string) map[string]any {
 	schema := map[string]any{"type": "object", "properties": properties}
@@ -152,7 +218,9 @@ func (s *Service) call(ctx context.Context, userID, conversationID string, call 
 	var err error
 	var proposed *entity.Proposal
 	switch call.Name {
-	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory:
+	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory,
+		toolCreatePaymentMethod, toolUpdatePaymentMethod, toolCreateFixedCost, toolUpdateFixedCost,
+		toolCreateIncome, toolUpdateIncome, toolUpdateOccurrence:
 		proposed, err = s.propose(ctx, userID, conversationID, call)
 		result = map[string]string{"result": "The User now sees a confirmation card. Nothing is saved until they confirm it."}
 	case toolMonthSummary:

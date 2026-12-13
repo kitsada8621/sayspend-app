@@ -14,7 +14,7 @@ import (
 
 // IncomeRepository stores Incomes with their periods and amount versions.
 type IncomeRepository struct {
-	pool *pgxpool.Pool
+	pool querier
 }
 
 // NewIncomeRepository returns a repository of Incomes on pool.

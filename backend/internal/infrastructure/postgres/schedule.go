@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/money"
@@ -26,9 +25,9 @@ var (
 
 // inMonths returns, for each Month of months, the period and amount of then of each of a
 // User's that is Active in it. Deleted ones are included.
-func (t scheduleTables) inMonths(ctx context.Context, pool *pgxpool.Pool, userID string,
+func (t scheduleTables) inMonths(ctx context.Context, db querier, userID string,
 	months []valueobject.Month) (map[valueobject.Month][]*monthcalc.Recurring, error) {
-	rows, err := pool.Query(ctx, `SELECT m.month, p.from_month, p.to_month, v.effective_from, v.amount
+	rows, err := db.Query(ctx, `SELECT m.month, p.from_month, p.to_month, v.effective_from, v.amount
 		FROM unnest($2::date[]) AS m(month)
 		JOIN `+t.owner+` o ON o.user_id = $1
 		JOIN `+t.periods+` p ON p.`+t.key+` = o.id AND p.from_month <= m.month AND (p.to_month IS NULL OR p.to_month >= m.month)

@@ -11,14 +11,18 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 )
 
 // Why a change cannot be proposed. The model is told, and may try again.
 var (
 	ErrUnknownExpense       = errors.New("there is no expense with that id: take ids from list_expenses")
+	ErrUnknownFixedCost     = errors.New("there is no fixed cost with that id: take ids from list_fixed_costs")
+	ErrUnknownIncome        = errors.New("there is no income with that id: take ids from list_incomes")
+	ErrNoOccurrence         = errors.New("that fixed cost has no occurrence in that month: take ids from list_occurrences")
 	ErrUnknownCategory      = errors.New("there is no category of that name")
 	ErrUnknownPaymentMethod = errors.New("there is no payment method of that name: take names from list_payment_methods")
-	ErrNameTaken            = errors.New("there already is a category of that name")
+	ErrNameTaken            = errors.New("that name is already in use")
 	ErrNothingChanges       = errors.New("that changes nothing")
 	ErrInvalidValue         = errors.New("name, amount or date is missing, or a value is not valid or too long")
 )
@@ -112,6 +116,18 @@ func (s *Service) ProposeExpense(ctx context.Context, userID, conversationID, ta
 
 // ProposeCategory proposes a new Category, or with a newName a new name for the one called name.
 func (s *Service) ProposeCategory(ctx context.Context, userID, conversationID, name, newName string) (entity.Proposal, error) {
+	return s.proposeLabel(ctx, userID, conversationID, entity.ProposalCategory, s.categories, ErrUnknownCategory, name, newName)
+}
+
+// ProposePaymentMethod is ProposeCategory for a Payment Method.
+func (s *Service) ProposePaymentMethod(ctx context.Context, userID, conversationID, name, newName string) (entity.Proposal, error) {
+	return s.proposeLabel(ctx, userID, conversationID, entity.ProposalPaymentMethod, s.paymentMethods,
+		ErrUnknownPaymentMethod, name, newName)
+}
+
+func (s *Service) proposeLabel(ctx context.Context, userID, conversationID, kind string, labels *label.Service,
+	unknown error, name, newName string,
+) (entity.Proposal, error) {
 	name, newName = strings.TrimSpace(name), strings.TrimSpace(newName)
 	wanted := name
 	if newName != "" {
@@ -121,10 +137,10 @@ func (s *Service) ProposeCategory(ctx context.Context, userID, conversationID, n
 		return entity.Proposal{}, ErrInvalidValue
 	}
 	proposed := entity.Proposal{
-		ConversationID: conversationID, Entity: entity.ProposalCategory, Action: entity.ActionCreate,
+		ConversationID: conversationID, Entity: kind, Action: entity.ActionCreate,
 		After: entity.ProposedValues{Name: wanted},
 	}
-	found, ok, err := s.categories.FindByName(ctx, userID, name)
+	found, ok, err := labels.FindByName(ctx, userID, name)
 	if err != nil {
 		return entity.Proposal{}, err
 	}
@@ -135,12 +151,12 @@ func (s *Service) ProposeCategory(ctx context.Context, userID, conversationID, n
 		return s.store(ctx, userID, proposed)
 	}
 	if !ok {
-		return entity.Proposal{}, ErrUnknownCategory
+		return entity.Proposal{}, unknown
 	}
 	if found.Name == newName {
 		return entity.Proposal{}, ErrNothingChanges
 	}
-	other, taken, err := s.categories.FindByName(ctx, userID, newName)
+	other, taken, err := labels.FindByName(ctx, userID, newName)
 	if err != nil {
 		return entity.Proposal{}, err
 	}

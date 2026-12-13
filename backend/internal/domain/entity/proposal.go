@@ -4,12 +4,18 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
 // What a Proposal changes and how.
 const (
-	ProposalExpense  = "expense"
-	ProposalCategory = "category"
+	ProposalExpense       = "expense"
+	ProposalOccurrence    = "occurrence"
+	ProposalFixedCost     = "fixedCost"
+	ProposalIncome        = "income"
+	ProposalCategory      = "category"
+	ProposalPaymentMethod = "paymentMethod"
 
 	ActionCreate = "create"
 	ActionUpdate = "update"
@@ -29,7 +35,8 @@ type Proposal struct {
 	Entity         string
 	Action         string
 	Status         string
-	// TargetID is the record an update changes, and Before what it said when proposed.
+	// TargetID is the record an update changes, and Before what it said when proposed. For an
+	// Occurrence it is its Fixed Cost.
 	TargetID string
 	Before   *ProposedValues
 	After    ProposedValues
@@ -39,9 +46,11 @@ type Proposal struct {
 	ResolvedAt  *time.Time
 }
 
-// ProposedValues are the fields of an Expense. A Category has a Name only.
+// ProposedValues are the fields of one record. Each kind of record uses those it has: a
+// Category or a Payment Method has a Name only.
 type ProposedValues struct {
-	Name   string
+	Name string
+	// Amount of an Occurrence is its estimate.
 	Amount decimal.Decimal
 	Date   time.Time
 	// Category and PaymentMethod are nil for none.
@@ -49,4 +58,9 @@ type ProposedValues struct {
 	PaymentMethod *Label
 	Paid          bool
 	Note          string
+	// InstallmentCount of a Fixed Cost is nil while it has no end.
+	InstallmentCount *int
+	// Month and ActualAmount are of an Occurrence. ActualAmount is nil for the estimate.
+	Month        valueobject.Month
+	ActualAmount *decimal.Decimal
 }

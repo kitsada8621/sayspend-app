@@ -57,7 +57,7 @@ func TestTheAgentReadsIncomesAndLabels(t *testing.T) {
 	s := newServer(t)
 	llm := newScriptedLLM(t)
 	mine, other := s.chatter(llm), s.chatter(llm)
-	mine.newIncome("Salary", "30000")
+	salary := mine.newIncome("Salary", "30000")
 	other.newIncome("Secret pay", "999")
 	s.newLabel("/categories", mine.token, "Food")
 	s.newLabel("/categories", other.token, "Secret category")
@@ -65,7 +65,7 @@ func TestTheAgentReadsIncomesAndLabels(t *testing.T) {
 	s.newLabel("/payment-methods", other.token, "Secret card")
 
 	wantResult(t, mine.toolResult(llm, "list_incomes", `{}`),
-		`{"incomes":[{"name":"Salary","amount":"30000.00","active":true}],"page":1,"totalItems":1}`)
+		`{"incomes":[{"id":"`+salary.ID+`","name":"Salary","amount":"30000.00","active":true}],"page":1,"totalItems":1}`)
 	wantResult(t, mine.toolResult(llm, "list_categories", `{}`),
 		`{"categories":["Food"],"page":1,"totalItems":1}`)
 	wantResult(t, mine.toolResult(llm, "list_payment_methods", `{}`),
@@ -81,11 +81,11 @@ func TestTheAgentReadsFixedCostsAndOccurrences(t *testing.T) {
 	other.expect("POST", "/fixed-costs", `{"name":"Secret rent","amount":"999"}`, 201)
 
 	wantResult(t, mine.toolResult(llm, "list_fixed_costs", `{}`),
-		`{"fixedCosts":[{"name":"Loan","amount":"400.00","active":true,"installmentCount":3,"installmentsPaid":1,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
+		`{"fixedCosts":[{"id":"`+loan.ID+`","name":"Loan","amount":"400.00","active":true,"installmentCount":3,"installmentsPaid":1,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
 	wantResult(t, mine.toolResult(llm, "list_occurrences", `{}`),
-		`{"month":"2026-03","occurrences":[{"name":"Loan","amount":"410.00","estimatedAmount":"400.00","actualAmount":"410.00","paid":true,"installmentNumber":1,"installmentCount":3,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
+		`{"month":"2026-03","occurrences":[{"fixedCostId":"`+loan.ID+`","name":"Loan","amount":"410.00","estimatedAmount":"400.00","actualAmount":"410.00","paid":true,"installmentNumber":1,"installmentCount":3,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
 	wantResult(t, mine.toolResult(llm, "list_occurrences", `{"month":"2026-04"}`),
-		`{"month":"2026-04","occurrences":[{"name":"Loan","amount":"400.00","estimatedAmount":"400.00","paid":false,"installmentNumber":2,"installmentCount":3,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
+		`{"month":"2026-04","occurrences":[{"fixedCostId":"`+loan.ID+`","name":"Loan","amount":"400.00","estimatedAmount":"400.00","paid":false,"installmentNumber":2,"installmentCount":3,"installmentsRemaining":2}],"page":1,"totalItems":1}`)
 	if got := mine.toolResult(llm, "list_occurrences", `{"month":"soon"}`); !strings.Contains(got, `"error"`) {
 		t.Errorf("bad month: %s", got)
 	}

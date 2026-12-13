@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { resolveProposal } from '../services/proposals';
 import type { ChatMessage, Proposal, ProposalEdit } from '../types/chat';
+import type { RecurringKind } from '../types/recurring';
 import { fieldErrorsOf } from './fieldErrors';
 import { MONTH_SUMMARY_KEY } from './useMonthSummary';
+import { OCCURRENCES_KEY } from './useOccurrences';
 
 type Pages = InfiniteData<{ messages: ChatMessage[] }>;
 
@@ -36,7 +38,8 @@ export function useResolveProposal(id: string) {
     onSuccess: (resolved) => {
       show(resolved);
       if (resolved.status !== 'confirmed') return;
-      for (const key of ['expenses', MONTH_SUMMARY_KEY, 'dashboard', 'labels']) {
+      const recurring: RecurringKind[] = ['income', 'fixedCost'];
+      for (const key of ['expenses', MONTH_SUMMARY_KEY, OCCURRENCES_KEY, 'dashboard', 'labels', ...recurring]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },

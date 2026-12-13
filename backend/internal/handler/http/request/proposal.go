@@ -29,15 +29,39 @@ func (b ConfirmProposal) Edit(of string) (*proposal.Edit, error) {
 		}
 		return nil, nil
 	}
-	if of == entity.ProposalCategory {
-		var category Label
-		if err := decodeAfter(b.After, &category); err != nil {
+	// Only an Expense comes with a new Category.
+	if b.NewCategory != nil && of != entity.ProposalExpense {
+		return nil, &domain.Error{Code: domain.CodeBadRequest}
+	}
+
+	switch of {
+	case entity.ProposalCategory, entity.ProposalPaymentMethod:
+		var label Label
+		if err := decodeAfter(b.After, &label); err != nil {
 			return nil, err
 		}
-		if b.NewCategory != nil {
-			return nil, &domain.Error{Code: domain.CodeBadRequest}
+		return &proposal.Edit{Name: label.Name}, nil
+	case entity.ProposalFixedCost:
+		var body FixedCost
+		if err := decodeAfter(b.After, &body); err != nil {
+			return nil, err
 		}
-		return &proposal.Edit{Name: category.Name}, nil
+		input := body.Input()
+		return &proposal.Edit{FixedCost: &input}, nil
+	case entity.ProposalIncome:
+		var body Income
+		if err := decodeAfter(b.After, &body); err != nil {
+			return nil, err
+		}
+		changes := body.Changes()
+		return &proposal.Edit{Income: &changes}, nil
+	case entity.ProposalOccurrence:
+		var body OccurrencePatch
+		if err := decodeAfter(b.After, &body); err != nil {
+			return nil, err
+		}
+		changes := body.Changes()
+		return &proposal.Edit{Occurrence: &changes}, nil
 	}
 
 	var body Expense

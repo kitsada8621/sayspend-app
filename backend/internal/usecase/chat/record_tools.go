@@ -23,6 +23,7 @@ func listing(key string, items any, page, total int) map[string]any {
 }
 
 type listedIncome struct {
+	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Amount string `json:"amount"`
 	Active bool   `json:"active"`
@@ -39,12 +40,13 @@ func (s *Service) listIncomes(ctx context.Context, userID, raw string) (any, err
 	}
 	listed := make([]listedIncome, len(found))
 	for i, income := range found {
-		listed[i] = listedIncome{Name: income.Name, Amount: income.Amount.StringFixed(2), Active: income.Active}
+		listed[i] = listedIncome{ID: income.ID, Name: income.Name, Amount: income.Amount.StringFixed(2), Active: income.Active}
 	}
 	return listing("incomes", listed, page, total), nil
 }
 
 type listedFixedCost struct {
+	ID                    string `json:"id"`
 	Name                  string `json:"name"`
 	Amount                string `json:"amount"`
 	Active                bool   `json:"active"`
@@ -65,7 +67,7 @@ func (s *Service) listFixedCosts(ctx context.Context, userID, raw string) (any, 
 	listed := make([]listedFixedCost, len(found))
 	for i, f := range found {
 		listed[i] = listedFixedCost{
-			Name: f.Name, Amount: f.Amount.StringFixed(2), Active: f.Active, InstallmentCount: f.InstallmentCount,
+			ID: f.ID, Name: f.Name, Amount: f.Amount.StringFixed(2), Active: f.Active, InstallmentCount: f.InstallmentCount,
 			InstallmentsPaid: f.InstallmentsPaid, InstallmentsRemaining: f.InstallmentsRemaining,
 		}
 	}
@@ -73,7 +75,8 @@ func (s *Service) listFixedCosts(ctx context.Context, userID, raw string) (any, 
 }
 
 type listedOccurrence struct {
-	Name string `json:"name"`
+	FixedCostID string `json:"fixedCostId"`
+	Name        string `json:"name"`
 	// Amount is what counts: the actual one, or else the estimate.
 	Amount                string `json:"amount"`
 	EstimatedAmount       string `json:"estimatedAmount"`
@@ -104,6 +107,7 @@ func (s *Service) listOccurrences(ctx context.Context, userID, raw string) (any,
 	listed := make([]listedOccurrence, len(found))
 	for i, o := range found {
 		listed[i] = listedOccurrence{
+			FixedCostID:       o.FixedCostID,
 			Name:              o.Name,
 			Amount:            money.FromSatang(o.Effective()).StringFixed(2),
 			EstimatedAmount:   money.FromSatang(o.Estimated).StringFixed(2),

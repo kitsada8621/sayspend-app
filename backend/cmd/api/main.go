@@ -122,6 +122,7 @@ func run(logger *slog.Logger) error {
 	categories := label.NewService(postgres.NewCategoryRepository(pool))
 	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
 	proposals := proposal.NewService(postgres.NewProposalRepository(pool), expenseService, categories, paymentMethods,
+		fixedCostService, incomeService,
 		clock, time.Now)
 	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, models, chat.Readers{
 		Months: months, Expenses: expenseService, FixedCosts: fixedCostService, Incomes: incomeService,

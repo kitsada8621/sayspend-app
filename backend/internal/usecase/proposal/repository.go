@@ -5,13 +5,18 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 )
 
 // Records are the repositories a confirmation writes to, all within its transaction.
 type Records struct {
-	Expenses   expense.Repository
-	Categories label.Repository
+	Expenses       expense.Repository
+	Categories     label.Repository
+	PaymentMethods label.Repository
+	FixedCosts     fixedcost.Repository
+	Incomes        income.Repository
 }
 
 // Repository stores Proposals. Every method sees only the Proposals of userID, and reports

@@ -13,7 +13,7 @@ import (
 
 // FixedCostRepository stores Fixed Costs with their periods and amount versions.
 type FixedCostRepository struct {
-	pool *pgxpool.Pool
+	pool querier
 }
 
 // NewFixedCostRepository returns a repository of Fixed Costs on pool.

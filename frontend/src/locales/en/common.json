@@ -345,6 +345,21 @@
       "category": {
         "create": "Add Category",
         "update": "Edit Category"
+      },
+      "occurrence": {
+        "update": "Edit Occurrence"
+      },
+      "fixedCost": {
+        "create": "Add Fixed cost",
+        "update": "Edit Fixed cost"
+      },
+      "income": {
+        "create": "Add Income",
+        "update": "Edit Income"
+      },
+      "paymentMethod": {
+        "create": "Add Payment Method",
+        "update": "Edit Payment Method"
       }
     },
     "newCategory": "New category: {{name}}",
@@ -354,6 +369,11 @@
     "status": {
       "confirmed": "Saved",
       "cancelled": "Cancelled"
-    }
+    },
+    "month": "Month",
+    "installments": "Installments",
+    "noEnd": "No end",
+    "estimate": "Use the estimate ({{amount}})",
+    "estimatedAmount": "Estimated amount"
   }
 }

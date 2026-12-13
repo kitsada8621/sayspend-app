@@ -10,12 +10,14 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAllLabels } from '../hooks/useLabels';
 import { useResolveProposal } from '../hooks/useProposals';
-import type { Proposal } from '../types/chat';
+import type { Proposal, ProposalEdit } from '../types/chat';
 import type { Label } from '../types/label';
-import { formatDay, formatMoney } from '../utils/format';
+import { formatDay, formatMoney, formatMonth } from '../utils/format';
 import { proposalValues } from '../utils/expenseForm';
+import { ActualAmountDialog } from './ActualAmountDialog';
 import { ExpenseFormDialog } from './ExpenseFormDialog';
 import { LabelFormDialog } from './LabelFormDialog';
+import { RecurringFormDialog } from './RecurringFormDialog';
 
 interface Props {
   proposal: Proposal;
@@ -36,7 +38,9 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
 
   const { after, newCategory } = proposal;
   const before = proposal.targets?.[0]?.before;
-  const isExpense = proposal.entity === 'expense';
+  const { entity } = proposal;
+  const isExpense = entity === 'expense';
+  const isRecurring = entity === 'fixedCost' || entity === 'income';
   const pending = proposal.status === 'pending';
   const disabled = waiting || resolve.isPending;
 
@@ -50,6 +54,21 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
   ) : (
     (named(categories.data, after.categoryId, before?.category) ?? t('common:expense.noCategory'))
   );
+
+  // An Occurrence is named, with its Month and estimate, in what it holds now only.
+  const occurrence = entity === 'occurrence' && before ? before : undefined;
+  const actual = (amount: string | undefined) =>
+    money(amount) ?? t('common:proposal.estimate', { amount: money(occurrence?.estimatedAmount) });
+  const count = (value: number | undefined) => value?.toString() ?? t('common:proposal.noEnd');
+  // The Fixed Cost and Month of an Occurrence are its id.
+  const fixedCostId = proposal.targets?.[0]?.id.split(':')[0] ?? '';
+  const draft = {
+    isPending: resolve.isPending,
+    error: resolve.error,
+    fieldErrors: resolve.fieldErrors,
+  };
+  const confirm = (edit: ProposalEdit, done: () => void) =>
+    resolve.mutate({ decision: 'confirm', edit }, { onSuccess: done });
 
   // One field: what it will hold and, for a change, what it holds now.
   function row(label: string, value: ReactNode, old?: string) {
@@ -79,7 +98,7 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
           {t(`common:proposal.title.${proposal.entity}.${proposal.action}`)}
         </Typography>
         <Box component="dl" sx={{ m: 0 }}>
-          {row(t('common:expense.name'), after.name, before?.name)}
+          {row(t('common:expense.name'), after.name ?? before?.name, before?.name)}
           {isExpense && (
             <>
               {row(t('common:expense.amount'), money(after.amount), money(before?.amount))}
@@ -97,6 +116,21 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
               )}
               {(after.paid || before?.paid) && row(t('common:expense.status'), paid(after.paid), before && paid(before.paid))}
               {(after.note || before?.note) && row(t('common:expense.note'), after.note ?? '', before?.note)}
+            </>
+          )}
+          {isRecurring && row(t('common:recurring.amount'), money(after.amount), money(before?.amount))}
+          {entity === 'fixedCost' &&
+            row(
+              t('common:proposal.installments'),
+              count(after.installmentCount),
+              before && count(before.installmentCount),
+            )}
+          {occurrence?.month && (
+            <>
+              {row(t('common:proposal.month'), formatMonth(occurrence.month, i18n.language))}
+              {row(t('common:proposal.estimatedAmount'), money(occurrence.estimatedAmount))}
+              {row(t('common:occurrence.actualAmount'), actual(after.actualAmount), actual(occurrence.actualAmount))}
+              {row(t('common:expense.status'), paid(after.paid), paid(occurrence.paid))}
             </>
           )}
         </Box>
@@ -147,34 +181,60 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
           categories={categories.data ?? []}
           paymentMethods={paymentMethods.data ?? []}
           draft={{
+            ...draft,
             editing: proposal.action === 'update',
             values: proposalValues(proposal),
             newCategory: newCategory?.name,
-            isPending: resolve.isPending,
-            error: resolve.error,
-            fieldErrors: resolve.fieldErrors,
-            save: (input, name, done) =>
-              resolve.mutate(
-                { decision: 'confirm', edit: { after: input, newCategory: name ? { name } : undefined } },
-                { onSuccess: done },
-              ),
+            save: (input, name, done) => confirm({ after: input, newCategory: name ? { name } : undefined }, done),
           }}
           onClose={() => setEditing(false)}
         />
       )}
-      {opening > 0 && !isExpense && (
+      {opening > 0 && isRecurring && (
+        <RecurringFormDialog
+          key={opening}
+          kind={entity}
+          open={editing && pending}
+          item={null}
+          draft={{
+            ...draft,
+            editing: proposal.action === 'update',
+            values: {
+              name: after.name ?? '',
+              amount: after.amount ?? '',
+              installmentCount: after.installmentCount?.toString() ?? '',
+            },
+            save: (input, done) => confirm({ after: input }, done),
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {opening > 0 && occurrence && (
+        <ActualAmountDialog
+          key={opening}
+          open={editing && pending}
+          occurrence={{
+            fixedCostId,
+            name: occurrence.name ?? '',
+            month: occurrence.month ?? '',
+            estimatedAmount: occurrence.estimatedAmount ?? '0',
+            actualAmount: after.actualAmount,
+            paid: after.paid ?? false,
+          }}
+          draft={{ ...draft, save: (changes, done) => confirm({ after: changes }, done) }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {opening > 0 && (entity === 'category' || entity === 'paymentMethod') && (
         <LabelFormDialog
           key={opening}
           open={editing && pending}
-          kind="category"
-          label={proposal.action === 'update' ? { id: proposal.targets?.[0]?.id ?? '', name: after.name } : null}
+          kind={entity}
+          label={proposal.action === 'update' ? { id: proposal.targets?.[0]?.id ?? '', name: after.name ?? '' } : null}
           draft={{
-            name: after.name,
-            isPending: resolve.isPending,
-            error: resolve.error,
-            fieldErrors: resolve.fieldErrors,
-            save: (name, done) =>
-              resolve.mutate({ decision: 'confirm', edit: { after: { name: name.trim() } } }, { onSuccess: done }),
+            ...draft,
+            name: after.name ?? '',
+            save: (name, done) => confirm({ after: { name: name.trim() } }, done),
           }}
           onClose={() => setEditing(false)}
         />

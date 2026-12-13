@@ -10,6 +10,8 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 )
 
@@ -19,28 +21,35 @@ type Service struct {
 	expenses       *expense.Service
 	categories     *label.Service
 	paymentMethods *label.Service
+	fixedCosts     *fixedcost.Service
+	incomes        *income.Service
 	clock          valueobject.Clock
 	now            func() time.Time
 }
 
 // NewService wires the use case.
 func NewService(proposals Repository, expenses *expense.Service, categories, paymentMethods *label.Service,
-	clock valueobject.Clock, now func() time.Time,
+	fixedCosts *fixedcost.Service, incomes *income.Service, clock valueobject.Clock, now func() time.Time,
 ) *Service {
 	return &Service{
 		proposals: proposals, expenses: expenses, categories: categories, paymentMethods: paymentMethods,
-		clock: clock, now: now,
+		fixedCosts: fixedCosts, incomes: incomes, clock: clock, now: now,
 	}
 }
 
-// Edit is what the User made of a Proposal in the form, in place of what was proposed.
+// Edit is what the User made of a Proposal in the form, in place of what was proposed. The
+// field of the entity of the Proposal is set.
 type Edit struct {
-	// Expense is set for an Expense Proposal, with NewCategory when a Category is created
-	// for it.
+	// Expense comes with NewCategory when a Category is created for it.
 	Expense     *expense.Input
 	NewCategory string
-	// Name is set for a Category Proposal.
-	Name string
+	// Name is for a Category or a Payment Method.
+	Name      string
+	FixedCost *fixedcost.Input
+	Income    *income.Changes
+	// Occurrence says what to record in place of what was proposed. A field it leaves out
+	// stays as proposed.
+	Occurrence *fixedcost.OccurrenceChanges
 }
 
 // Get returns one Proposal of the User.
@@ -60,11 +69,23 @@ func (s *Service) Get(ctx context.Context, userID, id string) (entity.Proposal, 
 func (s *Service) Confirm(ctx context.Context, userID, id string, edit *Edit) (entity.Proposal, error) {
 	return s.resolve(ctx, userID, id, func(p entity.Proposal, records Records) (entity.Proposal, error) {
 		p.Status = entity.ProposalConfirmed
-		if p.Entity == entity.ProposalCategory {
-			return applyCategory(ctx, userID, p, edit, label.NewService(records.Categories))
+		// The same services and rules as the forms, on the records of this transaction.
+		switch p.Entity {
+		case entity.ProposalExpense:
+			return applyExpense(ctx, userID, p, edit,
+				expense.NewService(records.Expenses, s.clock), label.NewService(records.Categories))
+		case entity.ProposalCategory:
+			return applyLabel(ctx, userID, p, edit, label.NewService(records.Categories))
+		case entity.ProposalPaymentMethod:
+			return applyLabel(ctx, userID, p, edit, label.NewService(records.PaymentMethods))
+		case entity.ProposalFixedCost:
+			return applyFixedCost(ctx, userID, p, edit, fixedcost.NewService(records.FixedCosts, s.clock))
+		case entity.ProposalIncome:
+			return applyIncome(ctx, userID, p, edit, income.NewService(records.Incomes, s.clock))
+		case entity.ProposalOccurrence:
+			return applyOccurrence(ctx, userID, p, edit, fixedcost.NewService(records.FixedCosts, s.clock))
 		}
-		return applyExpense(ctx, userID, p, edit,
-			expense.NewService(records.Expenses, s.clock), label.NewService(records.Categories))
+		return p, fmt.Errorf("unknown entity %q of proposal %s", p.Entity, p.ID)
 	})
 }
 

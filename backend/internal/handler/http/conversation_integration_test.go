@@ -230,7 +230,7 @@ func TestTheAgentAnswersFromTheMonthSummary(t *testing.T) {
 		t.Errorf("done = %+v", done)
 	}
 	asked := llm.asked()
-	if len(asked) != 2 || !asked[0].Stream || len(asked[0].Tools) != 13 {
+	if len(asked) != 2 || !asked[0].Stream || len(asked[0].Tools) != 20 {
 		t.Fatalf("requests = %+v", asked)
 	}
 	if first := asked[0].Messages; first[0].Role != "system" || first[len(first)-1].Content != "เดือนนี้ใช้ไปเท่าไหร่" {
@@ -479,7 +479,7 @@ func TestToolRoundsKeepTheirTextApartAndTheLastOneMustAnswer(t *testing.T) {
 	llm.next(again, again, again, again, say("enough"))
 	events := u.ask(conversation.ID, "two")
 	asked := llm.asked()
-	if !strings.HasSuffix(trail(events), "delta:enough | done:") || len(asked[len(asked)-1].Tools) != 0 || len(asked[len(asked)-2].Tools) != 13 {
+	if !strings.HasSuffix(trail(events), "delta:enough | done:") || len(asked[len(asked)-1].Tools) != 0 || len(asked[len(asked)-2].Tools) != 20 {
 		t.Errorf("events = %s", trail(events))
 	}
 }

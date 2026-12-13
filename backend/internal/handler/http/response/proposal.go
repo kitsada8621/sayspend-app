@@ -50,6 +50,55 @@ type expenseAfter struct {
 	Note            string `json:"note,omitempty"`
 }
 
+type fixedCostValues struct {
+	Name             string `json:"name"`
+	Amount           string `json:"amount"`
+	InstallmentCount *int   `json:"installmentCount,omitempty"`
+}
+
+type incomeValues struct {
+	Name   string `json:"name"`
+	Amount string `json:"amount"`
+}
+
+// The values before an Occurrence change say which Occurrence it is.
+type occurrenceBefore struct {
+	Name            string `json:"name"`
+	Month           string `json:"month"`
+	EstimatedAmount string `json:"estimatedAmount"`
+	ActualAmount    string `json:"actualAmount,omitempty"`
+	Paid            bool   `json:"paid"`
+}
+
+// Without an actual amount the estimate counts.
+type occurrenceAfter struct {
+	ActualAmount string `json:"actualAmount,omitempty"`
+	Paid         bool   `json:"paid"`
+}
+
+// recordValues maps the fields of a record other than an Expense.
+func recordValues(kind string, v entity.ProposedValues, before bool) any {
+	actual := ""
+	if v.ActualAmount != nil {
+		actual = v.ActualAmount.StringFixed(2)
+	}
+	switch kind {
+	case entity.ProposalFixedCost:
+		return fixedCostValues{Name: v.Name, Amount: v.Amount.StringFixed(2), InstallmentCount: v.InstallmentCount}
+	case entity.ProposalIncome:
+		return incomeValues{Name: v.Name, Amount: v.Amount.StringFixed(2)}
+	case entity.ProposalOccurrence:
+		if before {
+			return occurrenceBefore{
+				Name: v.Name, Month: v.Month.String(), EstimatedAmount: v.Amount.StringFixed(2),
+				ActualAmount: actual, Paid: v.Paid,
+			}
+		}
+		return occurrenceAfter{ActualAmount: actual, Paid: v.Paid}
+	}
+	return proposedName{Name: v.Name}
+}
+
 // NewProposal maps a Proposal to its DTO.
 func NewProposal(p entity.Proposal) Proposal {
 	card := Proposal{ID: p.ID, Entity: p.Entity, Action: p.Action, Status: p.Status}
@@ -68,10 +117,14 @@ func NewProposal(p entity.Proposal) Proposal {
 		return &mapped, l.ID
 	}
 	var before any
-	if p.Entity == entity.ProposalCategory {
-		card.After = proposedName{Name: p.After.Name}
+	targetID := p.TargetID
+	if p.Entity != entity.ProposalExpense {
+		card.After = recordValues(p.Entity, p.After, false)
 		if p.Before != nil {
-			before = proposedName{Name: p.Before.Name}
+			before = recordValues(p.Entity, *p.Before, true)
+		}
+		if p.Entity == entity.ProposalOccurrence {
+			targetID += ":" + p.After.Month.String()
 		}
 	} else {
 		_, categoryID := label(p.After.Category)
@@ -90,7 +143,7 @@ func NewProposal(p entity.Proposal) Proposal {
 		}
 	}
 	if before != nil {
-		card.Targets = []ProposalTarget{{ID: p.TargetID, Before: before}}
+		card.Targets = []ProposalTarget{{ID: targetID, Before: before}}
 	}
 	return card
 }

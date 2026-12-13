@@ -1,4 +1,4 @@
-import type { RecurringValues } from '../types/recurring';
+import type { RecurringInput, RecurringKind, RecurringValues } from '../types/recurring';
 import { lengthOf } from './lengthOf';
 import { isMoney } from './money';
 
@@ -21,4 +21,14 @@ export function recurringErrors({ name, amount, installmentCount }: RecurringVal
     errors.set('installmentCount', 'common:recurring.error.installmentCount');
   }
   return errors;
+}
+
+export function recurringInput(kind: RecurringKind, values: RecurringValues): RecurringInput {
+  const input: RecurringInput = { name: values.name.trim(), amount: values.amount.trim() };
+  // The API refuses the field on an Income.
+  if (kind === 'fixedCost') {
+    const count = values.installmentCount.trim();
+    input.installmentCount = count ? Number(count) : null;
+  }
+  return input;
 }

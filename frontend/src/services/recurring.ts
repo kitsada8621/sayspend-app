@@ -1,6 +1,7 @@
 // The Incomes and Fixed Costs of the logged-in User.
 import { deleteRecurring, getRecurring, patchRecurring, postRecurring, putRecurringActive } from '../api/recurring';
-import type { RecurringInput, RecurringKind, RecurringValues } from '../types/recurring';
+import type { RecurringKind, RecurringValues } from '../types/recurring';
+import { recurringInput } from '../utils/recurringForm';
 
 export async function listRecurring(kind: RecurringKind, page: number, pageSize: number) {
   const { data = [], meta } = await getRecurring(kind, page, pageSize);
@@ -9,12 +10,7 @@ export async function listRecurring(kind: RecurringKind, page: number, pageSize:
 
 // Without an id it creates one.
 export async function saveRecurring(kind: RecurringKind, id: string | undefined, values: RecurringValues) {
-  const input: RecurringInput = { name: values.name.trim(), amount: values.amount.trim() };
-  // The API refuses the field on an Income.
-  if (kind === 'fixedCost') {
-    const count = values.installmentCount.trim();
-    input.installmentCount = count ? Number(count) : null;
-  }
+  const input = recurringInput(kind, values);
   if (id) await patchRecurring(kind, id, input);
   else await postRecurring(kind, input);
 }

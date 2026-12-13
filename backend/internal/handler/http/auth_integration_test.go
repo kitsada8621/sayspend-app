@@ -110,7 +110,7 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 	fixedCosts := fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock)
 	categories := label.NewService(postgres.NewCategoryRepository(pool))
 	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
-	proposals := proposal.NewService(postgres.NewProposalRepository(pool), expenses, categories, paymentMethods, clock, now)
+	proposals := proposal.NewService(postgres.NewProposalRepository(pool), expenses, categories, paymentMethods, fixedCosts, incomes, clock, now)
 	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, llmclient.NewClient(), chat.Readers{
 		Months: months, Expenses: expenses, FixedCosts: fixedCosts, Incomes: incomes,
 		Categories: categories, PaymentMethods: paymentMethods,

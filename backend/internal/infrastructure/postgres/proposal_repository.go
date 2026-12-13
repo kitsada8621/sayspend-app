@@ -79,8 +79,11 @@ func (r *ProposalRepository) Resolve(ctx context.Context, userID, id string,
 		}
 		found = true
 		resolved, err = change(current, proposal.Records{
-			Expenses:   &ExpenseRepository{pool: tx},
-			Categories: &LabelRepository{pool: tx, table: "categories"},
+			Expenses:       &ExpenseRepository{pool: tx},
+			Categories:     &LabelRepository{pool: tx, table: "categories"},
+			PaymentMethods: &LabelRepository{pool: tx, table: "payment_methods"},
+			FixedCosts:     &FixedCostRepository{pool: tx},
+			Incomes:        &IncomeRepository{pool: tx},
 		})
 		if err != nil {
 			return err

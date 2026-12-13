@@ -34,7 +34,7 @@ export function expenseValues(expense: Expense | null): ExpenseValues {
 export function proposalValues({ after, newCategory }: Proposal): ExpenseValues {
   return {
     amount: after.amount ?? '',
-    name: after.name,
+    name: after.name ?? '',
     date: after.date ?? today(),
     categoryId: newCategory ? NEW : (after.categoryId ?? NONE),
     paymentMethodId: after.paymentMethodId ?? NONE,

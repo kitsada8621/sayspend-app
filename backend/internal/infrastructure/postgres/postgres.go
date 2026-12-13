@@ -16,6 +16,8 @@ import (
 
 // querier is a pool or one transaction on it, so that a repository can take part in one.
 type querier interface {
+	// Begin on a transaction is a savepoint in it.
+	Begin(ctx context.Context) (pgx.Tx, error)
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row

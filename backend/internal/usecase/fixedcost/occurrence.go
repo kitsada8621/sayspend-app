@@ -3,6 +3,7 @@ package fixedcost
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/shopspring/decimal"
 
@@ -30,6 +31,20 @@ func (s *Service) Occurrences(ctx context.Context, userID string, m valueobject.
 	all := monthcalc.Occurrences(m, fixedCosts)
 	from := min((page-1)*pageSize, len(all))
 	return all[from:min(from+pageSize, len(all))], len(all), nil
+}
+
+// Occurrence returns the Occurrence of one Fixed Cost in m, and false when it has none.
+func (s *Service) Occurrence(ctx context.Context, userID, id string, m valueobject.Month) (monthcalc.Occurrence, bool, error) {
+	fixedCosts, err := s.fixedCosts.InMonth(ctx, userID, m)
+	if err != nil {
+		return monthcalc.Occurrence{}, false, fmt.Errorf("read fixed costs: %w", err)
+	}
+	for _, o := range monthcalc.Occurrences(m, fixedCosts) {
+		if strings.EqualFold(o.FixedCostID, id) {
+			return o, true, nil
+		}
+	}
+	return monthcalc.Occurrence{}, false, nil
 }
 
 // SetOccurrence records the actual amount or Paid Status of the Occurrence of m.

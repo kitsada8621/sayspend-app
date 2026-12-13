@@ -8,17 +8,17 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/usecase/label"
 )
 
-// applyCategory writes a Category Proposal and returns it with what was saved.
-func applyCategory(ctx context.Context, userID string, p entity.Proposal, edit *Edit, categories *label.Service) (entity.Proposal, error) {
+// applyLabel writes a Category or Payment Method Proposal and returns it with what was saved.
+func applyLabel(ctx context.Context, userID string, p entity.Proposal, edit *Edit, labels *label.Service) (entity.Proposal, error) {
 	if edit != nil {
 		p.After.Name = edit.Name
 	}
 	if p.Action == entity.ActionCreate {
-		created, err := categories.Create(ctx, userID, p.After.Name)
+		created, err := labels.Create(ctx, userID, p.After.Name)
 		p.After.Name = created.Name
 		return p, err
 	}
-	renamed, err := categories.Rename(ctx, userID, p.TargetID, p.After.Name)
+	renamed, err := labels.Rename(ctx, userID, p.TargetID, p.After.Name)
 	if isNotFound(err) {
 		return p, stale()
 	}
