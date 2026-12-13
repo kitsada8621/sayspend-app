@@ -389,10 +389,13 @@
     "edit": "Edit",
     "cancel": "Cancel",
     "status": {
+      "pending": "Awaiting confirmation",
       "confirmed": "Saved",
       "cancelled": "Cancelled",
       "deleted": "Deleted"
     },
+    "type": "Type",
+    "types": { "income": "Income", "expense": "Expense" },
     "month": "Month",
     "installments": "Installments",
     "noEnd": "No end",

@@ -389,10 +389,13 @@
     "edit": "แก้ไข",
     "cancel": "ยกเลิก",
     "status": {
+      "pending": "รอยืนยัน",
       "confirmed": "บันทึกแล้ว",
       "cancelled": "ยกเลิกแล้ว",
       "deleted": "ลบแล้ว"
     },
+    "type": "ประเภท",
+    "types": { "income": "รายรับ", "expense": "รายจ่าย" },
     "month": "เดือน",
     "installments": "จำนวนงวด",
     "noEnd": "ไม่มีกำหนด",

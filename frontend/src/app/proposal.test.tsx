@@ -25,6 +25,9 @@ const TEXT = {
     confirm: 'ยืนยัน',
     edit: 'แก้ไข',
     cancel: 'ยกเลิก',
+    pending: 'รอยืนยัน',
+    type: 'ประเภท',
+    expense: 'รายจ่าย',
     saved: 'บันทึกแล้ว',
     cancelled: 'ยกเลิกแล้ว',
     newCategory: 'หมวดใหม่: เครื่องดื่ม',
@@ -38,6 +41,9 @@ const TEXT = {
     confirm: 'Confirm',
     edit: 'Edit',
     cancel: 'Cancel',
+    pending: 'Awaiting confirmation',
+    type: 'Type',
+    expense: 'Expense',
     saved: 'Saved',
     cancelled: 'Cancelled',
     newCategory: 'New category: เครื่องดื่ม',
@@ -135,10 +141,13 @@ describe.each(['th', 'en'] as const)('Proposal cards in %s', (language) => {
 
     expect(await screen.findByText(text.newCategory)).toBeTruthy();
     expect(screen.getByText('Coffee')).toBeTruthy();
+    expect(screen.getByText(text.pending)).toBeTruthy();
+    expect(screen.getByText(text.type).nextElementSibling?.textContent).toBe(text.expense);
     await user.click(screen.getByRole('button', { name: text.confirm }));
 
     expect(await screen.findByText(text.saved)).toBeTruthy();
     expect(resolved).toEqual([{ path: 'p1/confirm', body: undefined }]);
+    expect(screen.queryByText(text.pending)).toBeNull();
     expect(button(text.confirm)).toBeNull();
     expect(button(text.edit)).toBeNull();
     expect(button(text.cancel)).toBeNull();

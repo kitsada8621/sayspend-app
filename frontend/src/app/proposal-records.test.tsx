@@ -22,6 +22,8 @@ afterAll(() => server.close());
 const TEXT = {
   th: {
     edit: 'แก้ไข',
+    pending: 'รอยืนยัน',
+    incomeType: 'รายรับ',
     saved: 'บันทึกแล้ว',
     save: 'บันทึก',
     name: 'ชื่อรายการ',
@@ -45,6 +47,8 @@ const TEXT = {
   },
   en: {
     edit: 'Edit',
+    pending: 'Awaiting confirmation',
+    incomeType: 'Income',
     saved: 'Saved',
     save: 'Save',
     name: 'Name',
@@ -207,6 +211,8 @@ describe.each(['th', 'en'] as const)('Proposal cards of other records in %s', (l
   it('shows an Income change and confirms what the form holds', async () => {
     const { user, group } = await show(income, text.titles.income);
     expect(within(group).getByText(/30,000\.00/).closest('del')).toBeTruthy();
+    expect(within(group).getByText(text.pending)).toBeTruthy();
+    expect(within(group).getByText(text.incomeType)).toBeTruthy();
 
     const dialog = await openForm(user);
     const amount = field(dialog, text.amount);

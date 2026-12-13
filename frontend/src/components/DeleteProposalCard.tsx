@@ -1,10 +1,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -16,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useResolveProposal } from '../hooks/useProposals';
 import type { Proposal } from '../types/chat';
 import { formatDay, formatMoney, formatMonth } from '../utils/format';
+import { ProposalFrame } from './ProposalFrame';
 
 interface Props {
   proposal: Proposal;
@@ -27,7 +24,6 @@ interface Props {
 // confirmation in a dialog.
 export function DeleteProposalCard({ proposal, waiting = false }: Props) {
   const { t, i18n } = useTranslation();
-  const titleId = useId();
   const dialogTitleId = useId();
   const resolve = useResolveProposal(proposal.id);
   const [asking, setAsking] = useState(false);
@@ -56,82 +52,74 @@ export function DeleteProposalCard({ proposal, waiting = false }: Props) {
   }
 
   return (
-    <Card role="group" aria-labelledby={titleId} sx={{ my: 1, maxWidth: 'sm' }}>
-      <CardContent>
-        <Typography id={titleId} variant="subtitle1" component="h2" sx={{ color: 'error.main' }}>
-          {title}
-        </Typography>
-        <Box component="ul" sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
-          {proposal.targets?.map((target) => (
-            <li key={target.id}>
-              <Typography variant="body2">{target.before.name}</Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {details(target)}
-              </Typography>
-            </li>
-          ))}
-        </Box>
-        {resolve.error && !asking && (
-          <Alert severity="error" sx={{ mt: 1 }}>
-            {resolve.error.message}
-          </Alert>
-        )}
-      </CardContent>
-      <CardActions sx={{ px: 2, pb: 2, flexWrap: 'wrap' }}>
-        {pending ? (
-          <>
-            <Button
-              variant="contained"
-              color="error"
-              disabled={disabled}
-              onClick={() => {
-                resolve.reset();
-                setAsking(true);
-              }}
-            >
-              {t('common:proposal.delete')}
-            </Button>
-            <Button color="inherit" disabled={disabled} onClick={() => resolve.mutate({ decision: 'cancel' })}>
-              {t('common:proposal.cancel')}
-            </Button>
-          </>
-        ) : (
-          <Chip
-            color={proposal.status === 'confirmed' ? 'success' : 'default'}
-            label={t(`common:proposal.status.${proposal.status === 'confirmed' ? 'deleted' : proposal.status}`)}
-          />
-        )}
-      </CardActions>
-      <Dialog
-        open={asking && pending}
-        onClose={() => !resolve.isPending && setAsking(false)}
-        aria-labelledby={dialogTitleId}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle id={dialogTitleId}>{title}</DialogTitle>
-        <DialogContent>
-          {resolve.error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {resolve.error.message}
-            </Alert>
-          )}
-          <DialogContentText>{t('common:proposal.deleteWarning')}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button color="inherit" disabled={resolve.isPending} onClick={() => setAsking(false)}>
-            {t('common:proposal.cancel')}
-          </Button>
+    <ProposalFrame
+      danger
+      title={title}
+      status={proposal.status}
+      actions={
+        <>
           <Button
             variant="contained"
             color="error"
-            loading={resolve.isPending}
-            onClick={() => resolve.mutate({ decision: 'confirm', body: { secondConfirmation: true } })}
+            disabled={disabled}
+            onClick={() => {
+              resolve.reset();
+              setAsking(true);
+            }}
           >
-            {t('common:proposal.confirmDelete')}
+            {t('common:proposal.delete')}
           </Button>
-        </DialogActions>
-      </Dialog>
-    </Card>
+          <Button color="inherit" disabled={disabled} onClick={() => resolve.mutate({ decision: 'cancel' })}>
+            {t('common:proposal.cancel')}
+          </Button>
+        </>
+      }
+      dialogs={
+          <Dialog
+            open={asking && pending}
+            onClose={() => !resolve.isPending && setAsking(false)}
+            aria-labelledby={dialogTitleId}
+            fullWidth
+            maxWidth="xs"
+          >
+            <DialogTitle id={dialogTitleId}>{title}</DialogTitle>
+            <DialogContent>
+              {resolve.error && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                  {resolve.error.message}
+                </Alert>
+              )}
+              <DialogContentText>{t('common:proposal.deleteWarning')}</DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button color="inherit" disabled={resolve.isPending} onClick={() => setAsking(false)}>
+                {t('common:proposal.cancel')}
+              </Button>
+              <Button
+                variant="contained"
+                color="error"
+                loading={resolve.isPending}
+                onClick={() => resolve.mutate({ decision: 'confirm', body: { secondConfirmation: true } })}
+              >
+                {t('common:proposal.confirmDelete')}
+              </Button>
+            </DialogActions>
+          </Dialog>
+      }
+    >
+      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
+        {proposal.targets?.map((target) => (
+          <Box component="li" key={target.id} sx={{ py: 1 }}>
+            <Typography sx={{ fontSize: 11, fontWeight: 600 }}>{target.before.name}</Typography>
+            <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{details(target)}</Typography>
+          </Box>
+        ))}
+      </Box>
+      {resolve.error && !asking && (
+        <Alert severity="error" sx={{ mt: 1 }}>
+          {resolve.error.message}
+        </Alert>
+      )}
+    </ProposalFrame>
   );
 }

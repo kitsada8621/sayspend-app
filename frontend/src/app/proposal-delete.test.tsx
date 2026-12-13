@@ -27,6 +27,7 @@ const TEXT = {
     cancel: 'ยกเลิก',
     confirm: 'ยืนยันการลบ',
     warning: 'ต้องการลบรายการนี้จริงหรือไม่? การลบไม่สามารถย้อนกลับได้',
+    pending: 'รอยืนยัน',
     deleted: 'ลบแล้ว',
     cancelled: 'ยกเลิกแล้ว',
   },
@@ -37,6 +38,7 @@ const TEXT = {
     cancel: 'Cancel',
     confirm: 'Confirm delete',
     warning: 'Do you really want to delete this? It cannot be undone.',
+    pending: 'Awaiting confirmation',
     deleted: 'Deleted',
     cancelled: 'Cancelled',
   },
@@ -123,6 +125,7 @@ describe.each(['th', 'en'] as const)('Delete cards in %s', (language) => {
     expect(within(group).getByText(/65\.00/)).toBeTruthy();
     expect(within(group).getByText('Rice')).toBeTruthy();
     expect(button(group, text.cancel)).toBeTruthy();
+    expect(within(group).getByText(text.pending)).toBeTruthy();
 
     await user.click(button(group, text.remove));
     const dialog = await screen.findByRole('dialog');
@@ -132,6 +135,8 @@ describe.each(['th', 'en'] as const)('Delete cards in %s', (language) => {
     await user.click(button(dialog, text.confirm));
     expect(await screen.findByText(text.deleted)).toBeTruthy();
     expect(sent).toEqual([{ decision: 'confirm', body: { secondConfirmation: true } }]);
+    expect(within(group).queryByText(text.pending)).toBeNull();
+    expect(within(group).queryByRole('button')).toBeNull();
   });
 
   it('deletes nothing when the second dialog is closed, and cancels the card', async () => {
