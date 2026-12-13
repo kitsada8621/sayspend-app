@@ -326,8 +326,7 @@
     "deleteWarning": "Delete {{title}} and all of its messages? This cannot be undone.",
     "locked": {
       "noSettings": "The LLM is not set up, so chat cannot be used",
-      "noConsent": "Consent is not accepted, so chat cannot be used",
-      "unsupported": "Chat does not support this provider yet"
+      "noConsent": "Consent is not accepted, so chat cannot be used"
     },
     "toSettings": "Set up the API key",
     "addByForm": "Add by form",

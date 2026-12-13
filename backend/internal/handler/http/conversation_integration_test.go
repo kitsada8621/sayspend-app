@@ -316,10 +316,14 @@ func TestTheAgentGateLocksBeforeAnyStream(t *testing.T) {
 	u.expect("DELETE", "/llm-settings/api-key", "", 200)
 	locked(conversation.ID, noSettings)
 	u.expect("PUT", "/llm-settings", `{"provider":"anthropic","model":"m","apiKey":"`+firstKey+`"}`, 200)
-	locked(conversation.ID, "Chat does not support this provider yet")
 
 	if len(llm.asked()) != 0 || len(u.messages(conversation.ID)) != 0 {
 		t.Error("a locked chat reached the provider or stored a message")
+	}
+
+	for _, provider := range []string{"anthropic", "gemini"} {
+		u.expect("PUT", "/llm-settings", `{"provider":"`+provider+`","model":"m","apiKey":"`+firstKey+`"}`, 200)
+		u.newConversation()
 	}
 }
 

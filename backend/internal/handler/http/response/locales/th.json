@@ -37,11 +37,9 @@
   "rule.reenterKey": "เปลี่ยนผู้ให้บริการหรือ Base URL แล้ว กรุณากรอก API key อีกครั้ง หรือลบ key เดิมก่อนถ้าเซิร์ฟเวอร์ไม่ต้องใช้ key",
   "reason.consent_required": "กรุณายอมรับความยินยอมก่อน",
   "reason.consent_version": "ข้อความความยินยอมมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่",
-  "reason.llm_unsupported": "ยังทดสอบผู้ให้บริการนี้ไม่ได้",
   "reason.llm_unreachable": "เชื่อมต่อผู้ให้บริการไม่ได้",
   "reason.llm_key_refused": "ผู้ให้บริการปฏิเสธ API key",
   "reason.llm_failed": "ผู้ให้บริการไม่รับคำขอ กรุณาตรวจสอบ Base URL และชื่อโมเดล",
   "reason.llm_not_configured": "กรุณาตั้งค่า LLM ก่อนใช้แชต",
-  "reason.chat_unsupported": "แชตยังไม่รองรับผู้ให้บริการนี้",
   "reason.reply_streaming": "กำลังตอบข้อความก่อนหน้าอยู่"
 }

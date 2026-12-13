@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 )
@@ -9,9 +10,10 @@ import (
 // Model is a language model that can call tools.
 type Model interface {
 	// Reply generates the next turn. It passes text to write as it arrives and returns the
-	// tools the model wants called. It fails with the errors of package llm, with what write
-	// returned, or with the error of ctx.
-	Reply(ctx context.Context, endpoint llm.Endpoint, turns []Turn, tools []Tool, write func(string) error) ([]ToolCall, error)
+	// tools the model wants called; with mayCall false it has to answer in text. It fails with
+	// the errors of package llm, with what write returned, or with the error of ctx.
+	Reply(ctx context.Context, endpoint llm.Endpoint, turns []Turn, tools []Tool, mayCall bool,
+		write func(string) error) ([]ToolCall, error)
 }
 
 // Turns of a kind that is never stored.
@@ -43,4 +45,7 @@ type ToolCall struct {
 	ID        string
 	Name      string
 	Arguments string
+	// Echo is what the adapter that returned the call needs back with it on the next round.
+	// Nobody else reads it.
+	Echo json.RawMessage
 }

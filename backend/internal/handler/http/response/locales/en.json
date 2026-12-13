@@ -37,11 +37,9 @@
   "rule.reenterKey": "The provider or base URL changed. Enter the API key again, or delete the saved key first if the server needs none",
   "reason.consent_required": "Accept the Consent first",
   "reason.consent_version": "The Consent text has changed. Reload the page",
-  "reason.llm_unsupported": "Testing this provider is not supported yet",
   "reason.llm_unreachable": "Cannot connect to the provider",
   "reason.llm_key_refused": "The provider refused the API key",
   "reason.llm_failed": "The provider did not accept the request. Check the base URL and model",
   "reason.llm_not_configured": "Set up the LLM before chatting",
-  "reason.chat_unsupported": "Chat does not support this provider yet",
   "reason.reply_streaming": "The previous reply is still being written"
 }

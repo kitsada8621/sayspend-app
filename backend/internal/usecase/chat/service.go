@@ -283,12 +283,9 @@ func (r *Reply) generate(ctx context.Context, written *strings.Builder, emit fun
 	turns := r.turns
 	writing := false
 	for round := 1; round <= maxRounds; round++ {
-		offered := tools
-		if round == maxRounds {
-			offered = nil
-		}
+		mayCall := round < maxRounds
 		var said strings.Builder
-		calls, err := r.service.model.Reply(ctx, r.endpoint, turns, offered, func(text string) error {
+		calls, err := r.service.model.Reply(ctx, r.endpoint, turns, tools, mayCall, func(text string) error {
 			// What separate turns write is separate paragraphs, or a table would not be one.
 			if said.Len() == 0 && written.Len() > 0 {
 				text = "\n\n" + text
@@ -306,7 +303,7 @@ func (r *Reply) generate(ctx context.Context, written *strings.Builder, emit fun
 		if err != nil || len(calls) == 0 {
 			return err
 		}
-		if offered == nil {
+		if !mayCall {
 			break
 		}
 		writing = false

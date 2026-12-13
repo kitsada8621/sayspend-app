@@ -336,4 +336,11 @@ describe.each(['th', 'en'] as const)('Chat in %s', (language) => {
     await user.click(screen.getByRole('button', { name: text.addByForm }));
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: text.addTitle })).toBeTruthy();
   });
+
+  it.each(['anthropic', 'gemini'] as const)('opens the input for %s', async (provider) => {
+    settings = { provider, model: 'm', hasApiKey: true };
+    await open();
+
+    await ready();
+  });
 });

@@ -36,12 +36,11 @@ export async function listMessages(id: string, page: number) {
   return first.totalPages > 1 ? messagePage(id, first.totalPages) : first;
 }
 
-export type ChatLock = 'noSettings' | 'noConsent' | 'unsupported';
+export type ChatLock = 'noSettings' | 'noConsent';
 
 /** Why the chat cannot be used, or null. The server decides again on every message. */
 export function chatLock(settings: LlmSettings | null, consent: Consent): ChatLock | null {
   if (!settings || (!settings.hasApiKey && settings.provider !== 'openaiCompatible')) return 'noSettings';
   if (!consent.accepted) return 'noConsent';
-  if (settings.provider !== 'openai' && settings.provider !== 'openaiCompatible') return 'unsupported';
   return null;
 }

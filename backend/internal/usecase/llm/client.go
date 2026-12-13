@@ -26,7 +26,6 @@ type Client interface {
 
 // Why a provider could not be used. None of them carries what the provider answered.
 var (
-	ErrUnsupported = errors.New("the provider has no adapter")
 	ErrUnreachable = errors.New("the provider cannot be reached")
 	ErrKeyRefused  = errors.New("the provider refused the api key")
 	ErrFailed      = errors.New("the provider did not complete the request")

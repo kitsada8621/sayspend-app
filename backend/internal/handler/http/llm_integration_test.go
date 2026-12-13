@@ -28,6 +28,7 @@ type fakeLLM struct {
 	paths  []string
 	auths  []string
 	models []string
+	keys   []http.Header
 }
 
 func newFakeLLM(t *testing.T) *fakeLLM {
@@ -44,6 +45,7 @@ func newFakeLLM(t *testing.T) *fakeLLM {
 		f.paths = append(f.paths, r.Method+" "+r.URL.Path)
 		f.auths = append(f.auths, r.Header.Get("Authorization"))
 		f.models = append(f.models, asked.Model)
+		f.keys = append(f.keys, r.Header)
 		if f.status >= 300 && f.status < 400 {
 			w.Header().Set("Location", "/elsewhere")
 		}
@@ -275,9 +277,30 @@ func TestLLMConnectionFailures(t *testing.T) {
 	if res := u.expect("POST", "/llm-settings/test", llm.settings(firstKey), 422); res.Message != "Cannot connect to the provider" {
 		t.Error(res.raw)
 	}
-	res := u.expect("POST", "/llm-settings/test", `{"provider":"anthropic","model":"m","apiKey":"`+firstKey+`"}`, 422)
-	if res.Message != "Testing this provider is not supported yet" {
-		t.Error(res.raw)
+}
+
+func TestLLMConnectionWorksForEveryCloudProvider(t *testing.T) {
+	s := newServer(t)
+	u := s.newUserIn(time.March)
+	u.accept()
+
+	for _, c := range []struct{ provider, path, header, reply string }{
+		{"openai", "/v1/chat/completions", "Authorization", `{"choices":[{}]}`},
+		{"anthropic", "/v1/messages", "x-api-key", `{"type":"message"}`},
+		{"gemini", "/v1/models/m:generateContent", "x-goog-api-key", `{"candidates":[{}]}`},
+	} {
+		fake := newFakeLLM(t)
+		fake.answer(200, c.reply)
+		body := `{"provider":"` + c.provider + `","baseUrl":"` + fake.URL + `/v1","model":"m","apiKey":"` + firstKey + `"}`
+		u.expect("POST", "/llm-settings/test", body, 200)
+		if len(fake.paths) != 1 || fake.paths[0] != "POST "+c.path || !strings.HasSuffix(fake.keys[0].Get(c.header), firstKey) {
+			t.Errorf("%s: asked %v", c.provider, fake.paths)
+		}
+		// What the provider says is never passed on, a key it echoes included.
+		fake.answer(401, `{"error":"bad key `+firstKey+`"}`)
+		if res := u.expect("POST", "/llm-settings/test", body, 422); res.Message != "The provider refused the API key" {
+			t.Errorf("%s: %s", c.provider, res.raw)
+		}
 	}
 }
 

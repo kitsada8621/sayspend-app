@@ -100,8 +100,6 @@ func (s *Service) Test(ctx context.Context, userID string, input Input) error {
 	err = s.client.Check(ctx, Endpoint{Provider: input.Provider, BaseURL: input.BaseURL, Model: input.Model, APIKey: key})
 	var reason string
 	switch {
-	case errors.Is(err, ErrUnsupported):
-		reason = "llm_unsupported"
 	case errors.Is(err, ErrUnreachable):
 		reason = "llm_unreachable"
 	case errors.Is(err, ErrKeyRefused):
@@ -190,9 +188,6 @@ func (s *Service) ChatEndpoint(ctx context.Context, userID string) (Endpoint, er
 	}
 	if !accepted {
 		return locked("consent_required")
-	}
-	if stored.Provider != entity.ProviderOpenAI && stored.Provider != entity.ProviderOpenAICompatible {
-		return locked("chat_unsupported")
 	}
 	endpoint := Endpoint{Provider: stored.Provider, BaseURL: stored.BaseURL, Model: stored.Model}
 	if stored.EncryptedAPIKey != nil {
