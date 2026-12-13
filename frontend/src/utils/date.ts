@@ -6,6 +6,13 @@ export function today() {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+/** The day `by` days after `day`; a negative `by` goes back. */
+export function shiftDay(day: string, by: number) {
+  const [year, month, date] = day.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, date + by));
+  return shifted.toISOString().slice(0, 10);
+}
+
 export function currentMonth() {
   return today().slice(0, 7);
 }

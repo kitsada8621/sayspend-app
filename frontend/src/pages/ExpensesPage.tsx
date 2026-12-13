@@ -59,6 +59,7 @@ export function ExpensesPage() {
   }
 
   const hasRange = !!(filter.from || filter.to);
+  const filtered = hasRange || !!(filter.categoryId || filter.paymentMethodId || filter.paid);
   const Items = isPhone ? ExpenseCards : ExpenseTable;
 
   return (
@@ -86,7 +87,7 @@ export function ExpensesPage() {
             categories={categories.data ?? []}
             paymentMethods={paymentMethods.data ?? []}
             errors={list.fieldErrors}
-            filtered={hasRange || !!(filter.categoryId || filter.paymentMethodId || filter.paid)}
+            filtered={filtered}
             onChange={change}
             onClear={() => change(NO_FILTERS)}
           />
@@ -104,8 +105,15 @@ export function ExpensesPage() {
                 borderColor: 'divider',
               }}
             >
-              <Typography color="text.secondary">{t('common:expense.total')}</Typography>
-              <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>
+              <Box>
+                <Typography sx={{ fontWeight: 600 }}>
+                  {t(filtered ? 'common:expense.totalFiltered' : 'common:expense.totalMonth')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {t('common:expense.count', { count: list.data.totalItems })}
+                </Typography>
+              </Box>
+              <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                 {formatMoney(list.data.totalAmount, i18n.language)}
               </Typography>
             </Box>

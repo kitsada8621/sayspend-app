@@ -255,6 +255,10 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: ({ theme }) => ({
+          // MUI darkens the outline to the text color on hover, which makes a field stand out too much.
+          '&:hover:not(.Mui-focused):not(.Mui-error):not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
+            borderColor: `color-mix(in srgb, ${theme.vars!.palette.primary.main} 45%, ${theme.vars!.palette.divider})`,
+          },
           [theme.breakpoints.up('sm')]: {
             '&.MuiInputBase-multiline': { paddingTop: DESKTOP_FIELD_PADDING, paddingBottom: DESKTOP_FIELD_PADDING },
           },

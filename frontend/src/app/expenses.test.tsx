@@ -41,7 +41,11 @@ const TEXT = {
     unpaid: 'ยังไม่จ่าย',
     all: 'ทั้งหมด',
     empty: 'ไม่มีรายจ่าย',
-    filters: { from: 'ตั้งแต่วันที่', to: 'ถึงวันที่', category: 'หมวดหมู่', method: 'วิธีชำระเงิน', status: 'สถานะ', clear: 'ล้างตัวกรอง' },
+    totals: { month: 'ยอดรวมทั้งเดือน', filtered: 'ยอดรวมตามตัวกรอง', count: '3 รายการ' },
+    last7: '7 วันล่าสุด',
+    clearRange: 'ล้างช่วงวันที่',
+    clearCategory: 'ล้างหมวดหมู่',
+    filters: { range: 'ช่วงวันที่', from: 'ตั้งแต่วันที่', to: 'ถึงวันที่', category: 'หมวดหมู่', method: 'วิธีชำระเงิน', status: 'สถานะ', clear: 'ล้างตัวกรอง' },
     fields: { name: 'ชื่อรายการ', amount: 'จำนวนเงิน', date: 'วันที่', note: 'โน้ต' },
     save: 'บันทึก',
     cancel: 'ยกเลิก',
@@ -72,7 +76,11 @@ const TEXT = {
     unpaid: 'Unpaid',
     all: 'All',
     empty: 'No Expenses',
-    filters: { from: 'From date', to: 'To date', category: 'Category', method: 'Payment Method', status: 'Status', clear: 'Clear filters' },
+    totals: { month: 'Month total', filtered: 'Filtered total', count: '3 items' },
+    last7: 'Last 7 days',
+    clearRange: 'Clear date range',
+    clearCategory: 'Clear Category',
+    filters: { range: 'Date range', from: 'From date', to: 'To date', category: 'Category', method: 'Payment Method', status: 'Status', clear: 'Clear filters' },
     fields: { name: 'Name', amount: 'Amount', date: 'Date', note: 'Note' },
     save: 'Save',
     cancel: 'Cancel',
@@ -210,6 +218,7 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     );
 
     // A date range takes the place of the Month.
+    await user.click(screen.getByRole('textbox', { name: text.filters.range }));
     fireEvent.change(screen.getByLabelText(text.filters.from), { target: { value: '2026-11-15' } });
     fireEvent.change(screen.getByLabelText(text.filters.to), { target: { value: '2026-12-15' } });
     await waitFor(() =>
@@ -218,23 +227,57 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
       ),
     );
     expect(screen.queryByRole('button', { name: text.december })).toBeNull();
+    await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: text.filters.clear }));
     expect(await screen.findByRole('button', { name: text.december })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: text.filters.category }).textContent).toBe(text.all);
   });
 
+  it('labels the total by what it sums up', async () => {
+    const user = await openPage();
+    await screen.findByText('Lunch');
+    const total = () => screen.getByTestId('expense-total').textContent!.replace(/\s/g, ' ');
+
+    expect(total()).toContain(text.totals.month);
+    expect(total()).toContain(text.totals.count);
+    await choose(user, text.filters.category, text.noCategory);
+    await waitFor(() => expect(total()).toContain(text.totals.filtered));
+  });
+
+  it('picks a recent range at once and clears a filter on its own', async () => {
+    const user = await openPage();
+    await screen.findByText('Lunch');
+
+    await user.click(screen.getByRole('textbox', { name: text.filters.range }));
+    await user.click(screen.getByRole('button', { name: text.last7 }));
+    await waitFor(() => expect(asked.at(-1)).toBe('from=2026-12-06&to=2026-12-12&page=1&pageSize=20'));
+    await user.keyboard('{Escape}');
+
+    await choose(user, text.filters.category, text.noCategory);
+    await waitFor(() => expect(asked.at(-1)).toContain('categoryId=none'));
+    await user.click(screen.getByRole('button', { name: text.clearCategory }));
+    await waitFor(() => expect(asked.at(-1)).toBe('from=2026-12-06&to=2026-12-12&page=1&pageSize=20'));
+
+    await user.click(screen.getByRole('button', { name: text.clearRange }));
+    expect(await screen.findByRole('button', { name: text.december })).toBeTruthy();
+    await waitFor(() => expect(asked.at(-1)).toBe('month=2026-12&page=1&pageSize=20'));
+  });
+
   it('shows what the server refuses in a range', async () => {
-    await openPage();
+    const user = await openPage();
     server.use(
       http.get(apiUrl('/expenses'), () =>
         failure(400, 'VALIDATION_ERROR', 'server says invalid', [{ field: 'to', message: 'server says too early' }]),
       ),
     );
 
+    await user.click(screen.getByRole('textbox', { name: text.filters.range }));
     fireEvent.change(screen.getByLabelText(text.filters.from), { target: { value: '2026-12-15' } });
 
-    expect(await screen.findByText('server says too early')).toBeTruthy();
+    // Both on the range field and on the date it is about.
+    expect(await screen.findAllByText('server says too early')).toHaveLength(2);
+    await user.keyboard('{Escape}');
     expect(screen.getByRole('alert').textContent).toContain('server says invalid');
   });
 

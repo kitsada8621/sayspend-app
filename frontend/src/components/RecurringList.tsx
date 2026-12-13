@@ -50,7 +50,7 @@ export function RecurringList({ kind }: { kind: RecurringKind }) {
 
   return (
     <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
-      <Button variant="contained" color="accent" startIcon={<Plus />} onClick={() => openForm(null)}>
+      <Button variant="contained" color="accent" startIcon={<Plus />} onClick={() => openForm(null)} sx={{ alignSelf: 'flex-end' }}>
         {t(`common:${kind}.add`)}
       </Button>
       {error && <Alert severity="error">{error.message}</Alert>}

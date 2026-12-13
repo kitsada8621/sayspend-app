@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
@@ -23,6 +23,7 @@ const TEXT = {
     required: 'กรุณากรอกข้อมูลช่องนี้',
     invalidEmail: 'กรุณากรอกอีเมลให้ถูกต้อง',
     logout: 'ออกจากระบบ',
+    cancel: 'ยกเลิก',
     menu: 'เมนูบัญชี',
     expenses: 'รายรับรายจ่าย',
   },
@@ -34,6 +35,7 @@ const TEXT = {
     required: 'This field is required',
     invalidEmail: 'Enter a valid email address',
     logout: 'Log out',
+    cancel: 'Cancel',
     menu: 'Account menu',
     expenses: 'Expenses',
   },
@@ -44,6 +46,12 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
   const email = () => screen.findByRole('textbox', { name: text.email });
   const password = () => screen.getByLabelText(text.password, { selector: 'input' });
   const submit = () => screen.getByRole('button', { name: text.submit });
+
+  // The account menu asks before logging out.
+  async function logOut(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: text.logout }));
+  }
 
   async function logIn(user: ReturnType<typeof userEvent.setup>) {
     await user.type(await email(), USER.email);
@@ -149,10 +157,31 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     render(<App />);
 
     await user.click(await screen.findByRole('button', { name: text.menu }));
-    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await logOut(user);
 
     expect(await email()).toBeTruthy();
     expect(authorization).toBe('Bearer access-1');
+  });
+
+  it('stays logged in when logging out is cancelled', async () => {
+    let called = false;
+    server.use(
+      loggedIn,
+      http.post(apiUrl('/auth/logout'), () => {
+        called = true;
+        return success();
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: text.menu }));
+    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: text.cancel }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(called).toBe(false);
+    expect(screen.getByRole('button', { name: text.menu })).toBeTruthy();
   });
 
   it('stays logged in and says why when logging out fails', async () => {
@@ -161,7 +190,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     render(<App />);
 
     await user.click(await screen.findByRole('button', { name: text.menu }));
-    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await logOut(user);
 
     expect((await screen.findByRole('alert')).textContent).toContain('server is broken');
     expect(screen.getByRole('button', { name: text.menu, hidden: true })).toBeTruthy();
@@ -177,7 +206,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     await user.click(await screen.findByRole('button', { name: text.menu }));
     server.use(http.post(apiUrl('/auth/refresh'), () => failure(500, 'INTERNAL_ERROR', 'server is broken')));
 
-    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await logOut(user);
 
     expect((await screen.findByRole('alert')).textContent).toContain('server is broken');
   });
@@ -196,7 +225,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     render(<App />);
 
     await user.click(await screen.findByRole('button', { name: text.menu }));
-    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await logOut(user);
 
     expect(await email()).toBeTruthy();
     expect(used).toEqual(['Bearer access-1', 'Bearer access-2']);
@@ -212,7 +241,7 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
 
     // The refresh cookie is refused from here on: the default handler answers 401.
     await user.click(await screen.findByRole('button', { name: text.menu }));
-    await user.click(screen.getByRole('menuitem', { name: text.logout }));
+    await logOut(user);
 
     expect(await email()).toBeTruthy();
   });

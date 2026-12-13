@@ -39,6 +39,7 @@ const TEXT = {
     summary: ['รายรับ฿30,000.00', 'Fixed cost฿0.00', 'รายจ่าย฿31,200.50', 'ยอดเหลือใช้-฿1,200.50'],
     after: 'ยอดเหลือใช้฿0.00',
     previousMonth: 'เดือนก่อนหน้า',
+    range: 'ช่วงวันที่',
     from: 'ตั้งแต่วันที่',
     deleteExpense: 'ลบ Rent',
   },
@@ -62,6 +63,7 @@ const TEXT = {
     summary: ['IncomeTHB 30,000.00', 'Fixed costTHB 0.00', 'ExpensesTHB 31,200.50', 'Leftover-THB 1,200.50'],
     after: 'LeftoverTHB 0.00',
     previousMonth: 'Previous month',
+    range: 'Date range',
     from: 'From date',
     deleteExpense: 'Delete Rent',
   },
@@ -243,6 +245,7 @@ describe.each(['th', 'en'] as const)('Income in %s', (language) => {
     await waitFor(() => expect(asked.at(-1)).toBe('2026-11'));
 
     // A date range is not a Month, so there is nothing to sum up.
+    await user.click(screen.getByRole('textbox', { name: text.range }));
     await user.type(screen.getByLabelText(text.from), '2026-11-01');
     await waitFor(() => expect(screen.queryByTestId('month-summary')).toBeNull());
   });

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useLogout } from '../hooks/useAuthActions';
 import { useSession } from '../hooks/useSession';
+import { LogoutDialog } from './LogoutDialog';
 import { UserAvatar } from './UserAvatar';
 
 export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
@@ -20,6 +21,7 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
   const session = useSession();
   const logout = useLogout();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   if (session.status !== 'authenticated') return null;
   const { email } = session.user;
@@ -68,7 +70,7 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
           disabled={logout.isPending}
           onClick={() => {
             setAnchor(null);
-            logout.mutate();
+            setConfirming(true);
           }}
           sx={{ color: 'error.main' }}
         >
@@ -78,6 +80,12 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
           <ListItemText primary={t('common:auth.logout')} />
         </MenuItem>
       </Menu>
+      <LogoutDialog
+        open={confirming}
+        pending={logout.isPending}
+        onConfirm={() => logout.mutate(undefined, { onError: () => setConfirming(false) })}
+        onClose={() => setConfirming(false)}
+      />
       <Snackbar open={logout.isError} autoHideDuration={6000} onClose={() => logout.reset()}>
         <Alert severity="error" onClose={() => logout.reset()}>
           {logout.error?.message}

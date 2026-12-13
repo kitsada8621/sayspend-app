@@ -1,10 +1,14 @@
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NONE, type ExpenseFilter } from '../types/expense';
 import type { Label } from '../types/label';
+import { DateRangeField } from './DateRangeField';
 
 interface Props {
   filter: ExpenseFilter;
@@ -22,7 +26,7 @@ const ALL = 'all';
 
 export function ExpenseFilters({ filter, categories, paymentMethods, errors, filtered, onChange, onClear }: Props) {
   const { t } = useTranslation();
-  const field = { sx: { minWidth: 140, flex: '1 1 140px' } } as const;
+  const field = { sx: { minWidth: 200, flex: '1 1 200px' } } as const;
 
   function choice(name: 'categoryId' | 'paymentMethodId' | 'paid', label: string, options: [string, string][]) {
     return (
@@ -32,6 +36,18 @@ export function ExpenseFilters({ filter, categories, paymentMethods, errors, fil
         label={label}
         value={filter[name] || ALL}
         onChange={(event) => onChange({ [name]: event.target.value === ALL ? '' : event.target.value })}
+        slotProps={{
+          input: {
+            // Beside the arrow of the select.
+            endAdornment: filter[name] ? (
+              <InputAdornment position="end" sx={{ mr: 2 }}>
+                <IconButton size="small" aria-label={t('common:expense.filter.clearOne', { name: label })} onClick={() => onChange({ [name]: '' })}>
+                  <X />
+                </IconButton>
+              </InputAdornment>
+            ) : undefined,
+          },
+        }}
       >
         <MenuItem value={ALL}>{t('common:expense.all')}</MenuItem>
         {options.map(([value, text]) => (
@@ -43,25 +59,9 @@ export function ExpenseFilters({ filter, categories, paymentMethods, errors, fil
     );
   }
 
-  function date(name: 'from' | 'to', label: string) {
-    return (
-      <TextField
-        {...field}
-        type="date"
-        label={label}
-        value={filter[name]}
-        onChange={(event) => onChange({ [name]: event.target.value })}
-        error={errors.has(name)}
-        helperText={errors.get(name)}
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
-    );
-  }
-
   return (
     <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-      {date('from', t('common:expense.filter.from'))}
-      {date('to', t('common:expense.filter.to'))}
+      <DateRangeField {...field} from={filter.from} to={filter.to} errors={errors} onChange={onChange} />
       {choice('categoryId', t('common:expense.category'), [
         [NONE, t('common:expense.noCategory')],
         ...categories.map(({ id, name }): [string, string] => [id, name]),

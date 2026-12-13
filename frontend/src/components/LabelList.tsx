@@ -35,6 +35,7 @@ export function LabelList({ kind }: { kind: LabelKind }) {
   return (
     <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
       <Button
+        sx={{ alignSelf: 'flex-end' }}
         variant="contained"
         color="accent"
         startIcon={<Plus />}

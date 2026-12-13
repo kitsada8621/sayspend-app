@@ -1,4 +1,5 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -57,26 +58,43 @@ export function SettingsPage() {
   }, [settled, hash, key]);
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 'sm' }}>
-      {error && <Alert severity="error">{error.message}</Alert>}
-      {loaded && consent.data && settings.data !== undefined ? (
-        <>
-          <Section title={t('common:consent.title')} status={<ConsentStatus accepted={consent.data.accepted} />}>
-            <ConsentCard consent={consent.data} />
-          </Section>
-          <Section title={t('common:llm.title')}>
-            <LlmSettingsForm saved={settings.data} consented={consent.data.accepted} />
-          </Section>
-        </>
-      ) : (
-        !error && <CircularProgress aria-label={t('common:loading')} />
+    // Two columns on a wide screen: the assistant on the left, the account and display on the right.
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
+        gap: 2,
+        alignItems: 'start',
+        maxWidth: { xs: 720, lg: 1200 },
+      }}
+    >
+      {error && (
+        <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>
+          {error.message}
+        </Alert>
       )}
-      <Section title={t('common:account.title')} ref={account}>
-        <ChangePasswordForm />
-      </Section>
-      <Section title={t('common:display.title')}>
-        <DisplaySettings />
-      </Section>
-    </Stack>
+      <Stack spacing={2}>
+        {loaded && consent.data && settings.data !== undefined ? (
+          <>
+            <Section title={t('common:consent.title')} status={<ConsentStatus accepted={consent.data.accepted} />}>
+              <ConsentCard consent={consent.data} />
+            </Section>
+            <Section title={t('common:llm.title')}>
+              <LlmSettingsForm saved={settings.data} consented={consent.data.accepted} />
+            </Section>
+          </>
+        ) : (
+          !error && <CircularProgress aria-label={t('common:loading')} />
+        )}
+      </Stack>
+      <Stack spacing={2}>
+        <Section title={t('common:account.title')} ref={account}>
+          <ChangePasswordForm />
+        </Section>
+        <Section title={t('common:display.title')}>
+          <DisplaySettings />
+        </Section>
+      </Stack>
+    </Box>
   );
 }

@@ -33,7 +33,9 @@
     "submit": "Log in",
     "required": "This field is required",
     "invalidEmail": "Enter a valid email address",
-    "logout": "Log out"
+    "logout": "Log out",
+    "logoutTitle": "Log out?",
+    "logoutWarning": "You will need to log in again to use SaySpend."
   },
   "loading": "Loading",
   "password": {
@@ -174,12 +176,20 @@
     "unpaid": "Unpaid",
     "all": "All",
     "empty": "No Expenses",
-    "total": "Total",
+    "totalMonth": "Month total",
+    "totalFiltered": "Filtered total",
+    "count": "{{count}} items",
     "filter": {
       "from": "From date",
       "to": "To date",
       "status": "Status",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "range": "Date range",
+      "wholeMonth": "Whole month",
+      "clearRange": "Clear date range",
+      "clearOne": "Clear {{name}}",
+      "done": "Done",
+      "lastDays": "Last {{count}} days"
     },
     "error": {
       "required": "This field is required",
