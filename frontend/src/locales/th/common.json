@@ -58,11 +58,11 @@
     "close": "ปิด",
     "email": "อีเมล",
     "status": "สถานะ",
-    "actions": "จัดการ",
     "roles": {
       "user": "ผู้ใช้",
       "admin": "ผู้ดูแล"
     },
+    "role": "บทบาท",
     "statuses": {
       "invited": "รอตอบรับคำเชิญ",
       "active": "ใช้งานอยู่",

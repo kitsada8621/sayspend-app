@@ -38,6 +38,9 @@ const TEXT = {
   th: {
     nav: 'ผู้ใช้',
     member: 'ผู้ใช้',
+    role: 'บทบาท',
+    status: 'สถานะ',
+    active: 'ใช้งานอยู่',
     admin: 'ผู้ดูแล',
     create: 'เพิ่มผู้ใช้',
     email: 'อีเมล',
@@ -68,6 +71,9 @@ const TEXT = {
   en: {
     nav: 'Users',
     member: 'User',
+    role: 'Role',
+    status: 'Status',
+    active: 'Active',
     admin: 'Admin',
     create: 'Add user',
     email: 'Email',
@@ -99,7 +105,7 @@ const TEXT = {
 
 describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
   const text = TEXT[language];
-  const row = (email: string) => within(screen.getByRole('row', { name: new RegExp(email) }));
+  const card = (email: string) => within(screen.getByRole('article', { name: email }));
   let users: User[];
 
   async function openPage() {
@@ -124,14 +130,18 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     await openPage();
 
     expect(screen.getByRole('heading', { level: 1, name: text.nav })).toBeTruthy();
-    expect(row(MEMBER.email).getByText(text.member)).toBeTruthy();
-    expect(row(ADMIN.email).getByText(text.admin)).toBeTruthy();
+    expect(card(MEMBER.email).getByText(text.member)).toBeTruthy();
+    expect(card(ADMIN.email).getByText(text.admin)).toBeTruthy();
+    // A card lists its data as label and value rows, with the status in a pill.
+    const member = card(MEMBER.email);
+    expect(member.getAllByRole('term').map((term) => term.textContent)).toEqual([text.role, text.status]);
+    expect(member.getByTestId('status-pill').textContent).toBe(text.active);
   });
 
   it('offers no action against the admin who is looking', async () => {
     await openPage();
 
-    expect(row(ADMIN.email).queryByRole('button')).toBeNull();
+    expect(card(ADMIN.email).queryByRole('button')).toBeNull();
   });
 
   it('keeps the page from a User', async () => {
@@ -203,9 +213,9 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     );
     const user = await openPage();
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.deactivate }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.deactivate }));
     expect(await screen.findByText(text.deactivated)).toBeTruthy();
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.reactivate }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.reactivate }));
     await waitFor(() => expect(screen.queryByText(text.deactivated)).toBeNull());
 
     expect(sent).toEqual([{ status: 'deactivated' }, { status: 'active' }]);
@@ -222,13 +232,13 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     );
     const user = await openPage();
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.remove }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.remove }));
     expect(screen.getByRole('dialog').textContent).toContain(MEMBER.email);
     await user.click(screen.getByRole('button', { name: text.cancel }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(deleted).toBe(0);
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.remove }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.remove }));
     await user.click(screen.getByRole('button', { name: text.confirmRemove }));
     await waitFor(() => expect(screen.queryByText(MEMBER.email)).toBeNull());
     expect(deleted).toBe(1);
@@ -238,7 +248,7 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     server.use(http.delete(apiUrl('/admin/users/u2'), () => failure(422, 'BUSINESS_RULE_VIOLATION', 'server says no')));
     const user = await openPage();
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.remove }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.remove }));
     await user.click(screen.getByRole('button', { name: text.confirmRemove }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('server says no');
@@ -299,7 +309,7 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     );
     const user = await openPage();
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.reset }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.reset }));
     expect(screen.getByRole('dialog').textContent).toContain(MEMBER.email);
     await user.click(screen.getByRole('radio', { name: text.byLink }));
     await user.click(screen.getByRole('button', { name: text.issue }));
@@ -318,7 +328,7 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     );
     const user = await openPage();
 
-    await user.click(row(MEMBER.email).getByRole('button', { name: text.reset }));
+    await user.click(card(MEMBER.email).getByRole('button', { name: text.reset }));
     await user.click(screen.getByRole('radio', { name: text.byTemporary }));
     await user.click(screen.getByRole('button', { name: text.issue }));
 
@@ -331,7 +341,7 @@ describe.each(['th', 'en'] as const)('managing users in %s', (language) => {
     users = [ADMIN, { ...MEMBER, status: 'invited' }];
     await openPage();
 
-    expect(row(MEMBER.email).queryByRole('button', { name: text.reset })).toBeNull();
+    expect(card(MEMBER.email).queryByRole('button', { name: text.reset })).toBeNull();
   });
 
   it('turns the pages', async () => {

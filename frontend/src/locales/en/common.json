@@ -58,11 +58,11 @@
     "close": "Close",
     "email": "Email",
     "status": "Status",
-    "actions": "Actions",
     "roles": {
       "user": "User",
       "admin": "Admin"
     },
+    "role": "Role",
     "statuses": {
       "invited": "Invited",
       "active": "Active",

@@ -1,15 +1,8 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Typography from '@mui/material/Typography';
 import { Mail, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +11,7 @@ import { DeleteUserDialog } from '../components/DeleteUserDialog';
 import { InviteUserDialog } from '../components/InviteUserDialog';
 import { Pager } from '../components/Pager';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
+import { UserCard } from '../components/UserCard';
 import { useSession } from '../hooks/useSession';
 import { useSetUserStatus, useUsers } from '../hooks/useUsers';
 import type { User } from '../types/auth';
@@ -72,76 +66,57 @@ export function AdminUsersPage() {
       {list.isPending && <LinearProgress aria-label={t('common:loading')} />}
       {list.data && (
         <>
-          <TableContainer>
-            {/* Narrow cells, so that the actions stay on a phone screen. */}
-            <Table sx={{ '& .MuiTableCell-root': { px: { xs: 1, sm: 2 } } }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('common:users.email')}</TableCell>
-                  <TableCell>{t('common:users.status')}</TableCell>
-                  <TableCell align="right">{t('common:users.actions')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {list.data.users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell sx={{ wordBreak: 'break-word' }}>
-                      {user.email}
-                      <Typography variant="body2" color="text.secondary">
-                        {t(`common:users.roles.${user.role}`)}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip size="small" label={t(`common:users.statuses.${user.status}`)} />
-                    </TableCell>
-                    <TableCell align="right">
-                      {/* Nobody can deactivate or delete their own account. */}
-                      {user.id !== myId && (
-                        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'flex-end', alignItems: 'flex-end' }}>
-                          {user.status !== 'invited' && (
-                            <Button
-                              color="inherit"
-                              disabled={setStatus.isPending}
-                              onClick={() =>
-                                setStatus.mutate({
-                                  id: user.id,
-                                  status: user.status === 'active' ? 'deactivated' : 'active',
-                                })
-                              }
-                            >
-                              {t(user.status === 'active' ? 'common:users.deactivate' : 'common:users.reactivate')}
-                            </Button>
-                          )}
-                          {user.status === 'active' && (
-                            <Button
-                              color="inherit"
-                              onClick={() => {
-                                setStatus.reset();
-                                setTarget(user);
-                                setResetting(true);
-                              }}
-                            >
-                              {t('common:users.resetPassword')}
-                            </Button>
-                          )}
-                          <Button
-                            color="error"
-                            onClick={() => {
-                              setStatus.reset();
-                              setTarget(user);
-                              setDeleting(true);
-                            }}
-                          >
-                            {t('common:users.remove')}
-                          </Button>
-                        </Stack>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(320px, 1fr))' }, gap: 1 }}>
+            {list.data.users.map((user) => (
+              <UserCard
+                key={user.id}
+                user={user}
+                actions={
+                  // Nobody can deactivate or delete their own account.
+                  user.id !== myId && (
+                    <>
+                      {user.status !== 'invited' && (
+                        <Button
+                          color="inherit"
+                          disabled={setStatus.isPending}
+                          onClick={() =>
+                            setStatus.mutate({
+                              id: user.id,
+                              status: user.status === 'active' ? 'deactivated' : 'active',
+                            })
+                          }
+                        >
+                          {t(user.status === 'active' ? 'common:users.deactivate' : 'common:users.reactivate')}
+                        </Button>
                       )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                      {user.status === 'active' && (
+                        <Button
+                          color="inherit"
+                          onClick={() => {
+                            setStatus.reset();
+                            setTarget(user);
+                            setResetting(true);
+                          }}
+                        >
+                          {t('common:users.resetPassword')}
+                        </Button>
+                      )}
+                      <Button
+                        color="error"
+                        onClick={() => {
+                          setStatus.reset();
+                          setTarget(user);
+                          setDeleting(true);
+                        }}
+                      >
+                        {t('common:users.remove')}
+                      </Button>
+                    </>
+                  )
+                }
+              />
+            ))}
+          </Box>
           <Pager
             page={page}
             pageSize={PAGE_SIZE}
