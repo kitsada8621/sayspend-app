@@ -1,15 +1,11 @@
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
-import { PreferenceMenus } from '../components/PreferenceMenus';
+import { AuthLayout } from '../components/AuthLayout';
 import { SessionLoading } from '../components/SessionLoading';
 import { useLogin } from '../hooks/useAuthActions';
 import { useSession } from '../hooks/useSession';
@@ -42,43 +38,32 @@ export function LoginPage() {
   const passwordError = errors.password ? t(`common:auth.${errors.password}`) : login.fieldErrors.get('password');
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', p: 2 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <PreferenceMenus />
-      </Box>
-      <Box component="main" sx={{ flexGrow: 1, display: 'grid', placeItems: 'center' }}>
-        <Card sx={{ width: '100%', maxWidth: 400 }}>
-          <CardContent>
-            <Stack component="form" noValidate onSubmit={submit} spacing={2}>
-              <Typography variant="h4" component="h1" sx={{ textAlign: 'center' }}>
-                {t('common:app.name')}
-              </Typography>
-              {login.error && <Alert severity="error">{login.error.message}</Alert>}
-              <TextField
-                type="email"
-                label={t('common:auth.email')}
-                autoComplete="username"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                error={Boolean(emailError)}
-                helperText={emailError}
-              />
-              <TextField
-                type="password"
-                label={t('common:auth.password')}
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                error={Boolean(passwordError)}
-                helperText={passwordError}
-              />
-              <Button type="submit" variant="contained" color="accent" size="large" loading={login.isPending}>
-                {t('common:auth.submit')}
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Box>
-    </Box>
+    // The brand's name heads the page.
+    <AuthLayout brandAs="h1">
+      <Stack component="form" noValidate onSubmit={submit} spacing={2}>
+        {login.error && <Alert severity="error">{login.error.message}</Alert>}
+        <TextField
+          type="email"
+          label={t('common:auth.email')}
+          autoComplete="username"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          error={Boolean(emailError)}
+          helperText={emailError}
+        />
+        <TextField
+          type="password"
+          label={t('common:auth.password')}
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={Boolean(passwordError)}
+          helperText={passwordError}
+        />
+        <Button type="submit" variant="contained" color="accent" size="large" loading={login.isPending}>
+          {t('common:auth.submit')}
+        </Button>
+      </Stack>
+    </AuthLayout>
   );
 }

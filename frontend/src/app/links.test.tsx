@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { http } from 'msw';
@@ -22,6 +22,8 @@ const info = (purpose: 'invitation' | 'passwordReset') =>
 
 const TEXT = {
   th: {
+    subtitle: 'ผู้ช่วยการเงินส่วนตัว',
+    account: 'บัญชี',
     invitation: 'ตั้งรหัสผ่านเพื่อเริ่มใช้งาน',
     reset: 'ตั้งรหัสผ่านใหม่',
     password: 'รหัสผ่านใหม่',
@@ -35,6 +37,8 @@ const TEXT = {
     retry: 'ลองอีกครั้ง',
   },
   en: {
+    subtitle: 'Personal finance assistant',
+    account: 'Account',
     invitation: 'Set a password to get started',
     reset: 'Set a new password',
     password: 'New password',
@@ -97,6 +101,18 @@ describe.each(['th', 'en'] as const)('the set-password page in %s', (language) =
     expect(sent).toEqual({ password: 'chosen-password' });
     expect(asked).toBe(language);
     expect(screen.getByRole('link', { name: text.login }).getAttribute('href')).toBe('/login');
+  });
+
+  it('shows the brand, and the account as a label and value row', async () => {
+    server.use(http.get(apiUrl(`/auth/links/${TOKEN}`), () => info('invitation')));
+    await openLink();
+    await screen.findByRole('heading', { level: 1, name: text.invitation });
+
+    const main = within(screen.getByRole('main'));
+    expect(main.getByText('SaySpend')).toBeTruthy();
+    expect(main.getByText(text.subtitle)).toBeTruthy();
+    expect(main.getByRole('term').textContent).toBe(text.account);
+    expect(main.getByRole('definition').textContent).toBe('malee@example.com');
   });
 
   it('titles a Reset Link differently and checks the passwords before sending', async () => {

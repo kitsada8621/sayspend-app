@@ -103,7 +103,7 @@
   "setPassword": {
     "invitationTitle": "Set a password to get started",
     "resetTitle": "Set a new password",
-    "account": "Account: {{email}}",
+    "account": "Account",
     "done": "Your password is set. You can log in now.",
     "login": "Go to login",
     "deadTitle": "This link cannot be used",

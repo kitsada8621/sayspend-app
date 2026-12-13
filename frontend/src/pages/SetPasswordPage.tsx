@@ -1,8 +1,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -10,34 +8,20 @@ import Typography from '@mui/material/Typography';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { PreferenceMenus } from '../components/PreferenceMenus';
+import { AuthLayout } from '../components/AuthLayout';
+import { DetailList, DetailRow } from '../components/DetailList';
 import { useLink } from '../hooks/useLink';
 import { checkNewPassword, type PasswordErrors } from '../utils/passwordForm';
 
 /** Where an Invitation or a Reset Link leads. Its token is the fragment of the address. */
 export function SetPasswordPage() {
-  const { t } = useTranslation();
   const token = useLocation().hash.slice(1);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', p: 2 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <PreferenceMenus />
-      </Box>
-      <Box component="main" sx={{ flexGrow: 1, display: 'grid', placeItems: 'center' }}>
-        <Card sx={{ width: '100%', maxWidth: 400 }}>
-          <CardContent>
-            <Stack spacing={2}>
-              <Typography variant="h6" component="p" sx={{ textAlign: 'center' }}>
-                {t('common:app.name')}
-              </Typography>
-              {/* Another link starts over, with nothing left from the one before. */}
-              <SetPassword key={token} token={token} />
-            </Stack>
-          </CardContent>
-        </Card>
-      </Box>
-    </Box>
+    <AuthLayout>
+      {/* Another link starts over, with nothing left from the one before. */}
+      <SetPassword key={token} token={token} />
+    </AuthLayout>
   );
 }
 
@@ -130,9 +114,14 @@ function PasswordForm({ token, email, accept }: FormProps) {
 
   return (
     <Stack component="form" noValidate onSubmit={submit} spacing={2}>
-      <Typography color="text.secondary" sx={{ textAlign: 'center', overflowWrap: 'anywhere' }}>
-        {t('common:setPassword.account', { email })}
-      </Typography>
+      <DetailList fontSize={13}>
+        <DetailRow label={t('common:setPassword.account')}>
+          {/* Only the address may break inside a word, or the label would break too. */}
+          <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
+            {email}
+          </Box>
+        </DetailRow>
+      </DetailList>
       {/* Tells password managers which account the new password belongs to. */}
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       {accept.error && accept.fieldErrors.size === 0 && <Alert severity="error">{accept.error.message}</Alert>}

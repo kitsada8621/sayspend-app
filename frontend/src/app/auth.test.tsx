@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
@@ -16,6 +16,7 @@ afterAll(() => server.close());
 
 const TEXT = {
   th: {
+    subtitle: 'ผู้ช่วยการเงินส่วนตัว',
     email: 'อีเมล',
     password: 'รหัสผ่าน',
     submit: 'เข้าสู่ระบบ',
@@ -26,6 +27,7 @@ const TEXT = {
     expenses: 'รายรับรายจ่าย',
   },
   en: {
+    subtitle: 'Personal finance assistant',
     email: 'Email',
     password: 'Password',
     submit: 'Log in',
@@ -63,6 +65,15 @@ describe.each(['th', 'en'] as const)('authentication in %s', (language) => {
     expect(window.location.pathname).toBe('/login');
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('tops the login card with the brand of the app', async () => {
+    render(<App />);
+    await email();
+
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { level: 1, name: 'SaySpend' })).toBeTruthy();
+    expect(main.getByText(text.subtitle)).toBeTruthy();
   });
 
   it('logs in and opens the page the User asked for', async () => {

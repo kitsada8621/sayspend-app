@@ -12,7 +12,7 @@ import { useTheme } from '@mui/material/styles';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Settings, SquarePen, Tags, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, LayoutDashboard, Menu, MessageSquare, Settings, SquarePen, Tags, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router';
@@ -21,6 +21,7 @@ import { useSession } from '../hooks/useSession';
 import { ADMIN_PAGES, PAGES } from '../utils/pages';
 import { AppearanceToggle } from './AppearanceToggle';
 import { AccountRow } from './AccountRow';
+import { Brand } from './Brand';
 import { ConversationHistory } from './ConversationHistory';
 
 const SIDEBAR_WIDTH = 272;
@@ -47,26 +48,8 @@ export function AppShell() {
 
   const sidebar = (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.125, px: 0.875, pb: 2.125 }}>
-        <Box
-          sx={{
-            display: 'grid',
-            placeItems: 'center',
-            width: 38,
-            height: 38,
-            borderRadius: '14px',
-            bgcolor: 'primary.main',
-            color: 'primary.contrastText',
-          }}
-        >
-          <Wallet size={19} />
-        </Box>
-        <Box>
-          <Typography sx={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.4px', lineHeight: 1.3 }}>
-            {t('common:app.name')}
-          </Typography>
-          <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{t('common:app.subtitle')}</Typography>
-        </Box>
+      <Box sx={{ px: 0.875, pb: 2.125 }}>
+        <Brand />
       </Box>
       <Button
         component={Link}
