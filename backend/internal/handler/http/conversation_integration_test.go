@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -107,8 +108,9 @@ type conversationDTO struct {
 }
 
 type messageDTO struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role      string        `json:"role"`
+	Content   string        `json:"content"`
+	Proposals []proposalDTO `json:"proposals"`
 }
 
 type chatEvent struct {
@@ -119,6 +121,7 @@ type chatEvent struct {
 	Conversation conversationDTO `json:"conversation"`
 	Code         string          `json:"code"`
 	Message      string          `json:"message"`
+	Proposal     *proposalDTO    `json:"proposal"`
 }
 
 // chatter is a member with working LLM settings and Consent.
@@ -227,7 +230,7 @@ func TestTheAgentAnswersFromTheMonthSummary(t *testing.T) {
 		t.Errorf("done = %+v", done)
 	}
 	asked := llm.asked()
-	if len(asked) != 2 || !asked[0].Stream || len(asked[0].Tools) != 9 {
+	if len(asked) != 2 || !asked[0].Stream || len(asked[0].Tools) != 13 {
 		t.Fatalf("requests = %+v", asked)
 	}
 	if first := asked[0].Messages; first[0].Role != "system" || first[len(first)-1].Content != "เดือนนี้ใช้ไปเท่าไหร่" {
@@ -237,8 +240,8 @@ func TestTheAgentAnswersFromTheMonthSummary(t *testing.T) {
 	if result.Role != "tool" || result.ToolCallID != "call-1" || !strings.Contains(result.Content, `"income":"30000.00"`) {
 		t.Errorf("tool result = %+v", result)
 	}
-	if got := u.messages(conversation.ID); len(got) != 2 || got[0] != (messageDTO{"user", "เดือนนี้ใช้ไปเท่าไหร่"}) ||
-		got[1] != (messageDTO{"assistant", "รายรับ 30,000"}) {
+	if got := u.messages(conversation.ID); len(got) != 2 || !reflect.DeepEqual(got[0], messageDTO{Role: "user", Content: "เดือนนี้ใช้ไปเท่าไหร่"}) ||
+		!reflect.DeepEqual(got[1], messageDTO{Role: "assistant", Content: "รายรับ 30,000"}) {
 		t.Errorf("stored = %+v", got)
 	}
 
@@ -389,7 +392,7 @@ func TestAFailingProviderEndsTheStreamWithALocalizedError(t *testing.T) {
 	if events[len(events)-1].Type != "error" {
 		t.Errorf("events = %+v", events)
 	}
-	if got := u.messages(conversation.ID); len(got) != 3 || got[2] != (messageDTO{"assistant", "half"}) {
+	if got := u.messages(conversation.ID); len(got) != 3 || !reflect.DeepEqual(got[2], messageDTO{Role: "assistant", Content: "half"}) {
 		t.Errorf("stored = %+v", got)
 	}
 }
@@ -441,7 +444,7 @@ func TestClosingTheConnectionStopsTheReplyAndKeepsThePart(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		got := u.messages(conversation.ID)
-		if len(got) == 2 && got[1] == (messageDTO{"assistant", "Hello "}) {
+		if len(got) == 2 && reflect.DeepEqual(got[1], messageDTO{Role: "assistant", Content: "Hello "}) {
 			return
 		}
 		if time.Now().After(deadline) {
@@ -476,7 +479,7 @@ func TestToolRoundsKeepTheirTextApartAndTheLastOneMustAnswer(t *testing.T) {
 	llm.next(again, again, again, again, say("enough"))
 	events := u.ask(conversation.ID, "two")
 	asked := llm.asked()
-	if !strings.HasSuffix(trail(events), "delta:enough | done:") || len(asked[len(asked)-1].Tools) != 0 || len(asked[len(asked)-2].Tools) != 9 {
+	if !strings.HasSuffix(trail(events), "delta:enough | done:") || len(asked[len(asked)-1].Tools) != 0 || len(asked[len(asked)-2].Tools) != 13 {
 		t.Errorf("events = %s", trail(events))
 	}
 }

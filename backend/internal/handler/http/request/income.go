@@ -2,7 +2,6 @@ package request
 
 import (
 	"strings"
-	"unicode"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -52,7 +51,7 @@ func nameAndAmountFields(name, amount *string, maxNameLength int) []domain.Field
 		}
 	}
 	if name != nil {
-		fail("name", textRule(strings.TrimSpace(*name), maxNameLength, unicode.IsControl))
+		fail("name", domain.TextRule(strings.TrimSpace(*name), maxNameLength))
 	}
 	if amount != nil {
 		switch _, ok := money.Parse(*amount); {

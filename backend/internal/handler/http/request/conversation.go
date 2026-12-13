@@ -2,7 +2,6 @@ package request
 
 import (
 	"strings"
-	"unicode"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
@@ -15,7 +14,7 @@ type ConversationTitle struct {
 
 // Validate returns one error per invalid field.
 func (t ConversationTitle) Validate() []domain.FieldError {
-	if rule := textRule(strings.TrimSpace(t.Title), entity.MaxConversationTitleLength, unicode.IsControl); rule != "" {
+	if rule := domain.TextRule(strings.TrimSpace(t.Title), entity.MaxConversationTitleLength); rule != "" {
 		return []domain.FieldError{{Field: "title", Rule: rule}}
 	}
 	return nil
@@ -28,9 +27,7 @@ type Message struct {
 
 // Validate returns one error per invalid field.
 func (m Message) Validate() []domain.FieldError {
-	// A message may run over several lines.
-	forbidden := func(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t' }
-	if rule := textRule(strings.TrimSpace(m.Content), entity.MaxMessageLength, forbidden); rule != "" {
+	if rule := domain.MultilineRule(strings.TrimSpace(m.Content), entity.MaxMessageLength); rule != "" {
 		return []domain.FieldError{{Field: "content", Rule: rule}}
 	}
 	return nil

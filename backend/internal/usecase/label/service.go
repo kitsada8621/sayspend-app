@@ -30,6 +30,15 @@ func (s *Service) List(ctx context.Context, userID string, page, pageSize int) (
 	return labels, total, nil
 }
 
+// FindByName returns the User's Label of a name, whatever its case.
+func (s *Service) FindByName(ctx context.Context, userID, name string) (entity.Label, bool, error) {
+	found, ok, err := s.labels.FindByName(ctx, userID, strings.TrimSpace(name))
+	if err != nil {
+		return entity.Label{}, false, fmt.Errorf("find label: %w", err)
+	}
+	return found, ok, nil
+}
+
 // Create adds a Label.
 func (s *Service) Create(ctx context.Context, userID, name string) (entity.Label, error) {
 	created, err := s.labels.Create(ctx, userID, strings.TrimSpace(name))

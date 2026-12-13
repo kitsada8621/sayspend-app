@@ -35,6 +35,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/proposal"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
@@ -109,13 +110,14 @@ func newServerOn(t *testing.T, databaseURL string, options ...serverOption) *ser
 	fixedCosts := fixedcost.NewService(postgres.NewFixedCostRepository(pool), clock)
 	categories := label.NewService(postgres.NewCategoryRepository(pool))
 	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
+	proposals := proposal.NewService(postgres.NewProposalRepository(pool), expenses, categories, paymentMethods, clock, now)
 	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, llmclient.NewClient(), chat.Readers{
 		Months: months, Expenses: expenses, FixedCosts: fixedCosts, Incomes: incomes,
 		Categories: categories, PaymentMethods: paymentMethods,
-	}, clock, now)
+	}, proposals, clock, now)
 	s.app = apihttp.NewApp(slog.New(slog.NewJSONHandler(s.logs, nil)), s.auth, user.NewService(postgres.NewUserRepository(pool), security.NewArgon2id()), links,
 		categories, paymentMethods, expenses, incomes, fixedCosts,
-		months, consents, llmSettings, conversations)
+		months, consents, llmSettings, conversations, proposals)
 	s.deactivate = func(email string) {
 		if _, err := pool.Exec(ctx, "UPDATE users SET status = 'deactivated' WHERE email = $1", email); err != nil {
 			t.Fatal(err)

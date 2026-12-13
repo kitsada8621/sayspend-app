@@ -17,29 +17,40 @@ interface Props {
   // The one being renamed, or null to add one. Kept after closing, for the closing animation.
   label: Label | null;
   onClose: () => void;
+  // Set to confirm a card with what is typed, in place of saving a label.
+  draft?: {
+    name: string;
+    isPending: boolean;
+    error: Error | null;
+    fieldErrors: Map<string, string>;
+    save: (name: string, done: () => void) => void;
+  };
 }
 
-export function LabelFormDialog({ open, kind, label, onClose }: Props) {
+export function LabelFormDialog({ open, kind, label, onClose, draft }: Props) {
   const { t } = useTranslation();
   const titleId = useId();
-  const save = useSaveLabel(kind);
+  const own = useSaveLabel(kind);
+  const save = draft ?? own;
   // Null until the User types, so that the field starts with the current name.
   const [typed, setTyped] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const name = typed ?? label?.name ?? '';
+  const name = typed ?? draft?.name ?? label?.name ?? '';
   const problem = submitted ? labelNameError(name) : null;
   const fieldError = problem ? t(problem) : save.fieldErrors.get('name');
 
   function submit(event: SyntheticEvent) {
     event.preventDefault();
     setSubmitted(true);
-    if (!labelNameError(name)) save.mutate({ id: label?.id, name }, { onSuccess: onClose });
+    if (labelNameError(name)) return;
+    if (draft) draft.save(name, onClose);
+    else own.mutate({ id: label?.id, name }, { onSuccess: onClose });
   }
 
   function reset() {
     setTyped(null);
     setSubmitted(false);
-    save.reset();
+    own.reset();
   }
 
   return (

@@ -28,7 +28,7 @@ const (
 	toolPageSize = 100
 )
 
-// The tools only read. None takes a User: that comes from the request alone.
+// The tools read, or propose a change the User has to confirm. None takes a User: that comes from the request alone.
 var tools = []Tool{
 	{
 		Name: toolMonthSummary,
@@ -91,6 +91,31 @@ var tools = []Tool{
 		Parameters:  object(map[string]any{"page": pageNumber()}),
 	},
 	{
+		Name: toolCreateExpense,
+		Description: "Proposes a new expense. The User sees a card and nothing is saved until they confirm it. " +
+			"A category that does not exist yet is created with it. A payment method has to exist.",
+		Parameters: object(expenseFields(nil), "name", "amount"),
+	},
+	{
+		Name: toolUpdateExpense,
+		Description: "Proposes a change to an expense. Give its id from list_expenses and only the fields that change. " +
+			"An empty category or paymentMethod removes it. Nothing is saved until the User confirms.",
+		Parameters: object(expenseFields(map[string]any{"id": text("From list_expenses")}), "id"),
+	},
+	{
+		Name:        toolCreateCategory,
+		Description: "Proposes a new expense category. Nothing is saved until the User confirms.",
+		Parameters:  object(map[string]any{"name": text("The new category")}, "name"),
+	},
+	{
+		Name:        toolUpdateCategory,
+		Description: "Proposes a new name for an expense category. Nothing is saved until the User confirms.",
+		Parameters: object(map[string]any{
+			"name":    text("The category as it is called now"),
+			"newName": text("What it should be called"),
+		}, "name", "newName"),
+	},
+	{
 		Name: toolSearch,
 		Description: "Searches the messages of the User's other conversations for a piece of text, ignoring " +
 			"case, newest first. It matches the exact characters, not the meaning, so search one short word " +
@@ -120,11 +145,16 @@ func text(description string) map[string]any {
 // badArguments is told to the model, which may then try again.
 var errBadArguments = errors.New("invalid arguments")
 
-// call runs a tool for userID, replying in conversationID, and returns what the model is told.
-func (s *Service) call(ctx context.Context, userID, conversationID string, call ToolCall) (string, error) {
+// call runs a tool for userID, replying in conversationID. It returns what the model is told,
+// and the Proposal to show when the tool made one.
+func (s *Service) call(ctx context.Context, userID, conversationID string, call ToolCall) (string, *entity.Proposal, error) {
 	var result any
 	var err error
+	var proposed *entity.Proposal
 	switch call.Name {
+	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory:
+		proposed, err = s.propose(ctx, userID, conversationID, call)
+		result = map[string]string{"result": "The User now sees a confirmation card. Nothing is saved until they confirm it."}
 	case toolMonthSummary:
 		result, err = s.monthSummary(ctx, userID, call.Arguments)
 	case toolListExpenses:
@@ -150,13 +180,13 @@ func (s *Service) call(ctx context.Context, userID, conversationID string, call 
 		result, err = map[string]string{"error": err.Error()}, nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("run tool %s: %w", call.Name, err)
+		return "", nil, fmt.Errorf("run tool %s: %w", call.Name, err)
 	}
 	raw, err := json.Marshal(result)
 	if err != nil {
-		return "", fmt.Errorf("encode tool result: %w", err)
+		return "", nil, fmt.Errorf("encode tool result: %w", err)
 	}
-	return string(raw), nil
+	return string(raw), proposed, nil
 }
 
 func arguments(raw string, into any) error {
@@ -267,6 +297,7 @@ func (s *Service) monthSummary(ctx context.Context, userID, raw string) (any, er
 }
 
 type listedExpense struct {
+	ID            string `json:"id"`
 	Name          string `json:"name"`
 	Amount        string `json:"amount"`
 	Date          string `json:"date"`
@@ -309,7 +340,7 @@ func (s *Service) listExpenses(ctx context.Context, userID, raw string) (any, er
 	listed := make([]listedExpense, len(found.Expenses))
 	for i, e := range found.Expenses {
 		listed[i] = listedExpense{
-			Name: e.Name, Amount: e.Amount.StringFixed(2), Date: e.Date.Format(time.DateOnly),
+			ID: e.ID, Name: e.Name, Amount: e.Amount.StringFixed(2), Date: e.Date.Format(time.DateOnly),
 			Category: name(e.Category), PaymentMethod: name(e.PaymentMethod), Paid: e.Paid,
 		}
 	}

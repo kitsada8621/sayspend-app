@@ -22,7 +22,7 @@ const foreignKeyViolation = "23503"
 
 // ExpenseRepository stores Expenses.
 type ExpenseRepository struct {
-	pool *pgxpool.Pool
+	pool querier
 }
 
 // NewExpenseRepository returns a repository of Expenses on pool.

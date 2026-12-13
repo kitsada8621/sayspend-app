@@ -27,8 +27,10 @@ const (
 
 // Message is one thing said in a Conversation.
 type Message struct {
-	ID        string
-	Role      string
-	Content   string
+	ID      string
+	Role    string
+	Content string
+	// Proposals are the cards a message of the agent shows.
+	Proposals []Proposal
 	CreatedAt time.Time
 }

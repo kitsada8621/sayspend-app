@@ -24,15 +24,20 @@ func NewConversation(c entity.Conversation) Conversation {
 
 // Message is a message as the API shows it.
 type Message struct {
-	ID        string    `json:"id"`
-	Role      string    `json:"role"`
-	Content   string    `json:"content"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID        string     `json:"id"`
+	Role      string     `json:"role"`
+	Content   string     `json:"content"`
+	Proposals []Proposal `json:"proposals,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
 }
 
 // NewMessage maps a message to its DTO.
 func NewMessage(m entity.Message) Message {
-	return Message{ID: m.ID, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt.UTC()}
+	var cards []Proposal
+	for _, p := range m.Proposals {
+		cards = append(cards, NewProposal(p))
+	}
+	return Message{ID: m.ID, Role: m.Role, Content: m.Content, Proposals: cards, CreatedAt: m.CreatedAt.UTC()}
 }
 
 // NewChatEvent maps an event to the data of one server-sent event, with localized texts.
@@ -42,6 +47,8 @@ func NewChatEvent(event chat.Event, acceptLanguage string) any {
 		return map[string]any{"type": event.Type, "status": event.Status}
 	case chat.EventDelta:
 		return map[string]any{"type": event.Type, "text": event.Text}
+	case chat.EventProposal:
+		return map[string]any{"type": event.Type, "proposal": NewProposal(*event.Proposal)}
 	case chat.EventDone:
 		return map[string]any{
 			"type": event.Type, "messageId": event.MessageID, "conversation": NewConversation(event.Conversation),

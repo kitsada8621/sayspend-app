@@ -84,8 +84,8 @@ export function useSendMessage() {
   const [starting, setStarting] = useState(false);
 
   // Adds to the cached messages what the server now has, without asking for it.
-  function append(id: string, role: ChatMessage['role'], content: string) {
-    const message = { id: `local-${++added}`, role, content, createdAt: new Date().toISOString() };
+  function append(id: string, role: ChatMessage['role'], content: string, proposals?: ChatMessage['proposals']) {
+    const message = { id: `local-${++added}`, role, content, proposals, createdAt: new Date().toISOString() };
     queryClient.setQueryData<InfiniteData<MessagePage, number>>(messagesKey(id), (data) => {
       const last = data?.pages.at(-1);
       if (!data || !last) return { pages: [{ messages: [message], page: 1, totalPages: 1 }], pageParams: [0] };
@@ -111,8 +111,8 @@ export function useSendMessage() {
             onAccepted(target);
             accepted();
           },
-          onFinished: (text) => {
-            if (text) append(target, 'assistant', text);
+          onFinished: (text, proposals) => {
+            if (text || proposals.length > 0) append(target, 'assistant', text, proposals);
             refreshList();
           },
         }).then(() => accepted(), refused);

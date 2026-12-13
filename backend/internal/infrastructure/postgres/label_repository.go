@@ -16,7 +16,7 @@ const uniqueViolation = "23505"
 
 // LabelRepository stores the Labels of one table.
 type LabelRepository struct {
-	pool *pgxpool.Pool
+	pool querier
 	// table is one of the constants below, never input, so it is safe in a statement.
 	table string
 }
@@ -48,6 +48,18 @@ func (r *LabelRepository) List(ctx context.Context, userID string, offset, limit
 		return nil, 0, err
 	}
 	return labels, total, nil
+}
+
+// FindByName returns a User's Label of a name. See label.Repository.
+func (r *LabelRepository) FindByName(ctx context.Context, userID, name string) (entity.Label, bool, error) {
+	var found entity.Label
+	// lower() on both sides, as the unique index on the name has it.
+	err := r.pool.QueryRow(ctx, "SELECT id, name FROM "+r.table+" WHERE user_id = $1 AND lower(name) = lower($2)",
+		userID, name).Scan(&found.ID, &found.Name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return entity.Label{}, false, nil
+	}
+	return found, err == nil, err
 }
 
 // Create inserts a Label. See label.Repository.

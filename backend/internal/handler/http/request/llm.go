@@ -3,7 +3,6 @@ package request
 import (
 	"net/url"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
@@ -36,11 +35,11 @@ func (s LLMSettings) Validate() []domain.FieldError {
 		fail("provider", "invalidValue")
 	}
 	fail("baseUrl", s.baseURLRule())
-	fail("model", textRule(strings.TrimSpace(s.Model), entity.MaxLLMModelLength, unicode.IsControl))
+	fail("model", domain.TextRule(strings.TrimSpace(s.Model), entity.MaxLLMModelLength))
 	if s.APIKey != nil {
 		// It travels in an HTTP header: printable ASCII without spaces.
 		unprintable := func(r rune) bool { return r <= ' ' || r > '~' }
-		fail("apiKey", textRule(*s.APIKey, entity.MaxLLMAPIKeyLength, unprintable))
+		fail("apiKey", domain.TextRuleFunc(*s.APIKey, entity.MaxLLMAPIKeyLength, unprintable))
 	}
 	return fields
 }

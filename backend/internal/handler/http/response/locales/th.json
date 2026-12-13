@@ -41,5 +41,7 @@
   "reason.llm_key_refused": "ผู้ให้บริการปฏิเสธ API key",
   "reason.llm_failed": "ผู้ให้บริการไม่รับคำขอ กรุณาตรวจสอบ Base URL และชื่อโมเดล",
   "reason.llm_not_configured": "กรุณาตั้งค่า LLM ก่อนใช้แชต",
+  "reason.proposal_resolved": "ข้อเสนอนี้ถูกยืนยันหรือยกเลิกไปแล้ว",
+  "reason.proposal_stale": "ข้อมูลที่ข้อเสนอนี้อ้างถึงไม่มีอยู่แล้ว กรุณาขอใหม่หรือกดยกเลิก",
   "reason.reply_streaming": "กำลังตอบข้อความก่อนหน้าอยู่"
 }

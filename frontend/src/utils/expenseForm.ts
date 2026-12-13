@@ -1,4 +1,5 @@
-import { NONE, type Expense, type ExpenseInput } from '../types/expense';
+import type { Proposal } from '../types/chat';
+import { NEW, NONE, type Expense, type ExpenseInput } from '../types/expense';
 import { today } from './date';
 import { lengthOf } from './lengthOf';
 import { isMoney } from './money';
@@ -29,12 +30,25 @@ export function expenseValues(expense: Expense | null): ExpenseValues {
   };
 }
 
+/** The form of an Expense as a card proposes it. */
+export function proposalValues({ after, newCategory }: Proposal): ExpenseValues {
+  return {
+    amount: after.amount ?? '',
+    name: after.name,
+    date: after.date ?? today(),
+    categoryId: newCategory ? NEW : (after.categoryId ?? NONE),
+    paymentMethodId: after.paymentMethodId ?? NONE,
+    paid: after.paid ?? false,
+    note: after.note ?? '',
+  };
+}
+
 export function expenseInput(values: ExpenseValues): ExpenseInput {
   return {
     name: values.name.trim(),
     amount: values.amount.trim(),
     date: values.date,
-    categoryId: values.categoryId === NONE ? null : values.categoryId,
+    categoryId: values.categoryId === NONE || values.categoryId === NEW ? null : values.categoryId,
     paymentMethodId: values.paymentMethodId === NONE ? null : values.paymentMethodId,
     paid: values.paid,
     note: values.note.trim() || null,

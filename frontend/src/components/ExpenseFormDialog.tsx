@@ -13,7 +13,7 @@ import { useId, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useSaveExpense } from '../hooks/useExpenses';
-import { NONE, type Expense } from '../types/expense';
+import { NEW, NONE, type Expense, type ExpenseInput } from '../types/expense';
 import type { Label } from '../types/label';
 import { expenseErrors, expenseInput, expenseValues, type ExpenseValues } from '../utils/expenseForm';
 
@@ -24,16 +24,30 @@ interface Props {
   categories: Label[];
   paymentMethods: Label[];
   onClose: () => void;
+  // Set to confirm a card with what is typed, in place of saving an Expense.
+  draft?: Draft;
+}
+
+interface Draft {
+  editing: boolean;
+  values: ExpenseValues;
+  // The Category the card would create.
+  newCategory?: string;
+  isPending: boolean;
+  error: Error | null;
+  fieldErrors: Map<string, string>;
+  save: (input: ExpenseInput, newCategory: string | undefined, done: () => void) => void;
 }
 
 // A dialog on a wide screen, a bottom sheet on a phone. The page remounts it for every
 // opening, so what was typed last time needs no reset.
-export function ExpenseFormDialog({ open, expense, categories, paymentMethods, onClose }: Props) {
+export function ExpenseFormDialog({ open, expense, categories, paymentMethods, onClose, draft }: Props) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const titleId = useId();
-  const save = useSaveExpense();
-  const [values, setValues] = useState(() => expenseValues(expense));
+  const own = useSaveExpense();
+  const save = draft ?? own;
+  const [values, setValues] = useState(() => draft?.values ?? expenseValues(expense));
   const [submitted, setSubmitted] = useState(false);
   const errors = expenseErrors(values);
 
@@ -43,7 +57,10 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
   function submit(event: SyntheticEvent) {
     event.preventDefault();
     setSubmitted(true);
-    if (errors.size === 0) save.mutate({ id: expense?.id, input: expenseInput(values) }, { onSuccess: onClose });
+    if (errors.size > 0) return;
+    const input = expenseInput(values);
+    if (draft) draft.save(input, values.categoryId === NEW ? draft.newCategory : undefined, onClose);
+    else own.mutate({ id: expense?.id, input }, { onSuccess: onClose });
   }
 
   // An amount is checked while it is typed, the rest once the User asks to save.
@@ -65,7 +82,14 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
     } as const;
   }
 
-  function choice(name: 'categoryId' | 'paymentMethodId', label: string, none: string, labels: Label[], current?: Label) {
+  function choice(
+    name: 'categoryId' | 'paymentMethodId',
+    label: string,
+    none: string,
+    labels: Label[],
+    current?: Label,
+    proposed?: string,
+  ) {
     // The label of the Expense stays a choice while the list is still loading.
     const options = current && !labels.some(({ id }) => id === current.id) ? [current, ...labels] : labels;
     const message = save.fieldErrors.get(name);
@@ -81,6 +105,7 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
         helperText={message}
       >
         <MenuItem value={NONE}>{none}</MenuItem>
+        {proposed && <MenuItem value={NEW}>{t('common:proposal.newCategory', { name: proposed })}</MenuItem>}
         {options.map((option) => (
           <MenuItem key={option.id} value={option.id}>
             {option.name}
@@ -92,7 +117,7 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
 
   const form = (
     <form noValidate onSubmit={submit}>
-      <DialogTitle id={titleId}>{t(expense ? 'common:expense.editTitle' : 'common:expense.add')}</DialogTitle>
+      <DialogTitle id={titleId}>{t(expense || draft?.editing ? 'common:expense.editTitle' : 'common:expense.add')}</DialogTitle>
       <DialogContent>
         {save.error && save.fieldErrors.size === 0 && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -106,7 +131,14 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
         />
         <TextField {...text('name', t('common:expense.name'))} />
         <TextField {...text('date', t('common:expense.date'))} type="date" slotProps={{ inputLabel: { shrink: true } }} />
-        {choice('categoryId', t('common:expense.category'), t('common:expense.noCategory'), categories, expense?.category)}
+        {choice(
+          'categoryId',
+          t('common:expense.category'),
+          t('common:expense.noCategory'),
+          categories,
+          expense?.category,
+          draft?.newCategory,
+        )}
         {choice(
           'paymentMethodId',
           t('common:expense.paymentMethod'),

@@ -1,7 +1,7 @@
 // The replies that are being streamed. They live outside the components, so that moving
 // between pages neither stops nor loses them.
 import { postMessage } from '../api/chat';
-import type { ChatStatus } from '../types/chat';
+import type { ChatStatus, Proposal } from '../types/chat';
 import { onSessionEnd } from './session';
 
 export interface Reply {
@@ -9,6 +9,7 @@ export interface Reply {
   accepted: boolean;
   status: ChatStatus;
   text: string;
+  proposals: Proposal[];
 }
 
 interface Running {
@@ -52,11 +53,11 @@ onSessionEnd(() => {
 export async function sendMessage(
   conversationId: string,
   content: string,
-  // onFinished gets what the model wrote, also when it was stopped or failed half way.
-  { onAccepted, onFinished }: { onAccepted: () => void; onFinished: (text: string) => void },
+  // onFinished gets what the model wrote and proposed, also when it was stopped or failed half way.
+  { onAccepted, onFinished }: { onAccepted: () => void; onFinished: (text: string, proposals: Proposal[]) => void },
 ) {
   const controller = new AbortController();
-  const current: Running = { reply: { accepted: false, status: 'thinking', text: '' }, controller };
+  const current: Running = { reply: { accepted: false, status: 'thinking', text: '', proposals: [] }, controller };
   const update = (changes: Partial<Reply>) => {
     current.reply = { ...current.reply, ...changes };
     notify();
@@ -83,6 +84,7 @@ export async function sendMessage(
     for await (const event of events) {
       if (event.type === 'status') update({ status: event.status });
       else if (event.type === 'delta') update({ text: current.reply.text + event.text });
+      else if (event.type === 'proposal') update({ proposals: [...current.reply.proposals, event.proposal] });
       else {
         ended = true;
         if (event.type === 'error') failure = event.message;
@@ -95,6 +97,6 @@ export async function sendMessage(
   }
   running.delete(conversationId);
   if (failure !== undefined) failures.set(conversationId, failure);
-  onFinished(current.reply.text);
+  onFinished(current.reply.text, current.reply.proposals);
   notify();
 }

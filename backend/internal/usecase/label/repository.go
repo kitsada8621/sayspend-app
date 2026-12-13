@@ -10,6 +10,8 @@ import (
 type Repository interface {
 	// List returns Labels ordered by name, and how many there are in all.
 	List(ctx context.Context, userID string, offset, limit int) ([]entity.Label, int, error)
+	// FindByName ignores case, and reports false when the User has no Label of that name.
+	FindByName(ctx context.Context, userID, name string) (entity.Label, bool, error)
 	// Create returns domain.ErrNameTaken when the User has a Label of that name.
 	Create(ctx context.Context, userID, name string) (entity.Label, error)
 	// Rename reports false when the User has no such Label, and returns domain.ErrNameTaken

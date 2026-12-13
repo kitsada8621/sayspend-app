@@ -4,8 +4,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -51,8 +49,7 @@ func (e Expense) parse() (expense.Input, []domain.FieldError) {
 	}
 	input := expense.Input{Name: strings.TrimSpace(e.Name), Paid: e.Paid}
 
-	// The database cannot store a NUL, and no name needs the other control characters.
-	fail("name", textRule(input.Name, entity.MaxExpenseNameLength, unicode.IsControl))
+	fail("name", domain.TextRule(input.Name, entity.MaxExpenseNameLength))
 
 	amount, ok := money.Parse(e.Amount)
 	input.Amount = amount
@@ -89,25 +86,9 @@ func (e Expense) parse() (expense.Input, []domain.FieldError) {
 		input.Note = strings.TrimSpace(*e.Note)
 	}
 	if input.Note != "" {
-		// A note may run over several lines.
-		fail("note", textRule(input.Note, entity.MaxExpenseNoteLength, func(r rune) bool {
-			return unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t'
-		}))
+		fail("note", domain.MultilineRule(input.Note, entity.MaxExpenseNoteLength))
 	}
 	return input, fields
-}
-
-// textRule names the rule a required text breaks, or nothing.
-func textRule(value string, maxLength int, forbidden func(rune) bool) string {
-	switch {
-	case value == "":
-		return "required"
-	case utf8.RuneCountInString(value) > maxLength:
-		return "maxLength"
-	case strings.ContainsFunc(value, forbidden):
-		return "invalidValue"
-	}
-	return ""
 }
 
 // parseDate reads YYYY-MM-DD. The database has no year 0.

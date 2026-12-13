@@ -13,11 +13,6 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
-// querier is what the pool and a transaction both do.
-type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
-
 // scheduleTables names where the periods and amount versions of an Income or a Fixed Cost
 // are kept. Its values are the constants below, never input, so they are safe in a statement.
 type scheduleTables struct {

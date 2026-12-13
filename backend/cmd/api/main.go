@@ -34,6 +34,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/usecase/link"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/llm"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/proposal"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/user"
 	"github.com/kitsada8621/sayspend-app/migrations"
 )
@@ -120,10 +121,12 @@ func run(logger *slog.Logger) error {
 	fixedCostService := fixedcost.NewService(fixedCosts, clock)
 	categories := label.NewService(postgres.NewCategoryRepository(pool))
 	paymentMethods := label.NewService(postgres.NewPaymentMethodRepository(pool))
+	proposals := proposal.NewService(postgres.NewProposalRepository(pool), expenseService, categories, paymentMethods,
+		clock, time.Now)
 	conversations := chat.NewService(postgres.NewConversationRepository(pool), llmSettings, models, chat.Readers{
 		Months: months, Expenses: expenseService, FixedCosts: fixedCostService, Incomes: incomeService,
 		Categories: categories, PaymentMethods: paymentMethods,
-	}, clock, time.Now)
+	}, proposals, clock, time.Now)
 	app := apihttp.NewApp(logger, service, user.NewService(users, hasher),
 		link.NewService(postgres.NewLinkRepository(pool), hasher, time.Now, links),
 		categories,
@@ -134,7 +137,8 @@ func run(logger *slog.Logger) error {
 		months,
 		consents,
 		llmSettings,
-		conversations)
+		conversations,
+		proposals)
 	return app.Listen(listenAddress, fiber.ListenConfig{
 		GracefulContext:       ctx,
 		DisableStartupMessage: true,

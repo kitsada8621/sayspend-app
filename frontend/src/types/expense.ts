@@ -27,6 +27,8 @@ export interface ExpenseInput {
 
 /** The value of a filter or a field that means "without one". */
 export const NONE = 'none';
+/** The Category a card proposes, which does not exist yet. */
+export const NEW = 'new';
 
 export interface ExpenseFilter {
   // YYYY-MM, used while there is no range.

@@ -185,7 +185,8 @@
       "required": "This field is required",
       "tooLong": "This value is too long",
       "amount": "Enter an amount greater than 0 with at most 2 decimals"
-    }
+    },
+    "status": "Status"
   },
   "summary": {
     "income": "Income",
@@ -333,6 +334,26 @@
     "error": {
       "required": "This field is required",
       "tooLong": "This value is too long"
+    }
+  },
+  "proposal": {
+    "title": {
+      "expense": {
+        "create": "Add Expense",
+        "update": "Edit Expense"
+      },
+      "category": {
+        "create": "Add Category",
+        "update": "Edit Category"
+      }
+    },
+    "newCategory": "New category: {{name}}",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "status": {
+      "confirmed": "Saved",
+      "cancelled": "Cancelled"
     }
   }
 }

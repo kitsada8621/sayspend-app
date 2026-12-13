@@ -104,7 +104,10 @@ func (r *ConversationRepository) Messages(ctx context.Context, userID, id string
 		return nil, 0, err
 	}
 	found, err := pgx.CollectRows(rows, scanMessage)
-	return found, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	return found, total, r.addProposals(ctx, userID, found)
 }
 
 // Recent returns the last messages, oldest first. See chat.Repository.
@@ -115,8 +118,11 @@ func (r *ConversationRepository) Recent(ctx context.Context, userID, id string, 
 		return nil, err
 	}
 	found, err := pgx.CollectRows(rows, scanMessage)
+	if err != nil {
+		return nil, err
+	}
 	slices.Reverse(found)
-	return found, err
+	return found, r.addProposals(ctx, userID, found)
 }
 
 // strpos takes the text as it is, where LIKE would read % and _ in it as wildcards. No btree
@@ -158,9 +164,19 @@ func (r *ConversationRepository) Add(ctx context.Context, userID, id string, mes
 		if err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx,
+		err = tx.QueryRow(ctx,
 			"INSERT INTO messages (conversation_id, role, content, created_at) VALUES ($1, $2, $3, $4) RETURNING id",
 			id, message.Role, message.Content, message.CreatedAt).Scan(&messageID)
+		if err != nil || len(message.Proposals) == 0 {
+			return err
+		}
+		ids := make([]string, len(message.Proposals))
+		for i, p := range message.Proposals {
+			ids[i] = p.ID
+		}
+		_, err = tx.Exec(ctx, "UPDATE proposals SET message_id = $1 WHERE id = ANY($2) AND conversation_id = $3 AND user_id = $4",
+			messageID, ids, id, userID)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", entity.Conversation{}, false, nil
