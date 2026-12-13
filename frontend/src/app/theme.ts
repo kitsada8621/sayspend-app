@@ -50,6 +50,8 @@ const TOUCH_TARGET = 44;
 const DESKTOP_BUTTON = 36;
 const DESKTOP_ROW = 38;
 const DESKTOP_ICON = 18;
+// A field is 37px high: its 23px line of text between these paddings.
+const DESKTOP_FIELD_PADDING = 7;
 
 function sized(theme: Theme, desktop: number) {
   return {
@@ -218,6 +220,39 @@ export const theme = createTheme({
         root: ({ theme }) => ({
           ...sized(theme, DESKTOP_BUTTON),
           '&:hover': { backgroundColor: theme.vars!.palette.background.raised },
+        }),
+      },
+    },
+    // Fields take the mockup's height on larger screens. A phone keeps MUI's, which is above 44px.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.up('sm')]: {
+            '&.MuiInputBase-multiline': { paddingTop: DESKTOP_FIELD_PADDING, paddingBottom: DESKTOP_FIELD_PADDING },
+          },
+        }),
+        input: ({ theme }) => ({
+          [theme.breakpoints.up('sm')]: {
+            '&:not(textarea)': {
+              paddingTop: DESKTOP_FIELD_PADDING,
+              paddingBottom: DESKTOP_FIELD_PADDING,
+            },
+          },
+        }),
+      },
+    },
+    // The label of an empty field sits in its middle.
+    MuiInputLabel: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          variants: [
+            {
+              props: { variant: 'outlined', shrink: false },
+              style: {
+                [theme.breakpoints.up('sm')]: { transform: `translate(14px, ${DESKTOP_FIELD_PADDING}px) scale(1)` },
+              },
+            },
+          ],
         }),
       },
     },
