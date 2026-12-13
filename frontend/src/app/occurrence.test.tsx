@@ -155,7 +155,8 @@ describe.each(['th', 'en'] as const)('the Fixed Cost checklist in %s', (language
     const checklist = await open();
 
     const [loan, electricity] = await checklist.findAllByRole('listitem');
-    expect(within(loan).getByTestId('status-pill').textContent).toBe(text.statusPaid);
+    // The app keeps one query cache, so the list of an earlier test shows until this one arrives.
+    await waitFor(() => expect(within(loan).getByTestId('status-pill').textContent).toBe(text.statusPaid));
     expect(within(electricity).getByTestId('status-pill').textContent).toBe(text.statusUnpaid);
   });
 
