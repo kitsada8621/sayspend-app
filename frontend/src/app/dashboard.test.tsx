@@ -23,6 +23,7 @@ vi.mock('echarts/core', () => ({
 }));
 
 interface Drawn {
+  tooltip: { backgroundColor?: string; textStyle?: { color?: string }; axisPointer?: { lineStyle: { color: string } } };
   series: { type: string; data: unknown[] }[];
   xAxis?: { data: string[] };
 }
@@ -171,6 +172,22 @@ describe.each(['th', 'en'] as const)('the Dashboard in %s', (language) => {
     const primary = dark ? '#A78BFA' : '#8B5CF6';
     await waitFor(() => expect(JSON.stringify(chart(text.bars))).toContain(primary));
     expect(JSON.stringify(chart(text.pie))).toContain(primary);
+  });
+
+  it.each([
+    [false, '#F5F2FA', '#2E294E', '#655E85'],
+    [true, '#1F1C30', '#F4F3FA', '#ABA4C7'],
+  ])('draws the tooltips of the charts on the theme surface (dark: %s)', async (dark, surface, ink, muted) => {
+    setViewport({ width: 1280, dark });
+    await open();
+
+    await screen.findByTestId('dashboard-cards');
+    for (const name of [text.pie, text.bars]) {
+      await waitFor(() => expect(chart(name)?.tooltip.backgroundColor).toBe(surface));
+      expect(chart(name)!.tooltip.textStyle?.color).toBe(ink);
+    }
+    // The line that follows the pointer across the bars.
+    expect(chart(text.bars)!.tooltip.axisPointer?.lineStyle.color).toBe(muted);
   });
 
   it("shows the server's message when it fails", async () => {

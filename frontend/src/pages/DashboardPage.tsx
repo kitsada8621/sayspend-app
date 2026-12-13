@@ -24,9 +24,9 @@ export function DashboardPage() {
 
   return (
     <Stack spacing={2}>
-      <Box>
+      <Card sx={{ p: 0.5, alignSelf: 'flex-start' }}>
         <MonthNavigator month={month} onChange={setMonth} />
-      </Box>
+      </Card>
       {dashboard.error && <Alert severity="error">{dashboard.error.message}</Alert>}
       {dashboard.isFetching && <LinearProgress aria-label={t('common:loading')} />}
       {data && (
@@ -35,10 +35,15 @@ export function DashboardPage() {
             {CARDS.map((total) => (
               <Card key={total}>
                 <CardContent sx={{ '&:last-child': { pb: 2 } }}>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     {t(`common:summary.${total}`)}
                   </Typography>
-                  <Typography variant="h5" component="p" sx={{ overflowWrap: 'anywhere' }}>
+                  {/* Spending is money going out, shown in the danger color. */}
+                  <Typography
+                    variant="h5"
+                    component="p"
+                    sx={{ fontWeight: 700, overflowWrap: 'anywhere', color: total === 'spending' ? 'error.main' : undefined }}
+                  >
                     {formatMoney(data.summary[total], i18n.language)}
                   </Typography>
                 </CardContent>
@@ -48,19 +53,19 @@ export function DashboardPage() {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
             <Card>
               <CardContent>
-                <Typography variant="h6" component="h2">
+                <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700, mb: 1 }}>
                   {t('common:dashboard.pie')}
                 </Typography>
                 {data.pie.length ? (
                   <SpendingPie slices={data.pie} label={t('common:dashboard.pie')} />
                 ) : (
-                  <Typography color="text.secondary">{t('common:dashboard.empty')}</Typography>
+                  <Typography sx={{ color: 'text.secondary' }}>{t('common:dashboard.empty')}</Typography>
                 )}
               </CardContent>
             </Card>
             <Card>
               <CardContent>
-                <Typography variant="h6" component="h2">
+                <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700, mb: 1 }}>
                   {t('common:dashboard.bars')}
                 </Typography>
                 <MonthBars bars={data.bars} label={t('common:dashboard.bars')} />

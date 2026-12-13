@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box';
 import { darken, lighten } from '@mui/material/styles';
-import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 import type { PieSlice } from '../types/dashboard';
 import { formatMoney, formatPercent } from '../utils/format';
@@ -47,17 +46,28 @@ export function SpendingPie({ slices, label }: { slices: PieSlice[]; label: stri
   return (
     <>
       <EChart option={option} label={label} height={240} />
-      <Box component="ul" aria-label={label} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {/* Label and value rows, a line between each. */}
+      <Box
+        component="ul"
+        aria-label={label}
+        sx={{ listStyle: 'none', m: 0, p: 0, fontSize: 13, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}
+      >
         {items.map((item) => (
           <Box
             component="li"
             key={item.category?.id ?? item.kind}
-            sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, py: 0.5 }}
+            sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, py: 1 }}
           >
             <Box aria-hidden sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: item.color, flexShrink: 0 }} />
-            <Typography sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.name}</Typography>
-            <Typography>{formatMoney(item.amount, i18n.language)}</Typography>
-            <Typography color="text.secondary">{formatPercent(item.percent, i18n.language)}</Typography>
+            <Box component="span" sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere', color: 'text.secondary' }}>
+              {item.name}
+            </Box>
+            <Box component="span" sx={{ fontWeight: 600 }}>
+              {formatMoney(item.amount, i18n.language)}
+            </Box>
+            <Box component="span" sx={{ color: 'text.secondary' }}>
+              {formatPercent(item.percent, i18n.language)}
+            </Box>
           </Box>
         ))}
       </Box>

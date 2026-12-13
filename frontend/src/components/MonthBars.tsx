@@ -20,7 +20,11 @@ export function MonthBars({ bars, label }: { bars: MonthBar[]; label: string }) 
     data: bars.map((bar) => Number(bar[total])),
   }));
   const option = {
-    tooltip: { trigger: 'axis', valueFormatter: (value: number) => formatMoney(String(value), i18n.language) },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { lineStyle: text },
+      valueFormatter: (value: number) => formatMoney(String(value), i18n.language),
+    },
     legend: { bottom: 0, textStyle: text },
     grid: { left: 0, right: 0, top: 16, bottom: 40, containLabel: true },
     xAxis: {
