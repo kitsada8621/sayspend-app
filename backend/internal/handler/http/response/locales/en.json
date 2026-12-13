@@ -43,5 +43,6 @@
   "reason.llm_not_configured": "Set up the LLM before chatting",
   "reason.proposal_resolved": "This proposal has already been confirmed or cancelled",
   "reason.proposal_stale": "What this proposal refers to no longer exists. Ask for it again, or cancel",
+  "reason.second_confirmation_required": "A delete has to be confirmed a second time",
   "reason.reply_streaming": "The previous reply is still being written"
 }

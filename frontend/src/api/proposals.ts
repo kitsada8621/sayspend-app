@@ -1,8 +1,8 @@
-import type { Proposal, ProposalEdit } from '../types/chat';
+import type { Proposal, ProposalConfirmation } from '../types/chat';
 import { jsonBody, request } from './client';
 
-export function postProposalConfirm(id: string, edit?: ProposalEdit) {
-  return request<Proposal>(`/proposals/${id}/confirm`, edit ? jsonBody('POST', edit) : { method: 'POST' });
+export function postProposalConfirm(id: string, body?: ProposalConfirmation) {
+  return request<Proposal>(`/proposals/${id}/confirm`, body ? jsonBody('POST', body) : { method: 'POST' });
 }
 
 export function postProposalCancel(id: string) {

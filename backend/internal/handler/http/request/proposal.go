@@ -22,7 +22,11 @@ type ConfirmProposal struct {
 func (ConfirmProposal) Validate() []domain.FieldError { return nil }
 
 // Edit reads After as the input of the entity of the Proposal. It is nil without one.
-func (b ConfirmProposal) Edit(of string) (*proposal.Edit, error) {
+func (b ConfirmProposal) Edit(of, action string) (*proposal.Edit, error) {
+	// A delete has nothing to edit.
+	if action == entity.ActionDelete && len(b.After) > 0 {
+		return nil, &domain.Error{Code: domain.CodeBadRequest}
+	}
 	if len(b.After) == 0 || string(b.After) == "null" {
 		if b.NewCategory != nil {
 			return nil, &domain.Error{Code: domain.CodeBadRequest}

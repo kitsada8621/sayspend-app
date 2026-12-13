@@ -340,26 +340,32 @@
     "title": {
       "expense": {
         "create": "Add Expense",
-        "update": "Edit Expense"
+        "update": "Edit Expense",
+        "delete": "Delete Expense"
       },
       "category": {
         "create": "Add Category",
-        "update": "Edit Category"
+        "update": "Edit Category",
+        "delete": "Delete Category"
       },
       "occurrence": {
-        "update": "Edit Occurrence"
+        "update": "Edit Occurrence",
+        "delete": "Clear Occurrence record"
       },
       "fixedCost": {
         "create": "Add Fixed cost",
-        "update": "Edit Fixed cost"
+        "update": "Edit Fixed cost",
+        "delete": "Delete Fixed cost"
       },
       "income": {
         "create": "Add Income",
-        "update": "Edit Income"
+        "update": "Edit Income",
+        "delete": "Delete Income"
       },
       "paymentMethod": {
         "create": "Add Payment Method",
-        "update": "Edit Payment Method"
+        "update": "Edit Payment Method",
+        "delete": "Delete Payment Method"
       }
     },
     "newCategory": "New category: {{name}}",
@@ -368,12 +374,16 @@
     "cancel": "Cancel",
     "status": {
       "confirmed": "Saved",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "deleted": "Deleted"
     },
     "month": "Month",
     "installments": "Installments",
     "noEnd": "No end",
     "estimate": "Use the estimate ({{amount}})",
-    "estimatedAmount": "Estimated amount"
+    "estimatedAmount": "Estimated amount",
+    "delete": "Delete",
+    "confirmDelete": "Confirm delete",
+    "deleteWarning": "Do you really want to delete this? It cannot be undone."
   }
 }

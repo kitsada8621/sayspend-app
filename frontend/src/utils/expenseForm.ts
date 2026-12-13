@@ -31,7 +31,7 @@ export function expenseValues(expense: Expense | null): ExpenseValues {
 }
 
 /** The form of an Expense as a card proposes it. */
-export function proposalValues({ after, newCategory }: Proposal): ExpenseValues {
+export function proposalValues({ after = {}, newCategory }: Proposal): ExpenseValues {
   return {
     amount: after.amount ?? '',
     name: after.name ?? '',

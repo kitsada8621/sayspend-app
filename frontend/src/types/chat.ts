@@ -32,11 +32,12 @@ export interface ProposalValues {
 export interface Proposal {
   id: string;
   entity: 'expense' | 'occurrence' | 'fixedCost' | 'income' | 'category' | 'paymentMethod';
-  action: 'create' | 'update';
+  action: 'create' | 'update' | 'delete';
   status: 'pending' | 'confirmed' | 'cancelled';
   requiresSecondConfirmation: boolean;
   targets?: { id: string; before: ProposalValues & { category?: Label; paymentMethod?: Label } }[];
-  after: ProposalValues & { categoryId?: string; paymentMethodId?: string };
+  // A delete has none: it lists its targets only.
+  after?: ProposalValues & { categoryId?: string; paymentMethodId?: string };
   newCategory?: { name: string };
   resolvedAt?: string;
 }
@@ -46,6 +47,9 @@ export interface ProposalEdit {
   after: ExpenseInput | RecurringInput | OccurrenceChanges | { name: string };
   newCategory?: { name: string };
 }
+
+/** The body that confirms a Proposal: what the User edited, or the second yes to a delete. */
+export type ProposalConfirmation = ProposalEdit | { secondConfirmation: true };
 
 export interface ChatMessage {
   id: string;

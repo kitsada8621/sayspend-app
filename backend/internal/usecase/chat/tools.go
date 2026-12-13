@@ -12,6 +12,7 @@ import (
 	"github.com/kitsada8621/sayspend-app/internal/domain/money"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/proposal"
 )
 
 const (
@@ -167,6 +168,24 @@ var tools = []Tool{
 			"paid":         map[string]any{"type": "boolean"},
 		}, "fixedCostId"),
 	},
+	deleteTool(toolDeleteExpense, "expenses", "ids", "From list_expenses"),
+	deleteTool(toolDeleteFixedCost, "Fixed Costs, which keep counting in the months up to the current one",
+		"ids", "From list_fixed_costs"),
+	deleteTool(toolDeleteIncome, "Incomes, which keep counting in the months before the current one",
+		"ids", "From list_incomes"),
+	deleteTool(toolDeleteCategory, "expense categories, whose expenses are kept without a category",
+		"names", "Category names"),
+	deleteTool(toolDeletePaymentMethod, "payment methods, whose expenses are kept without one",
+		"names", "Payment method names"),
+	{
+		Name: toolDeleteOccurrence,
+		Description: "Proposes to clear what is recorded for Occurrences of one month: the actual amount goes " +
+			"back to the estimate and the Paid Status to unpaid. " + deleteRule,
+		Parameters: object(map[string]any{
+			"fixedCostIds": list("From list_occurrences"),
+			"month":        text("YYYY-MM. Leave out for the current month."),
+		}, "fixedCostIds"),
+	},
 	{
 		Name: toolSearch,
 		Description: "Searches the messages of the User's other conversations for a piece of text, ignoring " +
@@ -178,6 +197,24 @@ var tools = []Tool{
 			"page": pageNumber(),
 		}, "text"),
 	},
+}
+
+const deleteRule = "All of them are listed on one card, and nothing is deleted until the User confirms twice."
+
+// deleteTool proposes to delete records of one kind, listed in the argument field.
+func deleteTool(name, what, field, description string) Tool {
+	return Tool{
+		Name:        name,
+		Description: "Proposes to delete " + what + ". " + deleteRule,
+		Parameters:  object(map[string]any{field: list(description)}, field),
+	}
+}
+
+func list(description string) map[string]any {
+	return map[string]any{
+		"type": "array", "items": map[string]any{"type": "string"}, "description": description,
+		"minItems": 1, "maxItems": proposal.MaxDeleteTargets,
+	}
 }
 
 func pageNumber() map[string]any { return map[string]any{"type": "integer", "minimum": 1} }
@@ -220,7 +257,9 @@ func (s *Service) call(ctx context.Context, userID, conversationID string, call 
 	switch call.Name {
 	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory,
 		toolCreatePaymentMethod, toolUpdatePaymentMethod, toolCreateFixedCost, toolUpdateFixedCost,
-		toolCreateIncome, toolUpdateIncome, toolUpdateOccurrence:
+		toolCreateIncome, toolUpdateIncome, toolUpdateOccurrence,
+		toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,
+		toolDeleteIncome, toolDeleteOccurrence:
 		proposed, err = s.propose(ctx, userID, conversationID, call)
 		result = map[string]string{"result": "The User now sees a confirmation card. Nothing is saved until they confirm it."}
 	case toolMonthSummary:

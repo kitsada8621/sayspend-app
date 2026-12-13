@@ -35,11 +35,11 @@ func (h proposalHandler) confirm(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	edit, err := body.Edit(found.Entity)
+	edit, err := body.Edit(found.Entity, found.Action)
 	if err != nil {
 		return err
 	}
-	confirmed, err := h.proposals.Confirm(c.Context(), userID, id, edit)
+	confirmed, err := h.proposals.Confirm(c.Context(), userID, id, edit, body.SecondConfirmation)
 	if err != nil {
 		return err
 	}

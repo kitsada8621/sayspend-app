@@ -65,10 +65,17 @@ func (s *Service) Get(ctx context.Context, userID, id string) (entity.Proposal, 
 }
 
 // Confirm applies a pending Proposal, checked against the records as they are now. edit is
-// nil to apply it as proposed. When it cannot be applied it stays pending.
-func (s *Service) Confirm(ctx context.Context, userID, id string, edit *Edit) (entity.Proposal, error) {
+// nil to apply it as proposed. A delete is applied only with secondConfirmation. When it
+// cannot be applied it stays pending.
+func (s *Service) Confirm(ctx context.Context, userID, id string, edit *Edit, secondConfirmation bool) (entity.Proposal, error) {
 	return s.resolve(ctx, userID, id, func(p entity.Proposal, records Records) (entity.Proposal, error) {
 		p.Status = entity.ProposalConfirmed
+		if p.RequiresSecondConfirmation() {
+			if !secondConfirmation {
+				return p, &domain.Error{Code: domain.CodeBusinessRule, Reason: "second_confirmation_required"}
+			}
+			return p, s.applyDelete(ctx, userID, p, records)
+		}
 		// The same services and rules as the forms, on the records of this transaction.
 		switch p.Entity {
 		case entity.ProposalExpense:

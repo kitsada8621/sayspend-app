@@ -31,6 +31,13 @@ const (
 	toolCreateIncome        = "propose_create_income"
 	toolUpdateIncome        = "propose_update_income"
 	toolUpdateOccurrence    = "propose_update_occurrence"
+
+	toolDeleteExpense       = "propose_delete_expense"
+	toolDeleteCategory      = "propose_delete_category"
+	toolDeletePaymentMethod = "propose_delete_payment_method"
+	toolDeleteFixedCost     = "propose_delete_fixed_cost"
+	toolDeleteIncome        = "propose_delete_income"
+	toolDeleteOccurrence    = "propose_delete_occurrence"
 )
 
 // The database refuses anything else as an id.
@@ -57,6 +64,9 @@ func (s *Service) propose(ctx context.Context, userID, conversationID string, ca
 	var proposed entity.Proposal
 	var err error
 	switch call.Name {
+	case toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,
+		toolDeleteIncome, toolDeleteOccurrence:
+		proposed, err = s.proposeDelete(ctx, userID, conversationID, call)
 	case toolCreateExpense, toolUpdateExpense:
 		proposed, err = s.proposeExpense(ctx, userID, conversationID, call)
 	case toolCreateCategory, toolUpdateCategory, toolCreatePaymentMethod, toolUpdatePaymentMethod:
@@ -70,7 +80,7 @@ func (s *Service) propose(ctx context.Context, userID, conversationID string, ca
 	if slices.ContainsFunc([]error{
 		proposal.ErrUnknownExpense, proposal.ErrUnknownCategory, proposal.ErrUnknownPaymentMethod,
 		proposal.ErrUnknownFixedCost, proposal.ErrUnknownIncome, proposal.ErrNoOccurrence,
-		proposal.ErrNameTaken, proposal.ErrNothingChanges, proposal.ErrInvalidValue,
+		proposal.ErrNameTaken, proposal.ErrNothingChanges, proposal.ErrInvalidValue, proposal.ErrDeleteCount,
 	}, func(known error) bool { return errors.Is(err, known) }) {
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
 	}
@@ -202,8 +212,58 @@ func (s *Service) proposeOccurrence(ctx context.Context, userID, conversationID,
 	return s.proposals.ProposeOccurrence(ctx, userID, conversationID, args.FixedCostID, month, change)
 }
 
+func (s *Service) proposeDelete(ctx context.Context, userID, conversationID string, call ToolCall) (entity.Proposal, error) {
+	var args struct {
+		IDs, Names, FixedCostIDs []string
+		Month                    string
+	}
+	if err := arguments(call.Arguments, &args); err != nil {
+		return entity.Proposal{}, err
+	}
+	var kind string
+	var keys []string
+	var unknown error
+	switch call.Name {
+	case toolDeleteCategory:
+		return s.proposals.ProposeDelete(ctx, userID, conversationID, entity.ProposalCategory, args.Names)
+	case toolDeletePaymentMethod:
+		return s.proposals.ProposeDelete(ctx, userID, conversationID, entity.ProposalPaymentMethod, args.Names)
+	case toolDeleteExpense:
+		kind, keys, unknown = entity.ProposalExpense, args.IDs, proposal.ErrUnknownExpense
+	case toolDeleteFixedCost:
+		kind, keys, unknown = entity.ProposalFixedCost, args.IDs, proposal.ErrUnknownFixedCost
+	case toolDeleteIncome:
+		kind, keys, unknown = entity.ProposalIncome, args.IDs, proposal.ErrUnknownIncome
+	case toolDeleteOccurrence:
+		keys, unknown = args.FixedCostIDs, proposal.ErrNoOccurrence
+	}
+	if slices.ContainsFunc(keys, func(id string) bool { return !uuidShape.MatchString(id) }) {
+		return entity.Proposal{}, unknown
+	}
+	if call.Name != toolDeleteOccurrence {
+		return s.proposals.ProposeDelete(ctx, userID, conversationID, kind, keys)
+	}
+	var month *valueobject.Month
+	if args.Month != "" {
+		wanted, err := parseMonth(args.Month)
+		if err != nil {
+			return entity.Proposal{}, err
+		}
+		month = &wanted
+	}
+	return s.proposals.ProposeClearOccurrences(ctx, userID, conversationID, month, keys)
+}
+
 // cardNote tells the model what an earlier message of its showed, and what became of it.
 func cardNote(p entity.Proposal) string {
+	if p.Action == entity.ActionDelete {
+		names := make([]string, len(p.Deletes))
+		for i, t := range p.Deletes {
+			names[i] = t.Values.Name
+		}
+		return fmt.Sprintf("(A confirmation card was shown to delete %s records %q. Its status: %s.)",
+			p.Entity, strings.Join(names, ", "), p.Status)
+	}
 	what := p.After.Name
 	switch p.Entity {
 	case entity.ProposalExpense:

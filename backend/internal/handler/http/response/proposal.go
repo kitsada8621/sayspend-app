@@ -14,7 +14,7 @@ type Proposal struct {
 	Status                     string           `json:"status"`
 	RequiresSecondConfirmation bool             `json:"requiresSecondConfirmation"`
 	Targets                    []ProposalTarget `json:"targets,omitempty"`
-	After                      any              `json:"after"`
+	After                      any              `json:"after,omitempty"`
 	NewCategory                *proposedName    `json:"newCategory,omitempty"`
 	ResolvedAt                 *time.Time       `json:"resolvedAt,omitempty"`
 }
@@ -99,9 +99,27 @@ func recordValues(kind string, v entity.ProposedValues, before bool) any {
 	return proposedName{Name: v.Name}
 }
 
+func labelOf(l *entity.Label) (*Label, string) {
+	if l == nil {
+		return nil, ""
+	}
+	mapped := NewLabel(*l)
+	return &mapped, l.ID
+}
+
+func expenseValuesBefore(v entity.ProposedValues) expenseBefore {
+	category, _ := labelOf(v.Category)
+	method, _ := labelOf(v.PaymentMethod)
+	return expenseBefore{
+		Name: v.Name, Amount: v.Amount.StringFixed(2), Date: v.Date.Format(time.DateOnly),
+		Category: category, PaymentMethod: method, Paid: v.Paid, Note: v.Note,
+	}
+}
+
 // NewProposal maps a Proposal to its DTO.
 func NewProposal(p entity.Proposal) Proposal {
 	card := Proposal{ID: p.ID, Entity: p.Entity, Action: p.Action, Status: p.Status}
+	card.RequiresSecondConfirmation = p.RequiresSecondConfirmation()
 	if p.ResolvedAt != nil {
 		at := p.ResolvedAt.UTC()
 		card.ResolvedAt = &at
@@ -109,12 +127,20 @@ func NewProposal(p entity.Proposal) Proposal {
 	if p.NewCategory != "" {
 		card.NewCategory = &proposedName{Name: p.NewCategory}
 	}
-	label := func(l *entity.Label) (*Label, string) {
-		if l == nil {
-			return nil, ""
+	if p.Action == entity.ActionDelete {
+		for _, t := range p.Deletes {
+			id, before := t.ID, any(nil)
+			if p.Entity == entity.ProposalExpense {
+				before = expenseValuesBefore(t.Values)
+			} else {
+				before = recordValues(p.Entity, t.Values, true)
+			}
+			if p.Entity == entity.ProposalOccurrence {
+				id += ":" + t.Values.Month.String()
+			}
+			card.Targets = append(card.Targets, ProposalTarget{ID: id, Before: before})
 		}
-		mapped := NewLabel(*l)
-		return &mapped, l.ID
+		return card
 	}
 	var before any
 	targetID := p.TargetID
@@ -127,19 +153,14 @@ func NewProposal(p entity.Proposal) Proposal {
 			targetID += ":" + p.After.Month.String()
 		}
 	} else {
-		_, categoryID := label(p.After.Category)
-		_, methodID := label(p.After.PaymentMethod)
+		_, categoryID := labelOf(p.After.Category)
+		_, methodID := labelOf(p.After.PaymentMethod)
 		card.After = expenseAfter{
 			Name: p.After.Name, Amount: p.After.Amount.StringFixed(2), Date: p.After.Date.Format(time.DateOnly),
 			CategoryID: categoryID, PaymentMethodID: methodID, Paid: p.After.Paid, Note: p.After.Note,
 		}
-		if b := p.Before; b != nil {
-			category, _ := label(b.Category)
-			method, _ := label(b.PaymentMethod)
-			before = expenseBefore{
-				Name: b.Name, Amount: b.Amount.StringFixed(2), Date: b.Date.Format(time.DateOnly),
-				Category: category, PaymentMethod: method, Paid: b.Paid, Note: b.Note,
-			}
+		if p.Before != nil {
+			before = expenseValuesBefore(*p.Before)
 		}
 	}
 	if before != nil {

@@ -19,6 +19,7 @@ const (
 
 	ActionCreate = "create"
 	ActionUpdate = "update"
+	ActionDelete = "delete"
 )
 
 // The states of a Proposal. It leaves pending once.
@@ -40,10 +41,23 @@ type Proposal struct {
 	TargetID string
 	Before   *ProposedValues
 	After    ProposedValues
+	// Deletes are the records a delete removes, as they were when proposed. It has no TargetID,
+	// Before or After.
+	Deletes []DeleteTarget
 	// NewCategory is the name of a Category that is created along with an Expense.
 	NewCategory string
 	CreatedAt   time.Time
 	ResolvedAt  *time.Time
+}
+
+// RequiresSecondConfirmation is true for every delete.
+func (p Proposal) RequiresSecondConfirmation() bool { return p.Action == ActionDelete }
+
+// DeleteTarget is one record a delete lists. For an Occurrence the ID is its Fixed Cost and
+// the Values say the Month.
+type DeleteTarget struct {
+	ID     string
+	Values ProposedValues
 }
 
 // ProposedValues are the fields of one record. Each kind of record uses those it has: a

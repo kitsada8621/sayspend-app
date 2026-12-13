@@ -27,11 +27,14 @@ type proposalPayload struct {
 	TargetID    string
 	Before      *entity.ProposedValues
 	After       entity.ProposedValues
+	Deletes     []entity.DeleteTarget
 	NewCategory string
 }
 
 func payloadOf(p entity.Proposal) ([]byte, error) {
-	return json.Marshal(proposalPayload{TargetID: p.TargetID, Before: p.Before, After: p.After, NewCategory: p.NewCategory})
+	return json.Marshal(proposalPayload{
+		TargetID: p.TargetID, Before: p.Before, After: p.After, Deletes: p.Deletes, NewCategory: p.NewCategory,
+	})
 }
 
 const proposalColumns = "id, conversation_id, entity, action, status, payload, created_at, resolved_at"
@@ -46,7 +49,8 @@ func scanProposal(row pgx.Row) (entity.Proposal, error) {
 	if err := json.Unmarshal(payload, &held); err != nil {
 		return entity.Proposal{}, err
 	}
-	p.TargetID, p.Before, p.After, p.NewCategory = held.TargetID, held.Before, held.After, held.NewCategory
+	p.TargetID, p.Before, p.After = held.TargetID, held.Before, held.After
+	p.Deletes, p.NewCategory = held.Deletes, held.NewCategory
 	return p, nil
 }
 

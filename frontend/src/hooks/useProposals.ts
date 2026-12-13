@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { resolveProposal } from '../services/proposals';
-import type { ChatMessage, Proposal, ProposalEdit } from '../types/chat';
+import type { ChatMessage, Proposal, ProposalConfirmation } from '../types/chat';
 import type { RecurringKind } from '../types/recurring';
 import { fieldErrorsOf } from './fieldErrors';
 import { MONTH_SUMMARY_KEY } from './useMonthSummary';
@@ -10,7 +10,7 @@ type Pages = InfiniteData<{ messages: ChatMessage[] }>;
 
 interface Decision {
   decision: 'confirm' | 'cancel';
-  edit?: ProposalEdit;
+  body?: ProposalConfirmation;
 }
 
 export function useResolveProposal(id: string) {
@@ -34,7 +34,7 @@ export function useResolveProposal(id: string) {
   }
 
   const mutation = useMutation({
-    mutationFn: ({ decision, edit }: Decision) => resolveProposal(id, decision, edit),
+    mutationFn: ({ decision, body }: Decision) => resolveProposal(id, decision, body),
     onSuccess: (resolved) => {
       show(resolved);
       if (resolved.status !== 'confirmed') return;

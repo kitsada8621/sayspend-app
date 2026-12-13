@@ -340,26 +340,32 @@
     "title": {
       "expense": {
         "create": "เพิ่มรายจ่าย",
-        "update": "แก้ไขรายจ่าย"
+        "update": "แก้ไขรายจ่าย",
+        "delete": "ลบรายจ่าย"
       },
       "category": {
         "create": "เพิ่มหมวดหมู่",
-        "update": "แก้ไขหมวดหมู่"
+        "update": "แก้ไขหมวดหมู่",
+        "delete": "ลบหมวดหมู่"
       },
       "occurrence": {
-        "update": "แก้ไขงวดของ Fixed cost"
+        "update": "แก้ไขงวดของ Fixed cost",
+        "delete": "ล้างข้อมูลงวดของ Fixed cost"
       },
       "fixedCost": {
         "create": "เพิ่ม Fixed cost",
-        "update": "แก้ไข Fixed cost"
+        "update": "แก้ไข Fixed cost",
+        "delete": "ลบ Fixed cost"
       },
       "income": {
         "create": "เพิ่มรายรับ",
-        "update": "แก้ไขรายรับ"
+        "update": "แก้ไขรายรับ",
+        "delete": "ลบรายรับ"
       },
       "paymentMethod": {
         "create": "เพิ่มวิธีชำระเงิน",
-        "update": "แก้ไขวิธีชำระเงิน"
+        "update": "แก้ไขวิธีชำระเงิน",
+        "delete": "ลบวิธีชำระเงิน"
       }
     },
     "newCategory": "หมวดใหม่: {{name}}",
@@ -368,12 +374,16 @@
     "cancel": "ยกเลิก",
     "status": {
       "confirmed": "บันทึกแล้ว",
-      "cancelled": "ยกเลิกแล้ว"
+      "cancelled": "ยกเลิกแล้ว",
+      "deleted": "ลบแล้ว"
     },
     "month": "เดือน",
     "installments": "จำนวนงวด",
     "noEnd": "ไม่มีกำหนด",
     "estimate": "ใช้ยอดประมาณ ({{amount}})",
-    "estimatedAmount": "ยอดประมาณ"
+    "estimatedAmount": "ยอดประมาณ",
+    "delete": "ลบ",
+    "confirmDelete": "ยืนยันการลบ",
+    "deleteWarning": "ต้องการลบรายการนี้จริงหรือไม่? การลบไม่สามารถย้อนกลับได้"
   }
 }

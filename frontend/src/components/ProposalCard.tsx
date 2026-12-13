@@ -15,6 +15,7 @@ import type { Label } from '../types/label';
 import { formatDay, formatMoney, formatMonth } from '../utils/format';
 import { proposalValues } from '../utils/expenseForm';
 import { ActualAmountDialog } from './ActualAmountDialog';
+import { DeleteProposalCard } from './DeleteProposalCard';
 import { ExpenseFormDialog } from './ExpenseFormDialog';
 import { LabelFormDialog } from './LabelFormDialog';
 import { RecurringFormDialog } from './RecurringFormDialog';
@@ -26,7 +27,11 @@ interface Props {
 }
 
 // A confirmation card: what the agent suggests, and the User's decision on it.
-export function ProposalCard({ proposal, waiting = false }: Props) {
+export function ProposalCard(props: Props) {
+  return props.proposal.action === 'delete' ? <DeleteProposalCard {...props} /> : <ChangeProposalCard {...props} />;
+}
+
+function ChangeProposalCard({ proposal, waiting = false }: Props) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const resolve = useResolveProposal(proposal.id);
@@ -36,7 +41,8 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
   // Every opening of the form gets a new number, which is its key.
   const [opening, setOpening] = useState(0);
 
-  const { after, newCategory } = proposal;
+  const { newCategory } = proposal;
+  const after: NonNullable<Proposal['after']> = proposal.after ?? {};
   const before = proposal.targets?.[0]?.before;
   const { entity } = proposal;
   const isExpense = entity === 'expense';
@@ -68,7 +74,7 @@ export function ProposalCard({ proposal, waiting = false }: Props) {
     fieldErrors: resolve.fieldErrors,
   };
   const confirm = (edit: ProposalEdit, done: () => void) =>
-    resolve.mutate({ decision: 'confirm', edit }, { onSuccess: done });
+    resolve.mutate({ decision: 'confirm', body: edit }, { onSuccess: done });
 
   // One field: what it will hold and, for a change, what it holds now.
   function row(label: string, value: ReactNode, old?: string) {

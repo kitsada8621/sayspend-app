@@ -43,5 +43,6 @@
   "reason.llm_not_configured": "กรุณาตั้งค่า LLM ก่อนใช้แชต",
   "reason.proposal_resolved": "ข้อเสนอนี้ถูกยืนยันหรือยกเลิกไปแล้ว",
   "reason.proposal_stale": "ข้อมูลที่ข้อเสนอนี้อ้างถึงไม่มีอยู่แล้ว กรุณาขอใหม่หรือกดยกเลิก",
+  "reason.second_confirmation_required": "การลบต้องยืนยันซ้ำอีกครั้ง",
   "reason.reply_streaming": "กำลังตอบข้อความก่อนหน้าอยู่"
 }
