@@ -23,6 +23,9 @@ const TEXT = {
     empty: 'ยังไม่มี Fixed cost',
     amount: '฿400.00',
     remaining: 'เหลือ 10 งวด',
+    terms: ['จำนวนเงิน', 'จำนวนงวด'],
+    on: 'ใช้งานอยู่',
+    off: 'ปิดอยู่',
     name: 'ชื่อรายการ',
     money: 'จำนวนเงิน',
     count: 'จำนวนงวด (ไม่บังคับ)',
@@ -41,6 +44,9 @@ const TEXT = {
     empty: 'No Fixed cost yet',
     amount: 'THB 400.00',
     remaining: 'Installments left: 10',
+    terms: ['Amount', 'Installments'],
+    on: 'Active',
+    off: 'Inactive',
     name: 'Name',
     money: 'Amount',
     count: 'Installment count (optional)',
@@ -125,6 +131,18 @@ describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
     expect(screen.getByText('Loan').closest('li')!.textContent).toContain(text.remaining);
   });
 
+  it('shows each as label and value rows, with Active in a status pill', async () => {
+    fixedCosts = [LOAN, { ...NETFLIX, active: false }];
+    await openTab();
+
+    const loan = (await screen.findByText('Loan')).closest('li')!;
+    expect(within(loan).getAllByRole('term').map((term) => term.textContent)).toEqual(text.terms);
+    expect(within(loan).getByTestId('status-pill').textContent).toBe(text.on);
+    const netflix = screen.getByText('Netflix').closest('li')!;
+    expect(within(netflix).getAllByRole('term')).toHaveLength(1);
+    expect(within(netflix).getByTestId('status-pill').textContent).toBe(text.off);
+  });
+
   it('adds one with no end, and one with a checked Installment Count', async () => {
     fixedCosts = [];
     const user = await openTab();
@@ -176,6 +194,7 @@ describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
 
     await waitFor(() => expect(screen.getByRole<HTMLInputElement>('switch', { name: text.active('Netflix') }).checked).toBe(false));
     expect(sent).toEqual([{ method: 'PUT', body: { active: false } }]);
+    expect(screen.getByTestId('status-pill').textContent).toBe(text.off);
   });
 
   it('deletes only after a confirmation', async () => {

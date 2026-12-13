@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 interface Props {
   label: string;
   icon: LucideIcon;
-  // Set for a status that still waits for something.
+  // Set for a status that still waits for something, or is switched off.
   muted?: boolean;
   fontSize?: number;
 }

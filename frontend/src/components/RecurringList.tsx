@@ -1,22 +1,26 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Pause, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecurring, useSetRecurringActive } from '../hooks/useRecurring';
 import type { Recurring, RecurringKind } from '../types/recurring';
 import { formatMoney } from '../utils/format';
 import { DeleteRecurringDialog } from './DeleteRecurringDialog';
+import { DetailList, DetailRow } from './DetailList';
+import { EmptyCard } from './EmptyCard';
 import { Pager } from './Pager';
 import { RecurringFormDialog } from './RecurringFormDialog';
+import { StatusPill } from './StatusPill';
 
 const PAGE_SIZE = 20;
 
@@ -51,42 +55,68 @@ export function RecurringList({ kind }: { kind: RecurringKind }) {
       </Button>
       {error && <Alert severity="error">{error.message}</Alert>}
       {list.isPending && <LinearProgress aria-label={t('common:loading')} sx={{ alignSelf: 'stretch' }} />}
-      {list.data?.totalItems === 0 && <Typography color="text.secondary">{t(`common:${kind}.empty`)}</Typography>}
+      {list.data?.totalItems === 0 && <EmptyCard message={t(`common:${kind}.empty`)} />}
       {!!list.data?.totalItems && (
-        <List sx={{ alignSelf: 'stretch' }}>
+        <List
+          disablePadding
+          sx={{
+            alignSelf: 'stretch',
+            display: 'grid',
+            gap: 2,
+            // One column on a phone, more as the screen allows.
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+          }}
+        >
           {list.data.items.map((item) => (
-            <ListItem key={item.id} divider disableGutters sx={{ flexWrap: 'wrap' }}>
-              <ListItemText
-                primary={item.name}
-                secondary={[
-                  formatMoney(item.amount, i18n.language),
-                  item.installmentsRemaining !== undefined &&
-                    t('common:recurring.installmentsLeft', { left: item.installmentsRemaining }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                sx={{ overflowWrap: 'anywhere', flexBasis: 160 }}
-              />
-              <Switch
-                checked={item.active}
-                disabled={setActive.isPending}
-                onChange={(_, active) => setActive.mutate({ id: item.id, active })}
-                slotProps={{ input: { 'aria-label': t('common:recurring.active', { name: item.name }) } }}
-              />
-              <IconButton aria-label={t('common:recurring.edit', { name: item.name })} onClick={() => openForm(item)}>
-                <Pencil />
-              </IconButton>
-              <IconButton
-                color="error"
-                aria-label={t('common:recurring.delete', { name: item.name })}
-                onClick={() => {
-                  setTarget(item);
-                  setDeleting(true);
-                }}
-              >
-                <Trash2 />
-              </IconButton>
-            </ListItem>
+            <Card key={item.id} component="li" sx={{ display: 'flex', flexDirection: 'column' }}>
+              <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', '&:last-child': { pb: 1 } }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                  <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700, overflowWrap: 'anywhere' }}>
+                    {item.name}
+                  </Typography>
+                  <StatusPill
+                    muted={!item.active}
+                    icon={item.active ? Check : Pause}
+                    label={t(item.active ? 'common:recurring.statusOn' : 'common:recurring.statusOff')}
+                  />
+                </Stack>
+                <Box sx={{ flexGrow: 1 }}>
+                  <DetailList fontSize={13}>
+                    <DetailRow label={t('common:recurring.amount')}>{formatMoney(item.amount, i18n.language)}</DetailRow>
+                    {item.installmentsRemaining !== undefined && (
+                      <DetailRow label={t('common:recurring.installments')}>
+                        {t('common:recurring.installmentsLeft', { left: item.installmentsRemaining })}
+                      </DetailRow>
+                    )}
+                  </DetailList>
+                </Box>
+                <Stack direction="row" sx={{ alignItems: 'center' }}>
+                  <Switch
+                    checked={item.active}
+                    disabled={setActive.isPending}
+                    onChange={(_, active) => setActive.mutate({ id: item.id, active })}
+                    slotProps={{ input: { 'aria-label': t('common:recurring.active', { name: item.name }) } }}
+                  />
+                  <IconButton
+                    aria-label={t('common:recurring.edit', { name: item.name })}
+                    onClick={() => openForm(item)}
+                    sx={{ ml: 'auto' }}
+                  >
+                    <Pencil />
+                  </IconButton>
+                  <IconButton
+                    color="error"
+                    aria-label={t('common:recurring.delete', { name: item.name })}
+                    onClick={() => {
+                      setTarget(item);
+                      setDeleting(true);
+                    }}
+                  >
+                    <Trash2 />
+                  </IconButton>
+                </Stack>
+              </CardContent>
+            </Card>
           ))}
         </List>
       )}
