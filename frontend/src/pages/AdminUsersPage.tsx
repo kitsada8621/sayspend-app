@@ -66,7 +66,13 @@ export function AdminUsersPage() {
       {list.isPending && <LinearProgress aria-label={t('common:loading')} />}
       {list.data && (
         <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(320px, 1fr))' }, gap: 1 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(320px, 1fr))' },
+              gap: 1,
+            }}
+          >
             {list.data.users.map((user) => (
               <UserCard
                 key={user.id}
