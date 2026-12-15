@@ -180,6 +180,8 @@ type account struct {
 	Role      string `json:"role"`
 	Status    string `json:"status"`
 	CreatedAt string `json:"createdAt"`
+	// DisplayName is empty when the field is omitted.
+	DisplayName string `json:"displayName"`
 }
 
 type call struct {

@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
+	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/auth"
 )
 
@@ -51,6 +52,34 @@ func emailRule(value string) string {
 		return "email"
 	}
 	return ""
+}
+
+// UpdateMe is the body of PUT /me.
+type UpdateMe struct {
+	DisplayName OptionalString `json:"displayName"`
+}
+
+// Validate returns one error per invalid field.
+func (m UpdateMe) Validate() []domain.FieldError {
+	switch name := m.DisplayName.Value; {
+	case !m.DisplayName.Given:
+		return []domain.FieldError{{Field: "displayName", Rule: "required"}}
+	case name == nil || *name == "":
+		return nil
+	case strings.TrimSpace(*name) == "":
+		return []domain.FieldError{{Field: "displayName", Rule: "required"}}
+	case utf8.RuneCountInString(strings.TrimSpace(*name)) > entity.MaxDisplayNameLength:
+		return []domain.FieldError{{Field: "displayName", Rule: "maxLength"}}
+	}
+	return nil
+}
+
+// Name is the display name to store, empty to clear it. It is meaningful only after Validate passed.
+func (m UpdateMe) Name() string {
+	if m.DisplayName.Value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*m.DisplayName.Value)
 }
 
 // ChangePassword is the body of PUT /me/password.

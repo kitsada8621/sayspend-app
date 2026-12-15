@@ -22,7 +22,7 @@ func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
 	return &UserRepository{pool: pool}
 }
 
-const selectUser = "SELECT id, email, password_hash, role, status, created_at FROM users "
+const selectUser = "SELECT id, email, coalesce(display_name, ''), password_hash, role, status, created_at FROM users "
 
 // FindByEmail expects a lower-case email.
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (entity.User, bool, error) {
@@ -73,6 +73,16 @@ func (r *UserRepository) ChangePassword(ctx context.Context, userID, oldHash, ne
 	return changed, nil
 }
 
+// SetDisplayName stores the display name of an active User, an empty one clearing it. See
+// auth.UserRepository.
+func (r *UserRepository) SetDisplayName(ctx context.Context, userID, displayName string) (entity.User, bool, error) {
+	user, found, err := scanUser(r.pool.QueryRow(ctx,
+		"UPDATE users SET display_name = nullif($2, '') WHERE id = $1 AND status = 'active' "+
+			"RETURNING id, email, coalesce(display_name, ''), password_hash, role, status, created_at",
+		userID, displayName))
+	return user, found, err
+}
+
 func (r *UserRepository) find(ctx context.Context, query, argument string) (entity.User, bool, error) {
 	return scanUser(r.pool.QueryRow(ctx, query, argument))
 }
@@ -80,7 +90,7 @@ func (r *UserRepository) find(ctx context.Context, query, argument string) (enti
 // scanUser reads a row of selectUser.
 func scanUser(row pgx.Row) (entity.User, bool, error) {
 	var user entity.User
-	err := row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role, &user.Status, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Email, &user.DisplayName, &user.PasswordHash, &user.Role, &user.Status, &user.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.User{}, false, nil
 	}
@@ -91,11 +101,11 @@ func scanUser(row pgx.Row) (entity.User, bool, error) {
 }
 
 // accountColumns are what an Admin sees of a User: the password hash is not read.
-const accountColumns = "id, email, role, status, created_at"
+const accountColumns = "id, email, coalesce(display_name, ''), role, status, created_at"
 
 func scanAccount(row pgx.CollectableRow) (entity.User, error) {
 	var account entity.User
-	err := row.Scan(&account.ID, &account.Email, &account.Role, &account.Status, &account.CreatedAt)
+	err := row.Scan(&account.ID, &account.Email, &account.DisplayName, &account.Role, &account.Status, &account.CreatedAt)
 	return account, err
 }
 

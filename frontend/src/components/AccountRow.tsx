@@ -24,14 +24,25 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
   const [confirming, setConfirming] = useState(false);
 
   if (session.status !== 'authenticated') return null;
-  const { email } = session.user;
+  const { user } = session;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.125, mt: 0.875, pt: 1.375, px: 0.875, borderTop: 1, borderColor: 'divider' }}>
-      <UserAvatar email={email} size={33} />
-      <Typography noWrap title={email} sx={{ flexGrow: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>
-        {email}
-      </Typography>
+      <UserAvatar user={user} size={33} />
+      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+        {user.displayName && (
+          <Typography noWrap title={user.displayName} sx={{ fontSize: 14, fontWeight: 600 }}>
+            {user.displayName}
+          </Typography>
+        )}
+        <Typography
+          noWrap
+          title={user.email}
+          sx={user.displayName ? { fontSize: 12, color: 'text.secondary' } : { fontSize: 14, fontWeight: 600 }}
+        >
+          {user.email}
+        </Typography>
+      </Box>
       <IconButton
         aria-label={t('common:account.menu')}
         aria-haspopup="menu"

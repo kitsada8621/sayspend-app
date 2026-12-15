@@ -13,6 +13,9 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id string) (entity.User, bool, error)
 	// CreateIfAbsent returns the stored User, and reports false when the email is already taken.
 	CreateIfAbsent(ctx context.Context, user entity.User) (entity.User, bool, error)
+	// SetDisplayName stores the display name of an active User, an empty one clearing it, and
+	// returns the User. It reports false when there is no such active User.
+	SetDisplayName(ctx context.Context, userID, displayName string) (entity.User, bool, error)
 	// ChangePassword replaces oldHash with newHash and every refresh token of the User with
 	// session. It is all or nothing, and reports false when oldHash is no longer current
 	// or the User is no longer active.

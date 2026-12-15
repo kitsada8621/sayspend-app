@@ -78,6 +78,18 @@ func (h authHandler) me(c fiber.Ctx) error {
 	return response.OK(c, response.NewUser(user))
 }
 
+func (h authHandler) updateMe(c fiber.Ctx) error {
+	var body request.UpdateMe
+	if err := request.Bind(c, &body); err != nil {
+		return err
+	}
+	user, err := h.auth.SetDisplayName(c.Context(), identity(c), body.Name())
+	if err != nil {
+		return err
+	}
+	return response.OK(c, response.NewUser(user))
+}
+
 func (h authHandler) changePassword(c fiber.Ctx) error {
 	var body request.ChangePassword
 	if err := request.Bind(c, &body); err != nil {

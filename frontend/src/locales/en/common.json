@@ -423,5 +423,15 @@
     "password": "Password",
     "assistant": "AI assistant",
     "display": "Display"
+  },
+  "profile": {
+    "displayName": "Display name",
+    "hint": "Optional. Leave it empty to remove it.",
+    "save": "Save",
+    "saved": "Profile saved",
+    "error": {
+      "blank": "Enter a name, or leave it empty to remove it",
+      "tooLong": "This value is too long"
+    }
   }
 }

@@ -77,7 +77,8 @@ describe.each(['th', 'en'] as const)('Settings sub-pages in %s', (language) => {
 
       const profile = within(await screen.findByRole('region', { name: text.pages[0] }));
       expect(profile.getByText(text.email).nextElementSibling?.textContent).toBe(USER.email);
-      expect(profile.queryByRole('textbox')).toBeNull();
+      expect(profile.getAllByRole('textbox')).toHaveLength(1);
+      expect(profile.queryByDisplayValue(USER.email)).toBeNull();
     });
 
     it.each(PATHS.map((to, i) => [to, i] as const))('lands on the same sub-page for a link or refresh to %s', async (to, i) => {

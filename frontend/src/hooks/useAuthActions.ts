@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { changePassword, logIn, logOut } from '../services/session';
+import { changePassword, logIn, logOut, updateDisplayName } from '../services/session';
 import { fieldErrorsOf } from './fieldErrors';
 
 export function useLogin() {
@@ -14,4 +14,9 @@ export function useChangePassword(onSuccess: () => void) {
 
 export function useLogout() {
   return useMutation({ mutationFn: logOut });
+}
+
+export function useUpdateDisplayName() {
+  const mutation = useMutation({ mutationFn: updateDisplayName });
+  return { ...mutation, fieldErrors: fieldErrorsOf(mutation.error) };
 }

@@ -172,6 +172,18 @@ func (s *Service) Profile(ctx context.Context, identity Identity) (entity.User, 
 	return user, nil
 }
 
+// SetDisplayName sets the display name of the User behind a request, an empty one clearing it.
+func (s *Service) SetDisplayName(ctx context.Context, identity Identity, displayName string) (entity.User, error) {
+	user, found, err := s.users.SetDisplayName(ctx, identity.UserID, displayName)
+	if err != nil {
+		return entity.User{}, fmt.Errorf("set display name: %w", err)
+	}
+	if !found {
+		return entity.User{}, &domain.Error{Code: domain.CodeUnauthorized}
+	}
+	return user, nil
+}
+
 // SeedAdmin creates an active Admin. It reports false, and changes nothing, when the email exists.
 func (s *Service) SeedAdmin(ctx context.Context, email, password string) (bool, error) {
 	email = entity.NormalizeEmail(email)

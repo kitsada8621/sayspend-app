@@ -68,6 +68,7 @@ func NewApp(
 	api.Use(handler.requireAuth)
 	api.Post("/auth/logout", handler.logout)
 	api.Get("/me", handler.me)
+	api.Put("/me", handler.updateMe)
 	api.Put("/me/password", handler.changePassword)
 
 	labelHandler{labels: categories}.register(api, "/categories", handler.requireActiveUser)

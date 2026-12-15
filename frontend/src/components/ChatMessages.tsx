@@ -51,7 +51,7 @@ function Message({ role, sentAt, children }: MessageProps) {
       }}
     >
       {own ? (
-        <UserAvatar email={session.status === 'authenticated' ? session.user.email : ''} size={AVATAR_SIZE} />
+        <UserAvatar user={session.status === 'authenticated' ? session.user : null} size={AVATAR_SIZE} />
       ) : (
         <Avatar aria-hidden sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE, bgcolor: 'background.primarySoft', color: 'primary.main' }}>
           <Bot size={16} />

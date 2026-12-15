@@ -21,10 +21,15 @@ const (
 	StatusDeactivated Status = "deactivated"
 )
 
+// MaxDisplayNameLength is how many characters a display name may have.
+const MaxDisplayNameLength = 100
+
 // User is a person with an account.
 type User struct {
-	ID           string
-	Email        string
+	ID    string
+	Email string
+	// DisplayName is empty when the User has set none.
+	DisplayName  string
 	PasswordHash string
 	Role         Role
 	Status       Status
