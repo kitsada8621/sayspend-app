@@ -2,7 +2,8 @@
 # Pre-commit:
 #   1. block secret files by name (.env, keys, certs) even if their content looks harmless
 #   2. scan staged changes for secrets with gitleaks
-# Abort the commit if gitleaks is not installed.
+#   3. lint the backend with golangci-lint when a staged file is under backend/
+# Abort the commit if gitleaks, or golangci-lint for a backend change, is not installed.
 
 blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E -i \
   '(^|/)(\.env(\..+)?|.+\.(pem|key|pfx|p12|ppk|jks|keystore|gpg|asc|pgp)|id_(rsa|ecdsa|ed25519)(\.pub)?|secrets\.json|appsettings\..+\.local\.json|credentials.*\.json)$' \
@@ -23,3 +24,18 @@ fi
 
 # Pipe the staged diff via stdin: `gitleaks git` exits 0 when its own git call fails (e.g. snap confinement).
 git diff --cached --no-color -U0 --diff-filter=ACMR | gitleaks stdin --redact --no-banner
+
+# Same linter and version as CI (.github/workflows/ci.yml). It lints the whole backend module,
+# so a staged change cannot break a file that is not staged.
+if git diff --cached --name-only --diff-filter=ACMR | grep -q -E '^backend/'; then
+  lint="$(command -v golangci-lint || true)"
+  if [ -z "$lint" ] && [ -x "$(go env GOPATH 2>/dev/null)/bin/golangci-lint" ]; then
+    lint="$(go env GOPATH)/bin/golangci-lint"
+  fi
+  if [ -z "$lint" ]; then
+    echo "pre-commit: golangci-lint not found on this machine - aborting commit" >&2
+    echo "Install v2.16.0 from https://golangci-lint.run/welcome/install/" >&2
+    exit 1
+  fi
+  (cd backend && "$lint" run) || exit 1
+fi
