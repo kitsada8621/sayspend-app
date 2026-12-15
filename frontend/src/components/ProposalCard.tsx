@@ -13,6 +13,7 @@ import { proposalValues } from '../utils/expenseForm';
 import { DeleteProposalCard } from './DeleteProposalCard';
 import { DetailList, DetailRow } from './DetailList';
 import { ExpenseFormDialog } from './ExpenseFormDialog';
+import { OccurrenceProposalCard } from './OccurrenceProposalCard';
 import { LabelFormDialog } from './LabelFormDialog';
 import { ProposalFrame } from './ProposalFrame';
 import { RecurringFormDialog } from './RecurringFormDialog';
@@ -25,7 +26,8 @@ interface Props {
 
 // A confirmation card: what the agent suggests, and the User's decision on it.
 export function ProposalCard(props: Props) {
-  return props.proposal.action === 'delete' ? <DeleteProposalCard {...props} /> : <ChangeProposalCard {...props} />;
+  if (props.proposal.action === 'delete') return <DeleteProposalCard {...props} />;
+  return props.proposal.entity === 'occurrence' ? <OccurrenceProposalCard {...props} /> : <ChangeProposalCard {...props} />;
 }
 
 function ChangeProposalCard({ proposal, waiting = false }: Props) {

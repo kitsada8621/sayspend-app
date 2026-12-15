@@ -8,7 +8,9 @@ import (
 
 // What a Proposal changes and how.
 const (
-	ProposalExpense       = "expense"
+	ProposalExpense = "expense"
+	// ProposalOccurrence only creates: it records one Occurrence as an Expense.
+	ProposalOccurrence    = "occurrence"
 	ProposalFixedCost     = "fixedCost"
 	ProposalIncome        = "income"
 	ProposalCategory      = "category"
@@ -66,6 +68,9 @@ type ProposedValues struct {
 	PaymentMethod *Label
 	Paid          bool
 	Note          string
+	// FixedCostID and Month name the Occurrence an occurrence Proposal records (Month is YYYY-MM).
+	FixedCostID string
+	Month       string
 	// InstallmentCount of a Fixed Cost is nil while it has no end.
 	InstallmentCount *int
 }

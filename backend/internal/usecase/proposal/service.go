@@ -78,6 +78,8 @@ func (s *Service) Confirm(ctx context.Context, userID, id string, edit *Edit, se
 		case entity.ProposalExpense:
 			return applyExpense(ctx, userID, p, edit,
 				expense.NewService(records.Expenses, s.clock), label.NewService(records.Categories))
+		case entity.ProposalOccurrence:
+			return applyOccurrence(ctx, userID, p, edit, expense.NewService(records.Expenses, s.clock))
 		case entity.ProposalCategory:
 			return applyLabel(ctx, userID, p, edit, label.NewService(records.Categories))
 		case entity.ProposalPaymentMethod:

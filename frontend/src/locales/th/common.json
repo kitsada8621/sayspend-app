@@ -375,6 +375,9 @@
         "update": "แก้ไขหมวดหมู่",
         "delete": "ลบหมวดหมู่"
       },
+      "occurrence": {
+        "create": "บันทึกงวด Fixed cost"
+      },
       "fixedCost": {
         "create": "เพิ่ม Fixed cost",
         "update": "แก้ไข Fixed cost",

@@ -375,6 +375,9 @@
         "update": "Edit Category",
         "delete": "Delete Category"
       },
+      "occurrence": {
+        "create": "Record Fixed cost"
+      },
       "fixedCost": {
         "create": "Add Fixed cost",
         "update": "Edit Fixed cost",

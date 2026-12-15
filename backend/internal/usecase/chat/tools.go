@@ -105,6 +105,21 @@ var tools = []Tool{
 		Parameters: object(expenseFields(map[string]any{"id": text("From list_expenses")}), "id"),
 	},
 	{
+		Name: toolRecordOccurrence,
+		Description: "Proposes to record one Occurrence of a Fixed Cost as an expense, for when the User says they " +
+			"paid it. Take fixedCostId and month from list_occurrences; it has to be one that is not recorded yet. " +
+			"The expense takes the amount of the Occurrence, today's date and is paid unless you say otherwise. " +
+			"Nothing is saved until the User confirms.",
+		Parameters: object(map[string]any{
+			"fixedCostId": text("From list_occurrences"),
+			"month":       text("YYYY-MM of the Occurrence. Leave out for the current month."),
+			"amount":      text("THB, if it differs from the Occurrence"),
+			"date":        text("YYYY-MM-DD of the expense, which may differ from the month of the Occurrence"),
+			"paid":        map[string]any{"type": "boolean"},
+			"note":        text("A note"),
+		}, "fixedCostId"),
+	},
+	{
 		Name:        toolCreateCategory,
 		Description: "Proposes a new expense category. Nothing is saved until the User confirms.",
 		Parameters:  object(map[string]any{"name": text("The new category")}, "name"),
@@ -235,7 +250,7 @@ func (s *Service) call(ctx context.Context, userID, conversationID string, call 
 	var err error
 	var proposed *entity.Proposal
 	switch call.Name {
-	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory,
+	case toolRecordOccurrence, toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory,
 		toolCreatePaymentMethod, toolUpdatePaymentMethod, toolCreateFixedCost, toolUpdateFixedCost,
 		toolCreateIncome, toolUpdateIncome,
 		toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,

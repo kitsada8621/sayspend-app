@@ -61,6 +61,20 @@ type incomeValues struct {
 	Amount string `json:"amount"`
 }
 
+type occurrenceItem struct {
+	FixedCostID string `json:"fixedCostId"`
+	Amount      string `json:"amount"`
+	Paid        bool   `json:"paid"`
+	Note        string `json:"note,omitempty"`
+}
+
+// occurrenceAfter has the shape of RecordOccurrencesRequest with one item.
+type occurrenceAfter struct {
+	Month string           `json:"month"`
+	Date  string           `json:"date"`
+	Items []occurrenceItem `json:"items"`
+}
+
 // recordValues maps the fields of a record other than an Expense.
 func recordValues(kind string, v entity.ProposedValues) any {
 	switch kind {
@@ -114,7 +128,14 @@ func NewProposal(p entity.Proposal) Proposal {
 	}
 	var before any
 	targetID := p.TargetID
-	if p.Entity != entity.ProposalExpense {
+	if p.Entity == entity.ProposalOccurrence {
+		card.After = occurrenceAfter{
+			Month: p.After.Month, Date: p.After.Date.Format(time.DateOnly),
+			Items: []occurrenceItem{{
+				FixedCostID: p.After.FixedCostID, Amount: p.After.Amount.StringFixed(2), Paid: p.After.Paid, Note: p.After.Note,
+			}},
+		}
+	} else if p.Entity != entity.ProposalExpense {
 		card.After = recordValues(p.Entity, p.After)
 		if p.Before != nil {
 			before = recordValues(p.Entity, *p.Before)

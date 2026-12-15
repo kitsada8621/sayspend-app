@@ -28,6 +28,7 @@ const (
 	toolCreateFixedCost     = "propose_create_fixed_cost"
 	toolUpdateFixedCost     = "propose_update_fixed_cost"
 	toolCreateIncome        = "propose_create_income"
+	toolRecordOccurrence    = "propose_record_occurrence"
 	toolUpdateIncome        = "propose_update_income"
 
 	toolDeleteExpense       = "propose_delete_expense"
@@ -64,6 +65,8 @@ func (s *Service) propose(ctx context.Context, userID, conversationID string, ca
 	case toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,
 		toolDeleteIncome:
 		proposed, err = s.proposeDelete(ctx, userID, conversationID, call)
+	case toolRecordOccurrence:
+		proposed, err = s.proposeOccurrence(ctx, userID, conversationID, call)
 	case toolCreateExpense, toolUpdateExpense:
 		proposed, err = s.proposeExpense(ctx, userID, conversationID, call)
 	case toolCreateCategory, toolUpdateCategory, toolCreatePaymentMethod, toolUpdatePaymentMethod:
@@ -74,7 +77,7 @@ func (s *Service) propose(ctx context.Context, userID, conversationID string, ca
 	// These are for the model to put right.
 	if slices.ContainsFunc([]error{
 		proposal.ErrUnknownExpense, proposal.ErrUnknownCategory, proposal.ErrUnknownPaymentMethod,
-		proposal.ErrUnknownFixedCost, proposal.ErrUnknownIncome,
+		proposal.ErrUnknownFixedCost, proposal.ErrUnknownIncome, proposal.ErrNoOccurrence, proposal.ErrOccurrenceRecorded,
 		proposal.ErrNameTaken, proposal.ErrNothingChanges, proposal.ErrInvalidValue, proposal.ErrDeleteCount,
 	}, func(known error) bool { return errors.Is(err, known) }) {
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
@@ -127,6 +130,40 @@ func (s *Service) proposeExpense(ctx context.Context, userID, conversationID str
 		change.Date = &day
 	}
 	return s.proposals.ProposeExpense(ctx, userID, conversationID, args.ID, change)
+}
+
+func (s *Service) proposeOccurrence(ctx context.Context, userID, conversationID string, call ToolCall) (entity.Proposal, error) {
+	var args struct {
+		FixedCostID, Month string
+		Amount, Date, Note *string
+		Paid               *bool
+	}
+	if err := arguments(call.Arguments, &args); err != nil {
+		return entity.Proposal{}, err
+	}
+	if !uuidShape.MatchString(args.FixedCostID) {
+		return entity.Proposal{}, proposal.ErrUnknownFixedCost
+	}
+	month, err := s.monthOrCurrent(args.Month)
+	if err != nil {
+		return entity.Proposal{}, err
+	}
+	change := proposal.OccurrenceChange{Paid: args.Paid, Note: args.Note}
+	if args.Amount != nil {
+		amount, err := parseAmount(*args.Amount)
+		if err != nil {
+			return entity.Proposal{}, err
+		}
+		change.Amount = &amount
+	}
+	if args.Date != nil {
+		day, err := time.Parse(time.DateOnly, *args.Date)
+		if err != nil || day.Year() < 1 {
+			return entity.Proposal{}, fmt.Errorf("%w: date must be YYYY-MM-DD", errBadArguments)
+		}
+		change.Date = &day
+	}
+	return s.proposals.ProposeOccurrence(ctx, userID, conversationID, args.FixedCostID, month, change)
 }
 
 func (s *Service) proposeLabel(ctx context.Context, userID, conversationID string, call ToolCall) (entity.Proposal, error) {
@@ -217,6 +254,8 @@ func cardNote(p entity.Proposal) string {
 	switch p.Entity {
 	case entity.ProposalExpense:
 		what += " " + p.After.Amount.StringFixed(2) + " THB on " + p.After.Date.Format(time.DateOnly)
+	case entity.ProposalOccurrence:
+		what += " " + p.After.Amount.StringFixed(2) + " THB of " + p.After.Month + ", dated " + p.After.Date.Format(time.DateOnly)
 	case entity.ProposalFixedCost, entity.ProposalIncome:
 		what += " " + p.After.Amount.StringFixed(2) + " THB a month"
 	}

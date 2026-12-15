@@ -1,6 +1,7 @@
 import type { ExpenseInput } from './expense';
 import type { Label } from './label';
 import type { RecurringInput } from './recurring';
+import type { RecordOccurrences } from './occurrence';
 
 export interface Conversation {
   id: string;
@@ -25,13 +26,13 @@ export interface ProposalValues {
 /** A change the agent suggests. Nothing changes until the User confirms it. */
 export interface Proposal {
   id: string;
-  entity: 'expense' | 'fixedCost' | 'income' | 'category' | 'paymentMethod';
+  entity: 'expense' | 'occurrence' | 'fixedCost' | 'income' | 'category' | 'paymentMethod';
   action: 'create' | 'update' | 'delete';
   status: 'pending' | 'confirmed' | 'cancelled';
   requiresSecondConfirmation: boolean;
   targets?: { id: string; before: ProposalValues & { category?: Label; paymentMethod?: Label } }[];
   // A delete has none: it lists its targets only.
-  after?: ProposalValues & { categoryId?: string; paymentMethodId?: string };
+  after?: ProposalValues & { categoryId?: string; paymentMethodId?: string } & Partial<RecordOccurrences>;
   newCategory?: { name: string };
   resolvedAt?: string;
 }

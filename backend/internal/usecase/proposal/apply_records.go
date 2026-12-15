@@ -2,8 +2,12 @@ package proposal
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
+	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
 )
@@ -99,4 +103,25 @@ func incomeValues(i income.Income) entity.ProposedValues {
 
 func sameCount(a, b *int) bool {
 	return a == b || a != nil && b != nil && *a == *b
+}
+
+// applyOccurrence records the Occurrence of an occurrence Proposal as an Expense, with the rules
+// of POST /expenses/from-occurrences. Only a create exists, and the form of a card has nothing
+// to edit.
+func applyOccurrence(ctx context.Context, userID string, p entity.Proposal, edit *Edit, expenses *expense.Service) (entity.Proposal, error) {
+	if p.Action != entity.ActionCreate || edit != nil {
+		return p, &domain.Error{Code: domain.CodeBadRequest}
+	}
+	month, ok := valueobject.ParseMonth(p.After.Month)
+	if !ok {
+		return p, fmt.Errorf("proposal %s holds the month %q", p.ID, p.After.Month)
+	}
+	created, err := expenses.RecordOccurrences(ctx, userID, month, p.After.Date, []expense.OccurrenceItem{{
+		FixedCostID: p.After.FixedCostID, Amount: &p.After.Amount, Paid: p.After.Paid, Note: p.After.Note,
+	}})
+	if err != nil {
+		return p, err
+	}
+	p.After.Amount, p.After.Date, p.After.Paid, p.After.Note = created[0].Amount, created[0].Date, created[0].Paid, created[0].Note
+	return p, nil
 }

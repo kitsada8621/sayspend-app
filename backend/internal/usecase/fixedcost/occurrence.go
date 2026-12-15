@@ -19,3 +19,17 @@ func (s *Service) Occurrences(ctx context.Context, userID string, m valueobject.
 	from := min((page-1)*pageSize, len(all))
 	return all[from:min(from+pageSize, len(all))], len(all), nil
 }
+
+// Occurrence returns the Occurrence of the Fixed Cost fixedCostID in m, and false when it has none.
+func (s *Service) Occurrence(ctx context.Context, userID string, m valueobject.Month, fixedCostID string) (monthcalc.Occurrence, bool, error) {
+	fixedCosts, err := s.fixedCosts.InMonth(ctx, userID, m)
+	if err != nil {
+		return monthcalc.Occurrence{}, false, fmt.Errorf("read fixed costs: %w", err)
+	}
+	for _, o := range monthcalc.Occurrences(m, fixedCosts) {
+		if o.FixedCostID == fixedCostID {
+			return o, true, nil
+		}
+	}
+	return monthcalc.Occurrence{}, false, nil
+}

@@ -21,6 +21,8 @@ var (
 	ErrUnknownIncome        = errors.New("there is no income with that id: take ids from list_incomes")
 	ErrUnknownCategory      = errors.New("there is no category of that name")
 	ErrUnknownPaymentMethod = errors.New("there is no payment method of that name: take names from list_payment_methods")
+	ErrNoOccurrence         = errors.New("that fixed cost has no occurrence in that month: take them from list_occurrences")
+	ErrOccurrenceRecorded   = errors.New("that occurrence is already recorded as an expense")
 	ErrNameTaken            = errors.New("that name is already in use")
 	ErrNothingChanges       = errors.New("that changes nothing")
 	ErrInvalidValue         = errors.New("name, amount or date is missing, or a value is not valid or too long")

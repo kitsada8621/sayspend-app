@@ -27,6 +27,10 @@ func (b ConfirmProposal) Edit(of, action string) (*proposal.Edit, error) {
 	if action == entity.ActionDelete && len(b.After) > 0 {
 		return nil, &domain.Error{Code: domain.CodeBadRequest}
 	}
+	// A card that records an Occurrence has nothing to edit.
+	if of == entity.ProposalOccurrence && (len(b.After) > 0 || b.NewCategory != nil) {
+		return nil, &domain.Error{Code: domain.CodeBadRequest}
+	}
 	if len(b.After) == 0 || string(b.After) == "null" {
 		if b.NewCategory != nil {
 			return nil, &domain.Error{Code: domain.CodeBadRequest}
