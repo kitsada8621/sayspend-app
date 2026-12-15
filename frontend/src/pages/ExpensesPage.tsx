@@ -25,7 +25,7 @@ import { currentMonth } from '../utils/date';
 import { formatMoney } from '../utils/format';
 
 const PAGE_SIZE = 20;
-const NO_FILTERS = { from: '', to: '', categoryId: '', paymentMethodId: '', paid: '' } as const;
+const NO_FILTERS: Omit<ExpenseFilter, 'month'> = { from: '', to: '', categoryIds: [], paymentMethodIds: [], paid: '' };
 
 export function ExpensesPage() {
   const { t, i18n } = useTranslation();
@@ -59,7 +59,7 @@ export function ExpensesPage() {
   }
 
   const hasRange = !!(filter.from || filter.to);
-  const filtered = hasRange || !!(filter.categoryId || filter.paymentMethodId || filter.paid);
+  const filtered = hasRange || !!(filter.categoryIds.length || filter.paymentMethodIds.length || filter.paid);
   const Items = isPhone ? ExpenseCards : ExpenseTable;
 
   return (

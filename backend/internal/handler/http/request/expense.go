@@ -17,6 +17,9 @@ import (
 // Stands for "without a label" in a filter.
 const noLabel = "none"
 
+// The most values one label filter takes.
+const maxLabelFilters = 50
+
 // Expense is the body that creates or replaces an Expense.
 type Expense struct {
 	Name            string  `json:"name"`
@@ -130,15 +133,25 @@ func ParseExpenseList(c fiber.Ctx) (expense.Query, error) {
 	}
 
 	label := func(name string) expense.LabelFilter {
-		raw := strings.ToLower(c.Query(name))
-		switch {
-		case raw == "":
-		case raw == noLabel:
-			return expense.LabelFilter{None: true}
-		case !uuidShape.MatchString(raw):
+		var filter expense.LabelFilter
+		values := c.RequestCtx().QueryArgs().PeekMulti(name)
+		if len(values) > maxLabelFilters {
 			fail(name)
+			return filter
 		}
-		return expense.LabelFilter{ID: raw}
+		for _, value := range values {
+			raw := strings.ToLower(string(value))
+			switch {
+			case raw == "":
+			case raw == noLabel:
+				filter.None = true
+			case !uuidShape.MatchString(raw):
+				fail(name)
+			default:
+				filter.IDs = append(filter.IDs, raw)
+			}
+		}
+		return filter
 	}
 	query.Category = label("categoryId")
 	query.PaymentMethod = label("paymentMethodId")

@@ -21,9 +21,10 @@ type Input struct {
 	Note            string
 }
 
-// LabelFilter narrows a list to one label, or to the Expenses without one. Zero keeps all.
+// LabelFilter narrows a list to the Expenses with any of the labels in IDs, and to those
+// without one when None is set. Zero keeps all.
 type LabelFilter struct {
-	ID   string
+	IDs  []string
 	None bool
 }
 

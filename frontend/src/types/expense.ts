@@ -36,7 +36,7 @@ export interface ExpenseFilter {
   from: string;
   to: string;
   // Empty keeps all.
-  categoryId: string;
-  paymentMethodId: string;
+  categoryIds: string[];
+  paymentMethodIds: string[];
   paid: '' | 'true' | 'false';
 }

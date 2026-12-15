@@ -71,12 +71,18 @@ func filterExpenses(userID string, filter expense.Filter) (string, []any) {
 		conditions = append(conditions, condition+" $"+strconv.Itoa(len(args)))
 	}
 	label := func(column string, wanted expense.LabelFilter) {
-		switch {
-		case wanted.None:
-			conditions = append(conditions, column+" IS NULL")
-		case wanted.ID != "":
-			add(column+" =", wanted.ID)
+		if len(wanted.IDs) == 0 {
+			if wanted.None {
+				conditions = append(conditions, column+" IS NULL")
+			}
+			return
 		}
+		args = append(args, wanted.IDs)
+		condition := column + " = ANY($" + strconv.Itoa(len(args)) + "::uuid[])"
+		if wanted.None {
+			condition = "(" + condition + " OR " + column + " IS NULL)"
+		}
+		conditions = append(conditions, condition)
 	}
 	if !filter.From.IsZero() {
 		add("e.date >=", filter.From)

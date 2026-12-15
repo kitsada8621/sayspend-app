@@ -12,8 +12,9 @@ export async function listExpenses(filter: ExpenseFilter, page: number, pageSize
   } else {
     add('month', filter.month);
   }
-  add('categoryId', filter.categoryId);
-  add('paymentMethodId', filter.paymentMethodId);
+  // A parameter repeated once per value.
+  filter.categoryIds.forEach((id) => query.append('categoryId', id));
+  filter.paymentMethodIds.forEach((id) => query.append('paymentMethodId', id));
   add('paid', filter.paid);
   query.set('page', String(page));
   query.set('pageSize', String(pageSize));

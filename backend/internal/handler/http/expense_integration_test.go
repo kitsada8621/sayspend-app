@@ -219,6 +219,12 @@ func TestExpensesAreFilteredAndTotalled(t *testing.T) {
 		{"?month=2026-12&paid=true", "mid", "0.20"},
 		{"?month=2026-12&paid=false", "last,first", "100.10"},
 		{"?month=2026-12&categoryId=" + food.ID + "&paymentMethodId=none", "first", "0.10"},
+		// Several values of one filter match any of them, "none" included.
+		{"?month=2026-12&categoryId=" + food.ID + "&categoryId=none", "last,mid,first", "100.30"},
+		{"?month=2026-12&categoryId=none&categoryId=none", "mid", "0.20"},
+		{"?month=2026-12&paymentMethodId=" + cash.ID + "&paymentMethodId=none", "last,mid,first", "100.30"},
+		{"?month=2026-12&categoryId=" + food.ID + "&categoryId=" + food.ID, "last,first", "100.10"},
+		{"?month=2026-12&categoryId=" + food.ID + "&categoryId=none&paymentMethodId=" + cash.ID, "last,mid", "100.20"},
 	} {
 		names, page, res := s.listExpenses(token, c.query)
 		if res.status != 200 || names != c.names || page.Meta.TotalAmount != c.total {
@@ -236,18 +242,43 @@ func TestExpensesAreFilteredAndTotalled(t *testing.T) {
 	}
 
 	for query, field := range map[string]string{
-		"?month=2026-13":                 "month",
-		"?month=2026-12&from=2026-12-01": "month",
-		"?from=yesterday":                "from",
-		"?from=2026-12-02&to=2026-12-01": "to",
-		"?categoryId=food":               "categoryId",
-		"?paymentMethodId=0":             "paymentMethodId",
-		"?paid=1":                        "paid",
-		"?pageSize=101":                  "pageSize",
+		"?month=2026-13":                              "month",
+		"?month=2026-12&from=2026-12-01":              "month",
+		"?from=yesterday":                             "from",
+		"?from=2026-12-02&to=2026-12-01":              "to",
+		"?categoryId=food":                            "categoryId",
+		"?paymentMethodId=0":                          "paymentMethodId",
+		"?categoryId=" + food.ID + "&categoryId=food": "categoryId",
+		"?paymentMethodId=none&paymentMethodId=0":     "paymentMethodId",
+		"?paid=1":       "paid",
+		"?pageSize=101": "pageSize",
 	} {
 		_, _, res := s.listExpenses(token, query)
 		if res.status != 400 || res.Code != "VALIDATION_ERROR" || len(res.Errors) != 1 || res.Errors[0].Field != field {
 			t.Errorf("%q: %d %s", query, res.status, res.raw)
+		}
+	}
+}
+
+func TestExpenseLabelFiltersTakeAtMostFiftyValues(t *testing.T) {
+	s := newServer(t)
+	email, password := s.seedAdmin()
+	token := s.login(email, password).Data.AccessToken
+
+	many := func(name string, n int) string {
+		query := "?month=2026-12"
+		for i := 0; i < n; i++ {
+			query += "&" + name + "=00000000-0000-0000-0000-000000000000"
+		}
+		return query
+	}
+	for _, name := range []string{"categoryId", "paymentMethodId"} {
+		if _, _, res := s.listExpenses(token, many(name, 50)); res.status != 200 {
+			t.Errorf("50 %s: %d %s", name, res.status, res.raw)
+		}
+		_, _, res := s.listExpenses(token, many(name, 51))
+		if res.status != 400 || res.Code != "VALIDATION_ERROR" || len(res.Errors) != 1 || res.Errors[0].Field != name {
+			t.Errorf("51 %s: %d %s", name, res.status, res.raw)
 		}
 	}
 }

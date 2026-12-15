@@ -175,6 +175,13 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     await user.click(screen.getByRole('option', { name: option }));
   }
 
+  // The filter menus of several values stay open until closed.
+  async function pick(user: ReturnType<typeof userEvent.setup>, label: string, ...options: string[]) {
+    await user.click(screen.getByRole('combobox', { name: label }));
+    for (const option of options) await user.click(screen.getByRole('option', { name: option }));
+    await user.keyboard('{Escape}');
+  }
+
   it('shows the current Month with its total', async () => {
     await openPage();
 
@@ -210,8 +217,8 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     const user = await openPage();
     await screen.findByText('Lunch');
 
-    await choose(user, text.filters.category, text.noCategory);
-    await choose(user, text.filters.method, 'Cash');
+    await pick(user, text.filters.category, text.noCategory);
+    await pick(user, text.filters.method, 'Cash');
     await choose(user, text.filters.status, text.unpaid);
     await waitFor(() =>
       expect(asked.at(-1)).toBe('month=2026-12&categoryId=none&paymentMethodId=p1&paid=false&page=1&pageSize=20'),
@@ -234,6 +241,35 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     expect(screen.getByRole('combobox', { name: text.filters.category }).textContent).toBe(text.all);
   });
 
+  it('filters by several Categories and Payment Methods, shown as chips', async () => {
+    const user = await openPage();
+    await screen.findByText('Lunch');
+
+    await pick(user, text.filters.category, text.noCategory, 'Food');
+    await pick(user, text.filters.method, 'Cash', text.noMethod);
+    await waitFor(() =>
+      expect(asked.at(-1)).toBe(
+        'month=2026-12&categoryId=none&categoryId=c1&paymentMethodId=p1&paymentMethodId=none&page=1&pageSize=20',
+      ),
+    );
+    const category = screen.getByRole('combobox', { name: text.filters.category });
+    expect(category.textContent).toContain(text.noCategory);
+    expect(category.textContent).toContain('Food');
+
+    // The status stays a single choice.
+    await choose(user, text.filters.status, text.unpaid);
+    await user.click(screen.getByRole('combobox', { name: text.filters.status }));
+    expect(screen.getByRole('listbox').getAttribute('aria-multiselectable')).toBeNull();
+    await user.keyboard('{Escape}');
+
+    // One button clears all the chosen values of a filter.
+    await user.click(screen.getByRole('button', { name: text.clearCategory }));
+    await waitFor(() =>
+      expect(asked.at(-1)).toBe('month=2026-12&paymentMethodId=p1&paymentMethodId=none&paid=false&page=1&pageSize=20'),
+    );
+    expect(screen.getByRole('combobox', { name: text.filters.category }).textContent).toBe(text.all);
+  });
+
   it('labels the total by what it sums up', async () => {
     const user = await openPage();
     await screen.findByText('Lunch');
@@ -241,7 +277,7 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
 
     expect(total()).toContain(text.totals.month);
     expect(total()).toContain(text.totals.count);
-    await choose(user, text.filters.category, text.noCategory);
+    await pick(user, text.filters.category, text.noCategory);
     await waitFor(() => expect(total()).toContain(text.totals.filtered));
   });
 
@@ -254,7 +290,7 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     await waitFor(() => expect(asked.at(-1)).toBe('from=2026-12-06&to=2026-12-12&page=1&pageSize=20'));
     await user.keyboard('{Escape}');
 
-    await choose(user, text.filters.category, text.noCategory);
+    await pick(user, text.filters.category, text.noCategory);
     await waitFor(() => expect(asked.at(-1)).toContain('categoryId=none'));
     await user.click(screen.getByRole('button', { name: text.clearCategory }));
     await waitFor(() => expect(asked.at(-1)).toBe('from=2026-12-06&to=2026-12-12&page=1&pageSize=20'));
