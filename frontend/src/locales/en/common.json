@@ -1,0 +1,440 @@
+{
+  "app": {
+    "name": "SaySpend",
+    "subtitle": "Personal finance assistant"
+  },
+  "nav": {
+    "label": "Main menu",
+    "openMenu": "Open menu",
+    "chat": "Chat",
+    "expenses": "Expenses",
+    "dashboard": "Dashboard",
+    "manage": "Manage",
+    "settings": "Settings",
+    "users": "Users"
+  },
+  "language": {
+    "label": "Language",
+    "th": "ไทย",
+    "en": "English"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "error": {
+    "unexpected": "Something went wrong"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "required": "This field is required",
+    "invalidEmail": "Enter a valid email address",
+    "logout": "Log out",
+    "logoutTitle": "Log out?",
+    "logoutWarning": "You will need to log in again to use SaySpend."
+  },
+  "loading": "Loading",
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "save": "Save",
+    "changed": "Password changed",
+    "error": {
+      "required": "This field is required",
+      "tooShort": "The password must be at least 8 characters",
+      "tooLong": "This value is too long",
+      "mismatch": "The new passwords do not match"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "create": "Add user",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "email": "Email",
+    "status": "Status",
+    "roles": {
+      "user": "User",
+      "admin": "Admin"
+    },
+    "role": "Role",
+    "statuses": {
+      "invited": "Invited",
+      "active": "Active",
+      "deactivated": "Deactivated"
+    },
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "remove": "Delete",
+    "confirmRemove": "Delete permanently",
+    "removeTitle": "Delete user",
+    "removeWarning": "This permanently deletes {{email}} and all of their data. It cannot be undone.",
+    "temporaryPassword": "Temporary password",
+    "temporaryPasswordHint": "Copy it to the user now. It is not shown again.",
+    "createdTitle": "User created",
+    "invite": "Invite user",
+    "inviteTitle": "Invite user",
+    "sendInvite": "Create invitation",
+    "invitedTitle": "Invitation created",
+    "resetPassword": "Reset password",
+    "resetTitle": "Reset password",
+    "resetFor": "Choose how to reset the password of {{email}}.",
+    "byLink": "Reset Link",
+    "byLinkHint": "The user chooses the new password. The old one works until then.",
+    "byTemporaryPassword": "Temporary Password",
+    "byTemporaryPasswordHint": "Replaces the password now and logs the user out everywhere.",
+    "confirmReset": "Confirm",
+    "linkTitle": "Reset Link created",
+    "temporaryTitle": "Password reset"
+  },
+  "link": {
+    "label": "Link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "emailed": "The link was emailed to the user.",
+    "notEmailed": "No email was sent. Copy the link and give it to the user.",
+    "hint": "Works once, until {{expiresAt}}. It is not shown again."
+  },
+  "setPassword": {
+    "invitationTitle": "Set a password to get started",
+    "resetTitle": "Set a new password",
+    "account": "Account",
+    "done": "Your password is set. You can log in now.",
+    "login": "Go to login",
+    "deadTitle": "This link cannot be used",
+    "missing": "The link is incomplete. Open the whole link that you received.",
+    "retry": "Try again"
+  },
+  "labels": {
+    "category": {
+      "tab": "Categories",
+      "add": "Add Category",
+      "empty": "No Categories yet",
+      "renameTitle": "Rename Category",
+      "deleteTitle": "Delete Category",
+      "deleteWarning": "Delete {{name}}? Its Expenses become uncategorized."
+    },
+    "paymentMethod": {
+      "tab": "Payment Methods",
+      "add": "Add Payment Method",
+      "empty": "No Payment Methods yet",
+      "renameTitle": "Rename Payment Method",
+      "deleteTitle": "Delete Payment Method",
+      "deleteWarning": "Delete {{name}}? Its Expenses become unspecified."
+    },
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete",
+    "rename": "Rename {{name}}",
+    "delete": "Delete {{name}}",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long"
+    }
+  },
+  "pagination": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "range": "{{from}}–{{to}} of {{count}}"
+  },
+  "month": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "pick": "Choose a month",
+    "range": "Date range"
+  },
+  "expense": {
+    "add": "Add Expense",
+    "editTitle": "Edit Expense",
+    "deleteTitle": "Delete Expense",
+    "deleteWarning": "Delete {{name}}? This cannot be undone.",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "confirmDelete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "name": "Name",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "paymentMethod": "Payment Method",
+    "note": "Note",
+    "actions": "Actions",
+    "noCategory": "No category",
+    "noPaymentMethod": "Unspecified",
+    "paid": "Paid",
+    "unpaid": "Unpaid",
+    "all": "All",
+    "empty": "No Expenses",
+    "totalMonth": "Month total",
+    "totalFiltered": "Filtered total",
+    "count": "{{count}} items",
+    "filter": {
+      "from": "From date",
+      "to": "To date",
+      "status": "Status",
+      "clear": "Clear filters",
+      "range": "Date range",
+      "wholeMonth": "Whole month",
+      "clearRange": "Clear date range",
+      "clearOne": "Clear {{name}}",
+      "done": "Done",
+      "lastDays": "Last {{count}} days"
+    },
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "amount": "Enter an amount greater than 0 with at most 2 decimals"
+    },
+    "status": "Status"
+  },
+  "summary": {
+    "income": "Income",
+    "expense": "Expenses",
+    "leftover": "Leftover",
+    "spending": "Spending",
+    "fixedCostUnrecorded": "Fixed cost still to record"
+  },
+  "income": {
+    "tab": "Income",
+    "add": "Add Income",
+    "editTitle": "Edit Income",
+    "deleteTitle": "Delete Income",
+    "deleteWarning": "Delete {{name}}? It stops counting from this month. Past months keep it.",
+    "empty": "No Income yet"
+  },
+  "fixedCost": {
+    "tab": "Fixed cost",
+    "add": "Add Fixed cost",
+    "editTitle": "Edit Fixed cost",
+    "deleteTitle": "Delete Fixed cost",
+    "deleteWarning": "Delete {{name}}? It still counts this month and stops from next month. Past months keep it.",
+    "empty": "No Fixed cost yet"
+  },
+  "recurring": {
+    "name": "Name",
+    "amount": "Amount",
+    "installmentCount": "Installment count (optional)",
+    "installments": "Installments",
+    "statusOn": "Active",
+    "statusOff": "Inactive",
+    "installmentsLeft": "Installments left: {{left}}",
+    "active": "Active: {{name}}",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "confirmDelete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "amount": "Enter an amount greater than 0 with at most 2 decimals",
+      "installmentCount": "Enter a whole number of installments from 1 to 600"
+    }
+  },
+  "occurrence": {
+    "tabNew": "New item",
+    "tabFixedCost": "From Fixed cost",
+    "month": "Month of the Fixed cost",
+    "date": "Date of the Expense",
+    "select": "Record {{name}}",
+    "installment": "Installment {{number}}/{{count}}",
+    "amount": "Amount of {{name}}",
+    "paidOf": "Paid: {{name}}",
+    "empty": "No Fixed cost to record this month",
+    "tag": "Fixed cost"
+  },
+  "llm": {
+    "title": "LLM",
+    "provider": "Provider",
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Claude",
+      "gemini": "Gemini",
+      "openaiCompatible": "OpenAI-compatible / Local"
+    },
+    "baseUrl": "Base URL",
+    "baseUrlHint": "Leave empty to use the provider's own address",
+    "model": "Model name",
+    "apiKey": "API key",
+    "apiKeyOptional": "Leave empty if your server needs no key",
+    "apiKeyAgain": "The provider or base URL changed, so enter the key again (if the server needs no key, delete the saved key first)",
+    "savedKey": "Saved API key",
+    "showKey": "Show API key",
+    "hideKey": "Hide API key",
+    "change": "Change",
+    "keepKey": "Keep the saved key",
+    "deleteKey": "Delete key",
+    "deleteTitle": "Delete API key",
+    "deleteWarning": "Delete the saved API key? You will have to enter it again.",
+    "confirmDelete": "Delete",
+    "cancel": "Cancel",
+    "test": "Test connection",
+    "tested": "Connection succeeded",
+    "save": "Save",
+    "saved": "Saved",
+    "needsConsent": "Accept the Consent above to test or save",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long",
+      "url": "Enter a URL that starts with http or https",
+      "apiKey": "An API key has no spaces and only English characters"
+    }
+  },
+  "consent": {
+    "title": "Consent (PDPA)",
+    "text": "When you use the chat, your income and expense data is sent to the LLM provider that you choose here. You can withdraw your consent at any time, and the chat is then locked.",
+    "outdated": "There is a new Consent text. Reload the page",
+    "agree": "I accept",
+    "accept": "Accept and continue",
+    "withdraw": "Withdraw Consent",
+    "acceptedOn": "Accepted on",
+    "status": {
+      "accepted": "Accepted",
+      "notAccepted": "Not accepted"
+    }
+  },
+  "dashboard": {
+    "pie": "Spending breakdown",
+    "bars": "Income and spending over 6 months",
+    "empty": "Nothing spent this month"
+  },
+  "chat": {
+    "welcome": "What would you like to sort out today?",
+    "prompts": {
+      "spent": "How much have I spent this month?",
+      "add": "Add 65 baht for coffee",
+      "forecast": "How much will I have left next month?",
+      "list": "What did I spend on this month?"
+    },
+    "input": "Type a message",
+    "send": "Send",
+    "stop": "Stop",
+    "status": {
+      "thinking": "Thinking…",
+      "searching": "Looking up your data…",
+      "writing": "Writing…"
+    },
+    "earlier": "Show earlier messages",
+    "newChat": "New chat",
+    "history": "Conversation history",
+    "more": "Show more conversations",
+    "options": "Options for {{title}}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "titleLabel": "Conversation title",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete conversation",
+    "deleteWarning": "Delete {{title}} and all of its messages? This cannot be undone.",
+    "locked": {
+      "noSettings": "The LLM is not set up, so chat cannot be used",
+      "noConsent": "Consent is not accepted, so chat cannot be used"
+    },
+    "toSettings": "Set up the API key",
+    "addByForm": "Add by form",
+    "error": {
+      "required": "This field is required",
+      "tooLong": "This value is too long"
+    },
+    "start": "Start a new conversation",
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "lastWeek": "Previous 7 days",
+      "older": "Older"
+    },
+    "welcomeHint": "Record income and expenses, ask about your data, or plan your money.",
+    "placeholder": "Message the finance assistant…",
+    "privacy": "Your private conversation",
+    "disclaimer": "The AI assistant can get information wrong. Please check before you confirm a financial record.",
+    "sender": {
+      "user": "You",
+      "assistant": "Finance assistant"
+    }
+  },
+  "proposal": {
+    "title": {
+      "expense": {
+        "create": "Add Expense",
+        "update": "Edit Expense",
+        "delete": "Delete Expense"
+      },
+      "category": {
+        "create": "Add Category",
+        "update": "Edit Category",
+        "delete": "Delete Category"
+      },
+      "occurrence": {
+        "create": "Record Fixed cost"
+      },
+      "fixedCost": {
+        "create": "Add Fixed cost",
+        "update": "Edit Fixed cost",
+        "delete": "Delete Fixed cost"
+      },
+      "income": {
+        "create": "Add Income",
+        "update": "Edit Income",
+        "delete": "Delete Income"
+      },
+      "paymentMethod": {
+        "create": "Add Payment Method",
+        "update": "Edit Payment Method",
+        "delete": "Delete Payment Method"
+      }
+    },
+    "newCategory": "New category: {{name}}",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "status": {
+      "pending": "Awaiting confirmation",
+      "confirmed": "Saved",
+      "cancelled": "Cancelled",
+      "deleted": "Deleted"
+    },
+    "type": "Type",
+    "types": { "income": "Income", "expense": "Expense" },
+    "installments": "Installments",
+    "noEnd": "No end",
+    "delete": "Delete",
+    "confirmDelete": "Confirm delete",
+    "deleteWarning": "Do you really want to delete this? It cannot be undone."
+  },
+  "account": {
+    "menu": "Account menu"
+  },
+  "appearance": {
+    "label": "Appearance",
+    "hint": "Switch between light and dark"
+  },
+  "settings": {
+    "menu": "Settings menu",
+    "back": "Back to Settings",
+    "profile": "Profile",
+    "password": "Password",
+    "assistant": "AI assistant",
+    "display": "Display"
+  },
+  "profile": {
+    "displayName": "Display name",
+    "hint": "Optional. Leave it empty to remove it.",
+    "save": "Save",
+    "saved": "Profile saved",
+    "error": {
+      "blank": "Enter a name, or leave it empty to remove it",
+      "tooLong": "This value is too long"
+    }
+  }
+}
