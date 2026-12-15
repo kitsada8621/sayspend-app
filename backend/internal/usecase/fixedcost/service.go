@@ -3,6 +3,7 @@ package fixedcost
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/shopspring/decimal"
@@ -37,6 +38,9 @@ type FixedCost struct {
 	// InstallmentsRemaining is nil while there is no end.
 	InstallmentsRemaining *int
 	CreatedMonth          valueobject.Month
+	// Category and PaymentMethod are nil for none.
+	Category      *entity.Label
+	PaymentMethod *entity.Label
 }
 
 // Input is what creates a Fixed Cost. A nil InstallmentCount means no end.
@@ -44,6 +48,9 @@ type Input struct {
 	Name             string
 	Amount           decimal.Decimal
 	InstallmentCount *int
+	// CategoryID and PaymentMethodID are empty for none.
+	CategoryID      string
+	PaymentMethodID string
 }
 
 // Changes is what to replace in a Fixed Cost. Nil leaves a field as it is.
@@ -53,6 +60,12 @@ type Changes struct {
 	// SetInstallmentCount replaces the count with InstallmentCount, where nil means no end.
 	SetInstallmentCount bool
 	InstallmentCount    *int
+	// SetCategory replaces the Category with CategoryID, where empty means none. The Payment
+	// Method works the same way.
+	SetCategory      bool
+	CategoryID       string
+	SetPaymentMethod bool
+	PaymentMethodID  string
 }
 
 // List returns one page of the User's Fixed Costs and how many there are.
@@ -84,21 +97,26 @@ func (s *Service) Get(ctx context.Context, userID, id string) (FixedCost, error)
 // Create adds a Fixed Cost that is Active from the current Month.
 func (s *Service) Create(ctx context.Context, userID string, input Input) (FixedCost, error) {
 	current := s.clock.CurrentMonth()
-	created := entity.FixedCost{Name: input.Name, InstallmentCount: input.InstallmentCount}
+	created := entity.FixedCost{
+		Name:             input.Name,
+		InstallmentCount: input.InstallmentCount,
+		Category:         labelOf(input.CategoryID),
+		PaymentMethod:    labelOf(input.PaymentMethodID),
+	}
 	created.Schedule.SetAmount(current, money.Satang(input.Amount))
 	created.Schedule.TurnOn(current)
 	id, err := s.fixedCosts.Create(ctx, userID, created)
 	if err != nil {
-		return FixedCost{}, fmt.Errorf("create fixed cost: %w", err)
+		return FixedCost{}, writeError("create fixed cost", err)
 	}
-	created.ID = id
-	return at(created, current), nil
+	// Read back, for the names of the labels.
+	return s.Get(ctx, userID, id)
 }
 
 // Update changes the name, the Installment Count, or the amount from the current Month on.
 func (s *Service) Update(ctx context.Context, userID, id string, changes Changes) (FixedCost, error) {
 	current := s.clock.CurrentMonth()
-	return s.change(ctx, userID, id, current, func(f *entity.FixedCost) {
+	updated, err := s.change(ctx, userID, id, current, func(f *entity.FixedCost) {
 		if changes.Name != nil {
 			f.Name = *changes.Name
 		}
@@ -108,7 +126,21 @@ func (s *Service) Update(ctx context.Context, userID, id string, changes Changes
 		if changes.SetInstallmentCount {
 			f.InstallmentCount = changes.InstallmentCount
 		}
+		if changes.SetCategory {
+			f.Category = labelOf(changes.CategoryID)
+		}
+		if changes.SetPaymentMethod {
+			f.PaymentMethod = labelOf(changes.PaymentMethodID)
+		}
 	})
+	if err != nil {
+		return FixedCost{}, err
+	}
+	if !changes.SetCategory && !changes.SetPaymentMethod {
+		return updated, nil
+	}
+	// Read back, for the names of the labels.
+	return s.Get(ctx, userID, id)
 }
 
 // SetActive turns a Fixed Cost on from the current Month, or off after it.
@@ -136,7 +168,7 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 func (s *Service) change(ctx context.Context, userID, id string, current valueobject.Month, change func(*entity.FixedCost)) (FixedCost, error) {
 	changed, found, err := s.fixedCosts.Change(ctx, userID, id, change)
 	if err != nil {
-		return FixedCost{}, fmt.Errorf("change fixed cost: %w", err)
+		return FixedCost{}, writeError("change fixed cost", err)
 	}
 	if !found {
 		return FixedCost{}, notFound()
@@ -155,8 +187,28 @@ func at(f entity.FixedCost, m valueobject.Month) FixedCost {
 		InstallmentsPaid:      paid,
 		InstallmentsRemaining: remaining,
 		// A Fixed Cost always keeps the period it was created with.
-		CreatedMonth: f.Schedule.Periods[0].From,
+		CreatedMonth:  f.Schedule.Periods[0].From,
+		Category:      f.Category,
+		PaymentMethod: f.PaymentMethod,
 	}
+}
+
+// labelOf names a label by its id alone, or none for an empty id. The store fills in the name.
+func labelOf(id string) *entity.Label {
+	if id == "" {
+		return nil
+	}
+	return &entity.Label{ID: id}
+}
+
+func writeError(action string, err error) error {
+	switch {
+	case errors.Is(err, domain.ErrUnknownCategory):
+		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_category"}
+	case errors.Is(err, domain.ErrUnknownPaymentMethod):
+		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_payment_method"}
+	}
+	return fmt.Errorf("%s: %w", action, err)
 }
 
 // Another User's Fixed Cost looks the same as none.

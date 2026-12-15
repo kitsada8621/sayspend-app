@@ -13,8 +13,8 @@ export function useLabels(kind: LabelKind, page: number, pageSize: number) {
   });
 }
 
-export function useAllLabels(kind: LabelKind) {
-  return useQuery({ queryKey: ['labels', kind, 'all'], queryFn: () => listAllLabels(kind), retry: false });
+export function useAllLabels(kind: LabelKind, enabled = true) {
+  return useQuery({ queryKey: ['labels', kind, 'all'], queryFn: () => listAllLabels(kind), retry: false, enabled });
 }
 
 // Every change makes the list stale, also a refused one: another tab may have got there first.
@@ -22,11 +22,12 @@ function useLabelMutation<Variables>(kind: LabelKind, mutationFn: (variables: Va
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    // The Expenses show the names of their labels.
+    // The Expenses and the Fixed costs show the names of their labels.
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['labels', kind] }),
         queryClient.invalidateQueries({ queryKey: ['expenses'] }),
+        queryClient.invalidateQueries({ queryKey: ['fixedCost'] }),
       ]),
   });
 }

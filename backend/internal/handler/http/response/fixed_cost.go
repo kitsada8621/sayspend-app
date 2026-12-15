@@ -11,6 +11,8 @@ type FixedCost struct {
 	InstallmentCount      *int   `json:"installmentCount,omitempty"`
 	InstallmentsPaid      int    `json:"installmentsPaid"`
 	InstallmentsRemaining *int   `json:"installmentsRemaining,omitempty"`
+	Category              *Label `json:"category,omitempty"`
+	PaymentMethod         *Label `json:"paymentMethod,omitempty"`
 	CreatedMonth          string `json:"createdMonth"`
 }
 
@@ -24,6 +26,8 @@ func NewFixedCost(f fixedcost.FixedCost) FixedCost {
 		InstallmentCount:      f.InstallmentCount,
 		InstallmentsPaid:      f.InstallmentsPaid,
 		InstallmentsRemaining: f.InstallmentsRemaining,
+		Category:              NewOptionalLabel(f.Category),
+		PaymentMethod:         NewOptionalLabel(f.PaymentMethod),
 		CreatedMonth:          f.CreatedMonth.String(),
 	}
 }

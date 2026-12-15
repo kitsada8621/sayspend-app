@@ -83,6 +83,8 @@ export function RecurringList({ kind }: { kind: RecurringKind }) {
                 <Box sx={{ flexGrow: 1 }}>
                   <DetailList>
                     <DetailRow label={t('common:recurring.amount')}>{formatMoney(item.amount, i18n.language)}</DetailRow>
+                    {item.category && <DetailRow label={t('common:expense.category')}>{item.category.name}</DetailRow>}
+                    {item.paymentMethod && <DetailRow label={t('common:expense.paymentMethod')}>{item.paymentMethod.name}</DetailRow>}
                     {item.installmentsRemaining !== undefined && (
                       <DetailRow label={t('common:recurring.installments')}>
                         {t('common:recurring.installmentsLeft', { left: item.installmentsRemaining })}

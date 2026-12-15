@@ -12,3 +12,12 @@ type Label struct {
 func NewLabel(l entity.Label) Label {
 	return Label{ID: l.ID, Name: l.Name}
 }
+
+// NewOptionalLabel maps a Label that may be none; none is omitted from the JSON.
+func NewOptionalLabel(l *entity.Label) *Label {
+	if l == nil {
+		return nil
+	}
+	mapped := NewLabel(*l)
+	return &mapped
+}

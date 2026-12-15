@@ -1,3 +1,5 @@
+import type { Label } from './label';
+
 // An Income or a Fixed Cost: set up once, counted in every Month in which it is Active.
 export type RecurringKind = 'income' | 'fixedCost';
 
@@ -11,6 +13,9 @@ export interface Recurring {
   // Both only on a Fixed cost that has an end.
   installmentCount?: number;
   installmentsRemaining?: number;
+  // Only on a Fixed cost, and only when it has one.
+  category?: Label;
+  paymentMethod?: Label;
 }
 
 // What the form holds.
@@ -19,6 +24,9 @@ export interface RecurringValues {
   amount: string;
   // Fixed cost only. Empty means no end.
   installmentCount: string;
+  // Fixed cost only: a label id, or NONE. Absent where the form does not offer them.
+  categoryId?: string;
+  paymentMethodId?: string;
 }
 
 export interface RecurringInput {
@@ -26,4 +34,7 @@ export interface RecurringInput {
   amount: string;
   // Fixed cost only. Null means no end.
   installmentCount?: number | null;
+  // Fixed cost only. Null clears it.
+  categoryId?: string | null;
+  paymentMethodId?: string | null;
 }

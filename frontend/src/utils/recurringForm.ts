@@ -1,4 +1,5 @@
 import type { RecurringInput, RecurringKind, RecurringValues } from '../types/recurring';
+import { NONE } from '../types/expense';
 import { lengthOf } from './lengthOf';
 import { isMoney } from './money';
 
@@ -29,6 +30,8 @@ export function recurringInput(kind: RecurringKind, values: RecurringValues): Re
   if (kind === 'fixedCost') {
     const count = values.installmentCount.trim();
     input.installmentCount = count ? Number(count) : null;
+    if (values.categoryId !== undefined) input.categoryId = values.categoryId === NONE ? null : values.categoryId;
+    if (values.paymentMethodId !== undefined) input.paymentMethodId = values.paymentMethodId === NONE ? null : values.paymentMethodId;
   }
   return input;
 }

@@ -113,12 +113,7 @@ func scanExpense(row pgx.CollectableRow) (entity.Expense, error) {
 	var categoryID, categoryName, methodID, methodName *string
 	err := row.Scan(&e.ID, &e.Name, &e.Amount, &e.Date, &e.Paid, &e.Note, &e.CreatedAt, &e.UpdatedAt,
 		&categoryID, &categoryName, &methodID, &methodName)
-	if categoryID != nil {
-		e.Category = &entity.Label{ID: *categoryID, Name: *categoryName}
-	}
-	if methodID != nil {
-		e.PaymentMethod = &entity.Label{ID: *methodID, Name: *methodName}
-	}
+	e.Category, e.PaymentMethod = labelOf(categoryID, categoryName), labelOf(methodID, methodName)
 	return e, err
 }
 
@@ -159,9 +154,9 @@ func labelError(err error) error {
 	var failure *pgconn.PgError
 	if errors.As(err, &failure) && failure.Code == foreignKeyViolation {
 		switch failure.ConstraintName {
-		case "expenses_category_fkey":
+		case "expenses_category_fkey", "fixed_costs_category_fkey":
 			return domain.ErrUnknownCategory
-		case "expenses_payment_method_fkey":
+		case "expenses_payment_method_fkey", "fixed_costs_payment_method_fkey":
 			return domain.ErrUnknownPaymentMethod
 		}
 	}

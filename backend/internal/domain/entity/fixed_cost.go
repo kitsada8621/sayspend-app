@@ -15,6 +15,9 @@ type FixedCost struct {
 	// InstallmentCount is how many paid Occurrences end it, or nil while it has no end.
 	InstallmentCount *int
 	Schedule         monthcalc.Recurring
+	// Category and PaymentMethod are nil for none.
+	Category      *Label
+	PaymentMethod *Label
 	// PaidMonths counts the Months ticked paid in which it was Active.
 	PaidMonths int
 	// Deleted hides it. Its past Months still count.

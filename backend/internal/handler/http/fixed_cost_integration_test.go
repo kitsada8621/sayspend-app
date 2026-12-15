@@ -11,14 +11,16 @@ import (
 )
 
 type fixedCostDTO struct {
-	ID                    string `json:"id"`
-	Name                  string `json:"name"`
-	Amount                string `json:"amount"`
-	Active                bool   `json:"active"`
-	InstallmentCount      *int   `json:"installmentCount"`
-	InstallmentsPaid      int    `json:"installmentsPaid"`
-	InstallmentsRemaining *int   `json:"installmentsRemaining"`
-	CreatedMonth          string `json:"createdMonth"`
+	ID                    string    `json:"id"`
+	Name                  string    `json:"name"`
+	Amount                string    `json:"amount"`
+	Active                bool      `json:"active"`
+	InstallmentCount      *int      `json:"installmentCount"`
+	InstallmentsPaid      int       `json:"installmentsPaid"`
+	InstallmentsRemaining *int      `json:"installmentsRemaining"`
+	CreatedMonth          string    `json:"createdMonth"`
+	Category              *labelDTO `json:"category"`
+	PaymentMethod         *labelDTO `json:"paymentMethod"`
 }
 
 func (u *member) newFixedCost(name, amount string) fixedCostDTO {
@@ -274,5 +276,104 @@ func TestFixedCostRoutesNeedAnActiveUser(t *testing.T) {
 		if res := s.do(c); res.status != 401 {
 			t.Errorf("%s %s deactivated: %d %s", c.method, c.path, res.status, res.raw)
 		}
+	}
+}
+
+func TestFixedCostsCarryACategoryAndPaymentMethod(t *testing.T) {
+	s := newServer(t)
+	u := s.newUserIn(time.March)
+	food := s.newLabel("/categories", u.token, "Food")
+	home := s.newLabel("/categories", u.token, "Home")
+	card := s.newLabel("/payment-methods", u.token, "Card")
+
+	var rent fixedCostDTO
+	res := u.send("POST", "/fixed-costs", `{"name":"Rent","amount":"5000","categoryId":"`+food.ID+`","paymentMethodId":"`+card.ID+`"}`, &rent)
+	if res.status != 201 || rent.Category == nil || *rent.Category != food || rent.PaymentMethod == nil || *rent.PaymentMethod != card {
+		t.Fatalf("create: %d %s", res.status, res.raw)
+	}
+	path := "/fixed-costs/" + rent.ID
+
+	// A field that is absent stays; a null clears only its own label.
+	if got := u.changeFixedCost("PATCH", path, `{"name":"Flat"}`); got.Category == nil || got.PaymentMethod == nil {
+		t.Errorf("an absent label stays: %+v", got)
+	}
+	if got := u.changeFixedCost("PATCH", path, `{"categoryId":"`+home.ID+`"}`); got.Category == nil || *got.Category != home || got.PaymentMethod == nil {
+		t.Errorf("another Category: %+v", got)
+	}
+	got := u.changeFixedCost("PATCH", path, `{"paymentMethodId":null}`)
+	if got.Category == nil || got.PaymentMethod != nil {
+		t.Errorf("a null clears the Payment Method only: %+v", got)
+	}
+	if got := u.changeFixedCost("GET", path, ""); got.Category == nil || *got.Category != home {
+		t.Errorf("get: %+v", got)
+	}
+	var listed []fixedCostDTO
+	if res := u.send("GET", "/fixed-costs", "", &listed); res.status != 200 || len(listed) != 1 || listed[0].Category == nil || *listed[0].Category != home {
+		t.Errorf("list: %d %s", res.status, res.raw)
+	}
+	cleared := u.changeFixedCost("PATCH", path, `{"categoryId":null}`)
+	if cleared.Category != nil || cleared.PaymentMethod != nil {
+		t.Errorf("both cleared: %+v", cleared)
+	}
+	// A Fixed Cost with none shows none.
+	res = u.send("GET", path, "", nil)
+	assertFields(t, dataOf(t, res), "active", "amount", "createdMonth", "id", "installmentsPaid", "name")
+
+	// A label that is not a UUID is a validation error.
+	res = u.send("POST", "/fixed-costs", `{"name":"x","amount":"1","categoryId":"food"}`, nil)
+	if res.status != 400 || res.Code != "VALIDATION_ERROR" || len(res.Errors) != 1 || res.Errors[0].Field != "categoryId" {
+		t.Errorf("a bad id: %d %s", res.status, res.raw)
+	}
+}
+
+func TestFixedCostsRefuseLabelsOfOthers(t *testing.T) {
+	s := newServer(t)
+	owner, intruder := s.newUserIn(time.March), s.newUserIn(time.March)
+	theirs := intruder.newFixedCost("Mine", "10")
+
+	for field, c := range map[string]struct{ path, message string }{
+		"categoryId":      {"/categories", "This Category no longer exists"},
+		"paymentMethodId": {"/payment-methods", "This Payment Method no longer exists"},
+	} {
+		foreign := s.newLabel(c.path, owner.token, "Owned")
+		for _, id := range []string{foreign.ID, "00000000-0000-0000-0000-000000000000"} {
+			for method, path := range map[string]string{"POST": "/fixed-costs", "PATCH": "/fixed-costs/" + theirs.ID} {
+				res := intruder.send(method, path, `{"name":"x","amount":"1","`+field+`":"`+id+`"}`, nil)
+				if res.status != 422 || res.Code != "BUSINESS_RULE_VIOLATION" || res.Message != c.message {
+					t.Errorf("%s %s %s: %d %s", method, field, id, res.status, res.raw)
+				}
+			}
+		}
+	}
+	if got := intruder.changeFixedCost("GET", "/fixed-costs/"+theirs.ID, ""); got.Name != "Mine" || got.Category != nil || got.PaymentMethod != nil {
+		t.Errorf("a refused write left %+v", got)
+	}
+	if res := intruder.send("GET", "/fixed-costs", "", nil); strings.Count(res.raw, `"name":"x"`) != 0 {
+		t.Errorf("a refused create left one: %s", res.raw)
+	}
+}
+
+func TestDeletingALabelKeepsItsFixedCosts(t *testing.T) {
+	s := newServer(t)
+	u := s.newUserIn(time.March)
+	food := s.newLabel("/categories", u.token, "Food")
+	card := s.newLabel("/payment-methods", u.token, "Card")
+	var rent fixedCostDTO
+	if res := u.send("POST", "/fixed-costs", `{"name":"Rent","amount":"5000","categoryId":"`+food.ID+`","paymentMethodId":"`+card.ID+`"}`, &rent); res.status != 201 {
+		t.Fatalf("create: %d %s", res.status, res.raw)
+	}
+
+	for _, path := range []string{"/categories/" + food.ID, "/payment-methods/" + card.ID} {
+		if res := u.send("DELETE", path, "", nil); res.status != 200 {
+			t.Fatalf("delete %s: %d %s", path, res.status, res.raw)
+		}
+	}
+
+	got := u.changeFixedCost("GET", "/fixed-costs/"+rent.ID, "")
+	if got.Name != "Rent" || !got.Active || got.Category != nil || got.PaymentMethod != nil {
+		t.Errorf("after deleting the labels: %+v", got)
+	}
+	if total := u.fixedCosts(4); total != "0.00 0.00 5000.00 5000.00" {
+		t.Errorf("it keeps counting: %s", total)
 	}
 }

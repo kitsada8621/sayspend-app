@@ -98,3 +98,19 @@ func nameError(err error) error {
 	}
 	return err
 }
+
+// labelOf is the label of a left-joined id and name, or nil when the row has none.
+func labelOf(id, name *string) *entity.Label {
+	if id == nil {
+		return nil
+	}
+	return &entity.Label{ID: *id, Name: *name}
+}
+
+// labelID is the id to store for a label, empty for none.
+func labelID(l *entity.Label) string {
+	if l == nil {
+		return ""
+	}
+	return l.ID
+}

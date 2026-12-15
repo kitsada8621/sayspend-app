@@ -25,20 +25,13 @@ type Expense struct {
 
 // NewExpense maps an Expense to its DTO.
 func NewExpense(e entity.Expense) Expense {
-	label := func(l *entity.Label) *Label {
-		if l == nil {
-			return nil
-		}
-		mapped := NewLabel(*l)
-		return &mapped
-	}
 	return Expense{
 		ID:            e.ID,
 		Name:          e.Name,
 		Amount:        e.Amount.StringFixed(2),
 		Date:          e.Date.Format(time.DateOnly),
-		Category:      label(e.Category),
-		PaymentMethod: label(e.PaymentMethod),
+		Category:      NewOptionalLabel(e.Category),
+		PaymentMethod: NewOptionalLabel(e.PaymentMethod),
 		Paid:          e.Paid,
 		Note:          e.Note,
 		CreatedAt:     e.CreatedAt.UTC(),

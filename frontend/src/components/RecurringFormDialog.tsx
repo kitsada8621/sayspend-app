@@ -4,10 +4,14 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { useId, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAllLabels } from '../hooks/useLabels';
 import { useSaveRecurring } from '../hooks/useRecurring';
+import { NONE } from '../types/expense';
+import type { Label, LabelKind } from '../types/label';
 import type { Recurring, RecurringInput, RecurringKind, RecurringValues } from '../types/recurring';
 import { recurringErrors, recurringInput } from '../utils/recurringForm';
 
@@ -33,11 +37,17 @@ export function RecurringFormDialog({ kind, open, item, onClose, draft }: Props)
   const { t } = useTranslation();
   const titleId = useId();
   const own = useSaveRecurring(kind);
+  // A Fixed cost has them; a card that is being confirmed does not offer them.
+  const labelled = kind === 'fixedCost' && !draft;
+  // The list mounts the dialog closed; the choices load once it opens.
+  const categories = useAllLabels('category', labelled && open);
+  const paymentMethods = useAllLabels('paymentMethod', labelled && open);
   const save = draft ?? own;
   const [values, setValues] = useState<RecurringValues>(() => draft?.values ?? {
     name: item?.name ?? '',
     amount: item?.amount ?? '',
     installmentCount: item?.installmentCount?.toString() ?? '',
+    ...(labelled && { categoryId: item?.category?.id ?? NONE, paymentMethodId: item?.paymentMethod?.id ?? NONE }),
   });
   const [submitted, setSubmitted] = useState(false);
   const errors = recurringErrors(values);
@@ -64,6 +74,32 @@ export function RecurringFormDialog({ kind, open, item, onClose, draft }: Props)
     } as const;
   }
 
+  function choice(name: 'categoryId' | 'paymentMethodId', kind: LabelKind, label: string, none: string, current?: Label) {
+    const loaded = (kind === 'category' ? categories : paymentMethods).data ?? [];
+    // The label of the Fixed cost stays a choice while the list is still loading.
+    const options = current && !loaded.some(({ id }) => id === current.id) ? [current, ...loaded] : loaded;
+    const message = save.fieldErrors.get(name);
+    return (
+      <TextField
+        select
+        fullWidth
+        margin="dense"
+        label={label}
+        value={values[name] ?? NONE}
+        onChange={(event) => setValues((state) => ({ ...state, [name]: event.target.value }))}
+        error={!!message}
+        helperText={message}
+      >
+        <MenuItem value={NONE}>{none}</MenuItem>
+        {options.map((option) => (
+          <MenuItem key={option.id} value={option.id}>
+            {option.name}
+          </MenuItem>
+        ))}
+      </TextField>
+    );
+  }
+
   return (
     <Dialog open={open} onClose={() => !save.isPending && onClose()} aria-labelledby={titleId} fullWidth maxWidth="xs">
       <form noValidate onSubmit={submit}>
@@ -82,6 +118,9 @@ export function RecurringFormDialog({ kind, open, item, onClose, draft }: Props)
               slotProps={{ htmlInput: { inputMode: 'numeric' } }}
             />
           )}
+          {labelled && choice('categoryId', 'category', t('common:expense.category'), t('common:expense.noCategory'), item?.category)}
+          {labelled &&
+            choice('paymentMethodId', 'paymentMethod', t('common:expense.paymentMethod'), t('common:expense.noPaymentMethod'), item?.paymentMethod)}
         </DialogContent>
         <DialogActions>
           <Button color="inherit" disabled={save.isPending} onClick={onClose}>

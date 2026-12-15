@@ -30,6 +30,9 @@ const TEXT = {
     money: 'จำนวนเงิน',
     count: 'จำนวนงวด (ไม่บังคับ)',
     badCount: 'กรุณากรอกจำนวนงวดเป็นจำนวนเต็ม 1 ถึง 600',
+    category: 'หมวดหมู่',
+    paymentMethod: 'วิธีชำระเงิน',
+    noCategory: 'ไม่มีหมวด',
     save: 'บันทึก',
     cancel: 'ยกเลิก',
     active: (name: string) => `ใช้งาน ${name}`,
@@ -51,6 +54,9 @@ const TEXT = {
     money: 'Amount',
     count: 'Installment count (optional)',
     badCount: 'Enter a whole number of installments from 1 to 600',
+    category: 'Category',
+    paymentMethod: 'Payment Method',
+    noCategory: 'No category',
     save: 'Save',
     cancel: 'Cancel',
     active: (name: string) => `Active: ${name}`,
@@ -72,6 +78,8 @@ function paged(data: unknown[]) {
 }
 
 const NETFLIX: Recurring = { id: 'f1', name: 'Netflix', amount: '400.00', active: true };
+const FOOD = { id: 'c1', name: 'Food' };
+const CASH = { id: 'p1', name: 'Cash' };
 const LOAN: Recurring = { id: 'f2', name: 'Loan', amount: '400.00', active: true, installmentCount: 10, installmentsRemaining: 10 };
 
 describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
@@ -85,6 +93,8 @@ describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
     await i18n.changeLanguage(language);
     server.use(
       loggedIn,
+      http.get(apiUrl('/categories'), () => paged([FOOD])),
+      http.get(apiUrl('/payment-methods'), () => paged([CASH])),
       http.get(apiUrl('/fixed-costs'), () => paged(fixedCosts)),
       http.post(apiUrl('/fixed-costs'), async ({ request }) => {
         const body = (await request.json()) as { name: string; amount: string };
@@ -169,8 +179,8 @@ describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     expect(sent).toEqual([
-      { method: 'POST', body: { name: 'Rent', amount: '500', installmentCount: null } },
-      { method: 'POST', body: { name: 'Car', amount: '9000', installmentCount: 48 } },
+      { method: 'POST', body: { name: 'Rent', amount: '500', installmentCount: null, categoryId: null, paymentMethodId: null } },
+      { method: 'POST', body: { name: 'Car', amount: '9000', installmentCount: 48, categoryId: null, paymentMethodId: null } },
     ]);
   });
 
@@ -184,7 +194,54 @@ describe.each(['th', 'en'] as const)('Fixed cost in %s', (language) => {
     await user.click(screen.getByRole('button', { name: text.save }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(sent).toEqual([{ method: 'PATCH', body: { name: 'Loan', amount: '400.00', installmentCount: null } }]);
+    expect(sent).toEqual([{ method: 'PATCH', body: { name: 'Loan', amount: '400.00', installmentCount: null, categoryId: null, paymentMethodId: null } },
+    ]);
+  });
+
+  it('shows the Category and Payment Method of one that has them', async () => {
+    fixedCosts = [{ ...NETFLIX, category: FOOD, paymentMethod: CASH }, LOAN];
+    await openTab();
+
+    const netflix = (await screen.findByText('Netflix')).closest('li')!;
+    expect(within(netflix).getAllByRole('term').map((term) => term.textContent)).toContain(text.category);
+    expect(netflix.textContent).toContain('Food');
+    expect(netflix.textContent).toContain('Cash');
+    expect(screen.getByText('Loan').closest('li')!.textContent).not.toContain('Food');
+  });
+
+  it('adds one with a Category and Payment Method', async () => {
+    fixedCosts = [];
+    const user = await openTab();
+    await user.click(await screen.findByRole('button', { name: text.add }));
+    await user.type(input(text.name), 'Gym');
+    await user.type(input(text.money), '900');
+    await user.click(screen.getByRole('combobox', { name: text.category }));
+    await user.click(await screen.findByRole('option', { name: 'Food' }));
+    await user.click(screen.getByRole('combobox', { name: text.paymentMethod }));
+    await user.click(await screen.findByRole('option', { name: 'Cash' }));
+    await user.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(sent).toEqual([
+      { method: 'POST', body: { name: 'Gym', amount: '900', installmentCount: null, categoryId: 'c1', paymentMethodId: 'p1' } },
+    ]);
+  });
+
+  it('edits one with them, and can clear the Category', async () => {
+    fixedCosts = [{ ...LOAN, category: FOOD, paymentMethod: CASH }];
+    const user = await openTab();
+    await user.click(await screen.findByRole('button', { name: text.edit('Loan') }));
+    expect(screen.getByRole('combobox', { name: text.category }).textContent).toBe('Food');
+    expect(screen.getByRole('combobox', { name: text.paymentMethod }).textContent).toBe('Cash');
+
+    await user.click(screen.getByRole('combobox', { name: text.category }));
+    await user.click(await screen.findByRole('option', { name: text.noCategory }));
+    await user.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(sent).toEqual([
+      { method: 'PATCH', body: { name: 'Loan', amount: '400.00', installmentCount: 10, categoryId: null, paymentMethodId: 'p1' } },
+    ]);
   });
 
   it('turns one off', async () => {
