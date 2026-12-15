@@ -96,13 +96,12 @@ func TestTheDashboardAddsUpAMonthAndTheFiveBeforeIt(t *testing.T) {
 		t.Errorf("month summary %+v differs from %+v", got, march.Summary)
 	}
 
-	// The actual amount of a Month replaces the estimate there only.
-	u.setOccurrence(loan.ID, time.March, `{"actualAmount":"450"}`)
+	// Fixed Costs still count in totals until Leftover follows the recorded Expenses.
 	future := u.dashboard("?month=2026-08")
 	if future.Summary.Spending != "400.00" || future.pie() != "fixedCost=400.00(100.00)" {
 		t.Errorf("future = %+v %s", future.Summary, future.pie())
 	}
-	if want := "2026-03 1000.00/650.00, 2026-04 1000.00/400.00, 2026-05 1000.00/400.00, 2026-06 1000.00/400.00, 2026-07 1000.00/400.00, 2026-08 1000.00/400.00"; future.bars() != want {
+	if want := "2026-03 1000.00/600.00, 2026-04 1000.00/400.00, 2026-05 1000.00/400.00, 2026-06 1000.00/400.00, 2026-07 1000.00/400.00, 2026-08 1000.00/400.00"; future.bars() != want {
 		t.Errorf("future bars = %s", future.bars())
 	}
 

@@ -204,7 +204,7 @@ func (s *Service) instructions(language string) string {
 		"Today is " + today + " and the current month is " + s.clock.CurrentMonth().String() + ". Money is Thai baht.\n" +
 		"Reply in the language of the User's latest message. If it has none, use the language code " + language + ".\n" +
 		"Take every number from a tool result. Never estimate or invent one. " +
-		"To add, change or delete an expense, occurrence, fixed cost, income, category or payment method, call " +
+		"To add, change or delete an expense, fixed cost, income, category or payment method, call " +
 		"a propose_ tool. That shows the User a card, and nothing is saved or deleted until they confirm it, " +
 		"so never say that it is done. Do not ask them to confirm in words. " +
 		"You cannot switch a fixed cost or income on or off, so tell the User to use the forms for that.\n" +

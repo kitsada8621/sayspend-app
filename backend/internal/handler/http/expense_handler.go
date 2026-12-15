@@ -16,6 +16,7 @@ type expenseHandler struct {
 func (h expenseHandler) register(router fiber.Router, path string, guard fiber.Handler) {
 	router.Get(path, guard, h.list)
 	router.Post(path, guard, h.create)
+	router.Post(path+"/from-occurrences", guard, h.recordOccurrences)
 	router.Get(path+"/:id", guard, h.get)
 	router.Put(path+"/:id", guard, h.update)
 	router.Delete(path+"/:id", guard, h.delete)
@@ -59,6 +60,23 @@ func (h expenseHandler) create(c fiber.Ctx) error {
 		return err
 	}
 	return response.Created(c, response.NewExpense(created))
+}
+
+func (h expenseHandler) recordOccurrences(c fiber.Ctx) error {
+	var body request.RecordOccurrences
+	if err := request.Bind(c, &body); err != nil {
+		return err
+	}
+	month, date, items := body.Recording()
+	created, err := h.expenses.RecordOccurrences(c.Context(), identity(c).UserID, month, date, items)
+	if err != nil {
+		return err
+	}
+	dtos := make([]response.Expense, len(created))
+	for i, e := range created {
+		dtos[i] = response.NewExpense(e)
+	}
+	return response.Created(c, dtos)
 }
 
 func (h expenseHandler) update(c fiber.Ctx) error {

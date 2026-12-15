@@ -32,17 +32,21 @@ func TestOccurrences(t *testing.T) {
 	}
 }
 
-func TestTheActualAmountReplacesTheEstimate(t *testing.T) {
+func TestAnOccurrenceIsRecordedByItsExpense(t *testing.T) {
 	electricity := fixedCost(created(time.January, 1000))
-	electricity.Actual = baht(1234)
-	electricity.Paid = true
-
-	got := Occurrences(month(time.January), []FixedCost{electricity})[0]
-	if got.Estimated.Cmp(baht(1000)) != 0 || got.Actual.Cmp(baht(1234)) != 0 || got.Effective().Cmp(baht(1234)) != 0 || !got.Paid {
-		t.Errorf("%+v", got)
+	if got := Occurrences(month(time.January), []FixedCost{electricity})[0]; got.Recorded || got.Paid || got.ExpenseID != "" {
+		t.Errorf("unrecorded: %+v", got)
 	}
-	if total := fixedCostTotal(month(time.January), electricity); total.Cmp(baht(1234)) != 0 {
-		t.Errorf("total %s", total)
+
+	electricity.ExpenseID, electricity.Paid = "e1", false
+	got := Occurrences(month(time.January), []FixedCost{electricity})[0]
+	if !got.Recorded || got.Paid || got.ExpenseID != "e1" || got.Amount.Cmp(baht(1000)) != 0 {
+		t.Errorf("recorded, unpaid: %+v", got)
+	}
+
+	electricity.Paid = true
+	if got := Occurrences(month(time.January), []FixedCost{electricity})[0]; !got.Paid {
+		t.Errorf("recorded, paid: %+v", got)
 	}
 }
 

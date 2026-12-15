@@ -132,7 +132,7 @@ func repeated(amount *big.Int, n int) []*big.Int {
 func occurrencesOf(amounts ...*big.Int) []Occurrence {
 	occurrences := make([]Occurrence, len(amounts))
 	for i, amount := range amounts {
-		occurrences[i] = Occurrence{Estimated: amount}
+		occurrences[i] = Occurrence{Amount: amount}
 	}
 	return occurrences
 }

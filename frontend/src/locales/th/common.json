@@ -243,19 +243,16 @@
     }
   },
   "occurrence": {
-    "title": "Fixed cost ของเดือนนี้",
-    "empty": "ไม่มี Fixed cost ในเดือนนี้",
-    "paid": "จ่ายแล้ว: {{name}}",
-    "edit": "ใส่ยอดจริงของ {{name}}",
-    "actualAmount": "ยอดจริง",
-    "estimated": "ประมาณ {{amount}}",
-    "useEstimate": "ใช้ยอดประมาณ",
-    "save": "บันทึก",
-    "cancel": "ยกเลิก",
-    "error": {
-      "required": "กรุณากรอกข้อมูลช่องนี้",
-      "amount": "กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง"
-    }
+    "tabNew": "รายการใหม่",
+    "tabFixedCost": "จาก Fixed cost",
+    "month": "เดือนของงวด",
+    "date": "วันที่ของรายจ่าย",
+    "select": "บันทึก {{name}}",
+    "installment": "งวดที่ {{number}}/{{count}}",
+    "amount": "จำนวนเงินของ {{name}}",
+    "paidOf": "จ่ายแล้ว: {{name}}",
+    "empty": "ไม่มี Fixed cost ที่ต้องบันทึกในเดือนนี้",
+    "tag": "Fixed cost"
   },
   "llm": {
     "title": "LLM",
@@ -378,10 +375,6 @@
         "update": "แก้ไขหมวดหมู่",
         "delete": "ลบหมวดหมู่"
       },
-      "occurrence": {
-        "update": "แก้ไขงวดของ Fixed cost",
-        "delete": "ล้างข้อมูลงวดของ Fixed cost"
-      },
       "fixedCost": {
         "create": "เพิ่ม Fixed cost",
         "update": "แก้ไข Fixed cost",
@@ -410,11 +403,8 @@
     },
     "type": "ประเภท",
     "types": { "income": "รายรับ", "expense": "รายจ่าย" },
-    "month": "เดือน",
     "installments": "จำนวนงวด",
     "noEnd": "ไม่มีกำหนด",
-    "estimate": "ใช้ยอดประมาณ ({{amount}})",
-    "estimatedAmount": "ยอดประมาณ",
     "delete": "ลบ",
     "confirmDelete": "ยืนยันการลบ",
     "deleteWarning": "ต้องการลบรายการนี้จริงหรือไม่? การลบไม่สามารถย้อนกลับได้"

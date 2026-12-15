@@ -4,11 +4,15 @@ package expense
 import (
 	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/shopspring/decimal"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/money"
+	"github.com/kitsada8621/sayspend-app/internal/domain/monthcalc"
 	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
@@ -99,6 +103,54 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 		return notFound()
 	}
 	return nil
+}
+
+// OccurrenceItem is one Occurrence to record. A nil Amount takes the amount of the Occurrence.
+type OccurrenceItem struct {
+	FixedCostID string
+	Amount      *decimal.Decimal
+	Paid        bool
+	Note        string
+}
+
+// RecordOccurrences records the Occurrences of m of several Fixed Costs as Expenses dated
+// date, all or none. An Expense counts in the Month of its date, whatever m is.
+func (s *Service) RecordOccurrences(ctx context.Context, userID string, m valueobject.Month, date time.Time,
+	items []OccurrenceItem) ([]entity.Expense, error) {
+	ids := make([]string, len(items))
+	for i, item := range items {
+		ids[i] = strings.ToLower(item.FixedCostID)
+	}
+	created, found, err := s.expenses.RecordOccurrences(ctx, userID, m, date, ids,
+		func(active []monthcalc.FixedCost) ([]OccurrenceExpense, error) {
+			occurrences := make(map[string]monthcalc.Occurrence, len(active))
+			for _, o := range monthcalc.Occurrences(m, active) {
+				occurrences[o.FixedCostID] = o
+			}
+			planned := make([]OccurrenceExpense, len(items))
+			for i, item := range items {
+				o, ok := occurrences[ids[i]]
+				switch {
+				case !ok:
+					return nil, &domain.Error{Code: domain.CodeBusinessRule, Reason: "no_occurrence"}
+				case o.Recorded:
+					return nil, &domain.Error{Code: domain.CodeConflict, Reason: "occurrence_recorded"}
+				}
+				amount := money.FromSatang(o.Amount)
+				if item.Amount != nil {
+					amount = *item.Amount
+				}
+				planned[i] = OccurrenceExpense{FixedCostID: ids[i], Amount: amount, Paid: item.Paid, Note: item.Note}
+			}
+			return planned, nil
+		})
+	if err != nil {
+		return nil, fmt.Errorf("record occurrences: %w", err)
+	}
+	if !found {
+		return nil, notFound()
+	}
+	return created, nil
 }
 
 // Another User's Expense looks the same as none.

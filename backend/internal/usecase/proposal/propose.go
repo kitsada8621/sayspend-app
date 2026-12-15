@@ -19,7 +19,6 @@ var (
 	ErrUnknownExpense       = errors.New("there is no expense with that id: take ids from list_expenses")
 	ErrUnknownFixedCost     = errors.New("there is no fixed cost with that id: take ids from list_fixed_costs")
 	ErrUnknownIncome        = errors.New("there is no income with that id: take ids from list_incomes")
-	ErrNoOccurrence         = errors.New("that fixed cost has no occurrence in that month: take ids from list_occurrences")
 	ErrUnknownCategory      = errors.New("there is no category of that name")
 	ErrUnknownPaymentMethod = errors.New("there is no payment method of that name: take names from list_payment_methods")
 	ErrNameTaken            = errors.New("that name is already in use")

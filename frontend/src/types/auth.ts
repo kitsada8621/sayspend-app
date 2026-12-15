@@ -3,6 +3,8 @@ export interface User {
   email: string;
   role: 'user' | 'admin';
   status: 'invited' | 'active' | 'deactivated';
+  /** Omitted by the server when the User has set none. */
+  displayName?: string;
   createdAt: string;
 }
 

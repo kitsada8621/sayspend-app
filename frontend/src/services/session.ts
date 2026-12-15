@@ -1,7 +1,7 @@
 // Who is logged in on this tab.
 import { postLogin, postLogout } from '../api/auth';
 import { ApiError, onSessionExpired, refreshSession, setAccessToken } from '../api/client';
-import { putMyPassword } from '../api/me';
+import { putMe, putMyPassword } from '../api/me';
 import type { AuthToken, ChangePasswordRequest, LoginRequest, User } from '../types/auth';
 
 export type Session = { status: 'loading' | 'anonymous' } | { status: 'authenticated'; user: User };
@@ -62,6 +62,12 @@ export async function logIn(credentials: LoginRequest) {
 /** The server ends the other sessions and gives this browser a new refresh cookie. */
 export async function changePassword(body: ChangePasswordRequest) {
   await putMyPassword(body);
+}
+
+/** Sets the display name of the User, an empty one clearing it, and shows it from now on. */
+export async function updateDisplayName(displayName: string) {
+  const { data } = await putMe(displayName.trim());
+  if (data && session.status === 'authenticated') set({ status: 'authenticated', user: data });
 }
 
 /** Fails, and keeps the User logged in, when the server could not revoke the session. */

@@ -8,7 +8,6 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
-	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
 // RecurringChange says what an Income or a Fixed Cost is to hold. A nil field is left as it
@@ -17,14 +16,6 @@ type RecurringChange struct {
 	Name             *string
 	Amount           *decimal.Decimal
 	InstallmentCount *int
-}
-
-// OccurrenceChange says what to record for an Occurrence. A nil field is left as it is.
-type OccurrenceChange struct {
-	// SetActualAmount replaces the actual amount with ActualAmount, where nil means the estimate.
-	SetActualAmount bool
-	ActualAmount    *decimal.Decimal
-	Paid            *bool
 }
 
 // ProposeFixedCost proposes a new Fixed Cost, or with a targetID a change to one.
@@ -98,37 +89,4 @@ func (s *Service) storeRecurring(ctx context.Context, userID string, proposed en
 	}
 	proposed.After = after
 	return s.store(ctx, userID, proposed)
-}
-
-// ProposeOccurrence proposes what to record for the Occurrence of a Fixed Cost in a Month,
-// the current one when month is nil.
-func (s *Service) ProposeOccurrence(ctx context.Context, userID, conversationID, fixedCostID string,
-	month *valueobject.Month, change OccurrenceChange,
-) (entity.Proposal, error) {
-	wanted := s.clock.CurrentMonth()
-	if month != nil {
-		wanted = *month
-	}
-	current, found, err := s.fixedCosts.Occurrence(ctx, userID, fixedCostID, wanted)
-	if err != nil {
-		return entity.Proposal{}, err
-	}
-	if !found {
-		return entity.Proposal{}, ErrNoOccurrence
-	}
-	before := occurrenceValues(current)
-	after := before
-	if change.SetActualAmount {
-		after.ActualAmount = change.ActualAmount
-	}
-	if change.Paid != nil {
-		after.Paid = *change.Paid
-	}
-	if sameAmount(before.ActualAmount, after.ActualAmount) && before.Paid == after.Paid {
-		return entity.Proposal{}, ErrNothingChanges
-	}
-	return s.store(ctx, userID, entity.Proposal{
-		ConversationID: conversationID, Entity: entity.ProposalOccurrence, Action: entity.ActionUpdate,
-		TargetID: current.FixedCostID, Before: &before, After: after,
-	})
 }

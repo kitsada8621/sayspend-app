@@ -6,6 +6,8 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Drawer from '@mui/material/Drawer';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
@@ -15,7 +17,9 @@ import { useIsPhone } from '../hooks/useIsPhone';
 import { useSaveExpense } from '../hooks/useExpenses';
 import { NEW, NONE, type Expense, type ExpenseInput } from '../types/expense';
 import type { Label } from '../types/label';
+import { currentMonth } from '../utils/date';
 import { expenseErrors, expenseInput, expenseValues, type ExpenseValues } from '../utils/expenseForm';
+import { OccurrenceRecorder } from './OccurrenceRecorder';
 
 interface Props {
   open: boolean;
@@ -23,6 +27,8 @@ interface Props {
   expense: Expense | null;
   categories: Label[];
   paymentMethods: Label[];
+  // The Month being viewed, where the Fixed cost tab starts.
+  month?: string;
   onClose: () => void;
   // Set to confirm a card with what is typed, in place of saving an Expense.
   draft?: Draft;
@@ -41,7 +47,7 @@ interface Draft {
 
 // A dialog on a wide screen, a bottom sheet on a phone. The page remounts it for every
 // opening, so what was typed last time needs no reset.
-export function ExpenseFormDialog({ open, expense, categories, paymentMethods, onClose, draft }: Props) {
+export function ExpenseFormDialog({ open, expense, categories, paymentMethods, month = currentMonth(), onClose, draft }: Props) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const titleId = useId();
@@ -49,6 +55,9 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
   const save = draft ?? own;
   const [values, setValues] = useState(() => draft?.values ?? expenseValues(expense));
   const [submitted, setSubmitted] = useState(false);
+  // Only adding an Expense by hand can record Fixed costs instead.
+  const canRecord = !expense && !draft;
+  const [tab, setTab] = useState<'new' | 'fixedCost'>('new');
   const errors = expenseErrors(values);
 
   const set = (changes: Partial<ExpenseValues>) => setValues((current) => ({ ...current, ...changes }));
@@ -115,9 +124,8 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
     );
   }
 
-  const form = (
+  const entry = (
     <form noValidate onSubmit={submit}>
-      <DialogTitle id={titleId}>{t(expense || draft?.editing ? 'common:expense.editTitle' : 'common:expense.add')}</DialogTitle>
       <DialogContent>
         {save.error && save.fieldErrors.size === 0 && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -161,6 +169,19 @@ export function ExpenseFormDialog({ open, expense, categories, paymentMethods, o
         </Button>
       </DialogActions>
     </form>
+  );
+
+  const form = (
+    <>
+      <DialogTitle id={titleId}>{t(expense || draft?.editing ? 'common:expense.editTitle' : 'common:expense.add')}</DialogTitle>
+      {canRecord && (
+        <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="fullWidth">
+          <Tab value="new" label={t('common:occurrence.tabNew')} />
+          <Tab value="fixedCost" label={t('common:occurrence.tabFixedCost')} />
+        </Tabs>
+      )}
+      {tab === 'fixedCost' ? <OccurrenceRecorder month={month} onClose={onClose} /> : entry}
+    </>
   );
 
   if (isPhone) {

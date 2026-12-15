@@ -1,6 +1,5 @@
 import type { ExpenseInput } from './expense';
 import type { Label } from './label';
-import type { OccurrenceChanges } from './occurrence';
 import type { RecurringInput } from './recurring';
 
 export interface Conversation {
@@ -14,7 +13,6 @@ export interface Conversation {
 // The fields of the record that a card is about. Each kind of record has those it uses: a
 // Category or a Payment Method has a name only.
 export interface ProposalValues {
-  // An Occurrence names itself in its values before only.
   name?: string;
   amount?: string;
   date?: string;
@@ -22,16 +20,12 @@ export interface ProposalValues {
   note?: string;
   // Fixed Cost. Missing means no end.
   installmentCount?: number;
-  // Occurrence. Without an actual amount the estimate counts.
-  month?: string;
-  estimatedAmount?: string;
-  actualAmount?: string;
 }
 
 /** A change the agent suggests. Nothing changes until the User confirms it. */
 export interface Proposal {
   id: string;
-  entity: 'expense' | 'occurrence' | 'fixedCost' | 'income' | 'category' | 'paymentMethod';
+  entity: 'expense' | 'fixedCost' | 'income' | 'category' | 'paymentMethod';
   action: 'create' | 'update' | 'delete';
   status: 'pending' | 'confirmed' | 'cancelled';
   requiresSecondConfirmation: boolean;
@@ -44,7 +38,7 @@ export interface Proposal {
 
 /** What the User made of a Proposal in the form. */
 export interface ProposalEdit {
-  after: ExpenseInput | RecurringInput | OccurrenceChanges | { name: string };
+  after: ExpenseInput | RecurringInput | { name: string };
   newCategory?: { name: string };
 }
 

@@ -69,7 +69,8 @@ var tools = []Tool{
 	{
 		Name: toolOccurrences,
 		Description: "The Occurrences of one month: each Fixed Cost that appears in it, with the amount that " +
-			"counts in THB, the estimate, the actual amount if the User set one, and whether it is paid.",
+			"in THB, whether an Expense records it, and whether that Expense is paid. A Fixed Cost is a reminder: " +
+			"an Occurrence takes no money off the User until they record it as an Expense.",
 		Parameters: object(map[string]any{
 			"month": text("YYYY-MM. Leave out for the current month."),
 			"page":  pageNumber(),
@@ -138,8 +139,7 @@ var tools = []Tool{
 	{
 		Name: toolUpdateFixedCost,
 		Description: "Proposes a change to a Fixed Cost. Give its id from list_fixed_costs and only the fields " +
-			"that change. A new amount applies from the current month on. For the real amount or the Paid Status " +
-			"of one month use propose_update_occurrence. Nothing is saved until the User confirms.",
+			"that change. A new amount applies from the current month on. Nothing is saved until the User confirms.",
 		Parameters: object(recurringFields(map[string]any{
 			"id":               text("From list_fixed_costs"),
 			"installmentCount": installmentCount(),
@@ -157,17 +157,6 @@ var tools = []Tool{
 			"change. A new amount applies from the current month on. Nothing is saved until the User confirms.",
 		Parameters: object(recurringFields(map[string]any{"id": text("From list_incomes")}), "id"),
 	},
-	{
-		Name: toolUpdateOccurrence,
-		Description: "Proposes the actual amount or the Paid Status of one Occurrence: one Fixed Cost in one " +
-			"month. Give only what changes. Nothing is saved until the User confirms.",
-		Parameters: object(map[string]any{
-			"fixedCostId":  text("From list_occurrences"),
-			"month":        text("YYYY-MM. Leave out for the current month."),
-			"actualAmount": text("THB, more than 0, at most 2 decimals. Empty goes back to the estimate."),
-			"paid":         map[string]any{"type": "boolean"},
-		}, "fixedCostId"),
-	},
 	deleteTool(toolDeleteExpense, "expenses", "ids", "From list_expenses"),
 	deleteTool(toolDeleteFixedCost, "Fixed Costs, which keep counting in the months up to the current one",
 		"ids", "From list_fixed_costs"),
@@ -177,15 +166,6 @@ var tools = []Tool{
 		"names", "Category names"),
 	deleteTool(toolDeletePaymentMethod, "payment methods, whose expenses are kept without one",
 		"names", "Payment method names"),
-	{
-		Name: toolDeleteOccurrence,
-		Description: "Proposes to clear what is recorded for Occurrences of one month: the actual amount goes " +
-			"back to the estimate and the Paid Status to unpaid. " + deleteRule,
-		Parameters: object(map[string]any{
-			"fixedCostIds": list("From list_occurrences"),
-			"month":        text("YYYY-MM. Leave out for the current month."),
-		}, "fixedCostIds"),
-	},
 	{
 		Name: toolSearch,
 		Description: "Searches the messages of the User's other conversations for a piece of text, ignoring " +
@@ -257,9 +237,9 @@ func (s *Service) call(ctx context.Context, userID, conversationID string, call 
 	switch call.Name {
 	case toolCreateExpense, toolUpdateExpense, toolCreateCategory, toolUpdateCategory,
 		toolCreatePaymentMethod, toolUpdatePaymentMethod, toolCreateFixedCost, toolUpdateFixedCost,
-		toolCreateIncome, toolUpdateIncome, toolUpdateOccurrence,
+		toolCreateIncome, toolUpdateIncome,
 		toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,
-		toolDeleteIncome, toolDeleteOccurrence:
+		toolDeleteIncome:
 		proposed, err = s.propose(ctx, userID, conversationID, call)
 		result = map[string]string{"result": "The User now sees a confirmation card. Nothing is saved until they confirm it."}
 	case toolMonthSummary:

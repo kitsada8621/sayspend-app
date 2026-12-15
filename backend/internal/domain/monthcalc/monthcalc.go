@@ -30,7 +30,7 @@ func Calculate(m valueobject.Month, incomes []*Recurring, occurrences []Occurren
 		}
 	}
 	for _, occurrence := range occurrences {
-		s.FixedCost.Add(s.FixedCost, occurrence.Effective())
+		s.FixedCost.Add(s.FixedCost, occurrence.Amount)
 	}
 	s.Spending = new(big.Int).Add(s.FixedCost, s.Expense)
 	s.Leftover = new(big.Int).Sub(s.Income, s.Spending)

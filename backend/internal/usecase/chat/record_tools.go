@@ -75,12 +75,10 @@ func (s *Service) listFixedCosts(ctx context.Context, userID, raw string) (any, 
 }
 
 type listedOccurrence struct {
-	FixedCostID string `json:"fixedCostId"`
-	Name        string `json:"name"`
-	// Amount is what counts: the actual one, or else the estimate.
+	FixedCostID           string `json:"fixedCostId"`
+	Name                  string `json:"name"`
 	Amount                string `json:"amount"`
-	EstimatedAmount       string `json:"estimatedAmount"`
-	ActualAmount          string `json:"actualAmount,omitempty"`
+	Recorded              bool   `json:"recorded"`
 	Paid                  bool   `json:"paid"`
 	InstallmentNumber     *int   `json:"installmentNumber,omitempty"`
 	InstallmentCount      *int   `json:"installmentCount,omitempty"`
@@ -109,14 +107,11 @@ func (s *Service) listOccurrences(ctx context.Context, userID, raw string) (any,
 		listed[i] = listedOccurrence{
 			FixedCostID:       o.FixedCostID,
 			Name:              o.Name,
-			Amount:            money.FromSatang(o.Effective()).StringFixed(2),
-			EstimatedAmount:   money.FromSatang(o.Estimated).StringFixed(2),
+			Amount:            money.FromSatang(o.Amount).StringFixed(2),
+			Recorded:          o.Recorded,
 			Paid:              o.Paid,
 			InstallmentNumber: o.InstallmentNumber, InstallmentCount: o.InstallmentCount,
 			InstallmentsRemaining: o.InstallmentsRemaining,
-		}
-		if o.Actual != nil {
-			listed[i].ActualAmount = money.FromSatang(o.Actual).StringFixed(2)
 		}
 	}
 	result := listing("occurrences", listed, page, total)

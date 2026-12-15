@@ -1,4 +1,5 @@
 import type { Label } from './label';
+import type { OccurrenceRef } from './occurrence';
 
 export interface Expense {
   id: string;
@@ -11,6 +12,8 @@ export interface Expense {
   paymentMethod?: Label;
   paid: boolean;
   note?: string;
+  // The Occurrence of a Fixed Cost that it records.
+  occurrence?: OccurrenceRef;
   createdAt: string;
   updatedAt: string;
 }

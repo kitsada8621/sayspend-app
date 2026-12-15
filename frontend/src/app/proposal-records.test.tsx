@@ -40,7 +40,6 @@ const TEXT = {
       fixedCost: 'แก้ไข Fixed cost',
       newFixedCost: 'เพิ่ม Fixed cost',
       income: 'แก้ไขรายรับ',
-      occurrence: 'แก้ไขงวดของ Fixed cost',
       paymentMethod: 'เพิ่มวิธีชำระเงิน',
       renamePaymentMethod: 'แก้ไขวิธีชำระเงิน',
     },
@@ -65,7 +64,6 @@ const TEXT = {
       fixedCost: 'Edit Fixed cost',
       newFixedCost: 'Add Fixed cost',
       income: 'Edit Income',
-      occurrence: 'Edit Occurrence',
       paymentMethod: 'Add Payment Method',
       renamePaymentMethod: 'Edit Payment Method',
     },
@@ -108,17 +106,6 @@ const income: Proposal = {
   action: 'update',
   targets: [{ id: 'i1', before: { name: 'Salary', amount: '30000.00' } }],
   after: { name: 'Salary', amount: '32000.00' },
-};
-
-const occurrence: Proposal = {
-  ...pending,
-  id: 'p4',
-  entity: 'occurrence',
-  action: 'update',
-  targets: [
-    { id: 'f1:2026-12', before: { name: 'Electricity', month: '2026-12', estimatedAmount: '900.00', paid: false } },
-  ],
-  after: { actualAmount: '1020.50', paid: true },
 };
 
 const paymentMethod: Proposal = {
@@ -221,26 +208,6 @@ describe.each(['th', 'en'] as const)('Proposal cards of other records in %s', (l
     await user.type(amount, '33000');
     await save(user, dialog);
     expect(resolved).toEqual([{ after: { name: 'Salary', amount: '33000' } }]);
-  });
-
-  it('shows an Occurrence with its Month and confirms what the form holds', async () => {
-    const { user, group } = await show(occurrence, text.titles.occurrence);
-    expect(within(group).getByText('Electricity')).toBeTruthy();
-    expect(within(group).getByText(new RegExp(text.month))).toBeTruthy();
-    expect(within(group).getByText(text.estimate).closest('del')).toBeTruthy();
-    expect(within(group).getByText(/^[^(]*900\.00$/)).toBeTruthy();
-    expect(within(group).getByText(/1,020\.50/).closest('del')).toBeNull();
-    expect(within(group).getByText(text.paidStatus)).toBeTruthy();
-
-    const dialog = await openForm(user);
-    const amount = field(dialog, text.actual);
-    expect(amount.value).toBe('1020.50');
-    const paid = within(dialog).getByRole<HTMLInputElement>('checkbox', { name: text.paid });
-    expect(paid.checked).toBe(true);
-    await user.clear(amount);
-    await user.click(paid);
-    await save(user, dialog);
-    expect(resolved).toEqual([{ after: { actualAmount: null, paid: false } }]);
   });
 
   it('shows a new Payment Method and confirms the name in the form', async () => {

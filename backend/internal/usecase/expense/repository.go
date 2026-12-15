@@ -7,6 +7,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/monthcalc"
+	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 )
 
 // Input is what a User writes into an Expense.
@@ -19,6 +21,15 @@ type Input struct {
 	PaymentMethodID string
 	Paid            bool
 	Note            string
+}
+
+// OccurrenceExpense is an Expense to create that records the Occurrence of a Fixed Cost. The
+// store gives it the name, Category and Payment Method of the Fixed Cost.
+type OccurrenceExpense struct {
+	FixedCostID string
+	Amount      decimal.Decimal
+	Paid        bool
+	Note        string
 }
 
 // LabelFilter narrows a list to the Expenses with any of the labels in IDs, and to those
@@ -51,4 +62,11 @@ type Repository interface {
 	Update(ctx context.Context, userID, id string, input Input) (bool, error)
 	// Delete reports false when the User has no such Expense.
 	Delete(ctx context.Context, userID, id string) (bool, error)
+	// RecordOccurrences creates, in one transaction, the Expenses that plan asks for, each
+	// dated date and linked to the Occurrence of m of its Fixed Cost, and returns them in that
+	// order. The Fixed Costs ids name are locked first so that recordings take turns, and plan
+	// sees those of them Active in m, deleted ones included, as they then stand. It reports
+	// false when one of ids is not a Fixed Cost of the User. Nothing is stored when plan fails.
+	RecordOccurrences(ctx context.Context, userID string, m valueobject.Month, date time.Time, ids []string,
+		plan func(active []monthcalc.FixedCost) ([]OccurrenceExpense, error)) ([]entity.Expense, bool, error)
 }

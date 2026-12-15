@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
-	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/fixedcost"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/income"
@@ -41,30 +40,6 @@ func (s *Service) ProposeDelete(ctx context.Context, userID, conversationID, kin
 		}
 		return entity.DeleteTarget{}, fmt.Errorf("cannot delete entity %q", kind)
 	})
-}
-
-// ProposeClearOccurrences proposes to delete what is recorded for the Occurrences of Fixed
-// Costs in a Month, the current one when month is nil.
-func (s *Service) ProposeClearOccurrences(ctx context.Context, userID, conversationID string,
-	month *valueobject.Month, fixedCostIDs []string,
-) (entity.Proposal, error) {
-	wanted := s.clock.CurrentMonth()
-	if month != nil {
-		wanted = *month
-	}
-	return s.proposeDelete(ctx, userID, conversationID, entity.ProposalOccurrence, fixedCostIDs,
-		func(id string) (entity.DeleteTarget, error) {
-			current, found, err := s.fixedCosts.Occurrence(ctx, userID, id, wanted)
-			switch {
-			case err != nil:
-				return entity.DeleteTarget{}, err
-			case !found:
-				return entity.DeleteTarget{}, ErrNoOccurrence
-			case current.Actual == nil && !current.Paid:
-				return entity.DeleteTarget{}, ErrNothingChanges
-			}
-			return entity.DeleteTarget{ID: current.FixedCostID, Values: occurrenceValues(current)}, nil
-		})
 }
 
 // proposeDelete stores a card that lists what find reads for each key, each record once.
@@ -124,23 +99,6 @@ func (s *Service) applyDelete(ctx context.Context, userID string, p entity.Propo
 	case entity.ProposalIncome:
 		incomes := income.NewService(records.Incomes, s.clock)
 		remove = func(t entity.DeleteTarget) error { return incomes.Delete(ctx, userID, t.ID) }
-	case entity.ProposalOccurrence:
-		// Without an actual amount and unpaid is the same as nothing recorded.
-		fixedCosts := fixedcost.NewService(records.FixedCosts, s.clock)
-		remove = func(t entity.DeleteTarget) error {
-			// Clearing must not wipe a record other than the one the card shows.
-			current, found, err := fixedCosts.Occurrence(ctx, userID, t.ID, t.Values.Month)
-			if err != nil {
-				return err
-			}
-			if !found || !sameRecord(occurrenceValues(current), t.Values) {
-				return stale()
-			}
-			unpaid := false
-			_, err = fixedCosts.SetOccurrence(ctx, userID, t.ID, t.Values.Month,
-				fixedcost.OccurrenceChanges{SetActualAmount: true, Paid: &unpaid})
-			return err
-		}
 	default:
 		return fmt.Errorf("unknown entity %q of proposal %s", p.Entity, p.ID)
 	}
@@ -154,9 +112,4 @@ func (s *Service) applyDelete(ctx context.Context, userID string, p entity.Propo
 		}
 	}
 	return nil
-}
-
-// sameRecord says whether two readings of an Occurrence have the same record.
-func sameRecord(a, b entity.ProposedValues) bool {
-	return a.Paid == b.Paid && sameAmount(a.ActualAmount, b.ActualAmount)
 }

@@ -1,6 +1,7 @@
 // The Expenses of the logged-in User.
-import { deleteExpense, getExpenses, postExpense, putExpense } from '../api/expenses';
+import { deleteExpense, getExpenses, postExpense, postOccurrences, putExpense } from '../api/expenses';
 import type { ExpenseFilter, ExpenseInput } from '../types/expense';
+import type { RecordOccurrences } from '../types/occurrence';
 
 export async function listExpenses(filter: ExpenseFilter, page: number, pageSize: number) {
   const query = new URLSearchParams();
@@ -31,4 +32,9 @@ export async function saveExpense(id: string | undefined, input: ExpenseInput) {
 
 export async function removeExpense(id: string) {
   await deleteExpense(id);
+}
+
+// Records the Occurrences of a Month as Expenses, all or none.
+export async function recordOccurrences(body: RecordOccurrences) {
+  await postOccurrences(body);
 }

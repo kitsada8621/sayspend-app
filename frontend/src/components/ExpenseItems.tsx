@@ -40,11 +40,15 @@ function Actions({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { expe
   );
 }
 
-// The name, with the note under it.
+// The name, with the tag of a Fixed cost and the note under it.
 function Title({ expense }: { expense: Expense }) {
+  const { t } = useTranslation();
   return (
     <Box sx={{ overflowWrap: 'anywhere' }}>
-      <Typography>{expense.name}</Typography>
+      <Typography>
+        {expense.name}
+        {expense.occurrence && <Chip size="small" variant="outlined" label={t('common:occurrence.tag')} sx={{ ml: 1 }} />}
+      </Typography>
       {expense.note && (
         <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-line' }}>
           {expense.note}

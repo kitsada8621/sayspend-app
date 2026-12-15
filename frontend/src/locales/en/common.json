@@ -243,19 +243,16 @@
     }
   },
   "occurrence": {
-    "title": "Fixed cost this month",
-    "empty": "No Fixed cost this month",
-    "paid": "Paid: {{name}}",
-    "edit": "Set the actual amount of {{name}}",
-    "actualAmount": "Actual amount",
-    "estimated": "Estimated {{amount}}",
-    "useEstimate": "Use the estimate",
-    "save": "Save",
-    "cancel": "Cancel",
-    "error": {
-      "required": "This field is required",
-      "amount": "Enter an amount greater than 0 with at most 2 decimals"
-    }
+    "tabNew": "New item",
+    "tabFixedCost": "From Fixed cost",
+    "month": "Month of the Fixed cost",
+    "date": "Date of the Expense",
+    "select": "Record {{name}}",
+    "installment": "Installment {{number}}/{{count}}",
+    "amount": "Amount of {{name}}",
+    "paidOf": "Paid: {{name}}",
+    "empty": "No Fixed cost to record this month",
+    "tag": "Fixed cost"
   },
   "llm": {
     "title": "LLM",
@@ -378,10 +375,6 @@
         "update": "Edit Category",
         "delete": "Delete Category"
       },
-      "occurrence": {
-        "update": "Edit Occurrence",
-        "delete": "Clear Occurrence record"
-      },
       "fixedCost": {
         "create": "Add Fixed cost",
         "update": "Edit Fixed cost",
@@ -410,11 +403,8 @@
     },
     "type": "Type",
     "types": { "income": "Income", "expense": "Expense" },
-    "month": "Month",
     "installments": "Installments",
     "noEnd": "No end",
-    "estimate": "Use the estimate ({{amount}})",
-    "estimatedAmount": "Estimated amount",
     "delete": "Delete",
     "confirmDelete": "Confirm delete",
     "deleteWarning": "Do you really want to delete this? It cannot be undone."

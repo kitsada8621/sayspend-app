@@ -22,7 +22,6 @@ afterAll(() => server.close());
 const TEXT = {
   th: {
     nav: 'รายรับรายจ่าย',
-    checklist: 'Fixed cost ของเดือนนี้',
     december: 'ธันวาคม 2569',
     november: 'พฤศจิกายน 2569',
     march: 'มี.ค.',
@@ -57,7 +56,6 @@ const TEXT = {
   },
   en: {
     nav: 'Expenses',
-    checklist: 'Fixed cost this month',
     december: 'December 2026',
     november: 'November 2026',
     march: 'Mar',
@@ -133,7 +131,6 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     server.use(
       loggedIn,
       http.get(apiUrl('/categories'), () => paged([FOOD])),
-      http.get(apiUrl('/months/:month/occurrences'), () => HttpResponse.json({ status: 200, code: 'SUCCESS', message: 'OK', data: [], meta: { totalItems: 0 }, traceId: 't' })),
       http.get(apiUrl('/months/:month/summary'), ({ params }) =>
         success({ month: params.month, income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' }),
       ),
@@ -425,8 +422,7 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
     expect(screen.queryByRole('table')).toBeNull();
     // The roles are readable once the menu has finished closing.
     const days = (await screen.findAllByRole('heading', { level: 2 })).map((heading) => heading.textContent);
-    // The checklist of the Month comes before the days.
-    expect(days).toEqual([text.checklist, text.day, text.otherDay]);
+    expect(days).toEqual([text.day, text.otherDay]);
     const first = screen.getByRole('region', { name: text.day });
     // A card lists its data as label and value rows, with the status in a pill.
     const [lunch] = within(first).getAllByRole('article');

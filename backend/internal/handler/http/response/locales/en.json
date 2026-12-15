@@ -14,6 +14,8 @@
   "reason.no_occurrence": "This Fixed Cost has no Occurrence in that month",
   "reason.unknown_category": "This Category no longer exists",
   "reason.unknown_payment_method": "This Payment Method no longer exists",
+  "rule.duplicate": "This Fixed Cost appears more than once",
+  "reason.occurrence_recorded": "This Occurrence is already recorded as an Expense",
   "rule.required": "This field is required",
   "SUCCESS": "OK",
   "CREATED": "Created",

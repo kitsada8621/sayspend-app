@@ -59,13 +59,6 @@ func (b ConfirmProposal) Edit(of, action string) (*proposal.Edit, error) {
 		}
 		changes := body.Changes()
 		return &proposal.Edit{Income: &changes}, nil
-	case entity.ProposalOccurrence:
-		var body OccurrencePatch
-		if err := decodeAfter(b.After, &body); err != nil {
-			return nil, err
-		}
-		changes := body.Changes()
-		return &proposal.Edit{Occurrence: &changes}, nil
 	}
 
 	var body Expense

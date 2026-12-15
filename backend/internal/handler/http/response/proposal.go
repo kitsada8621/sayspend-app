@@ -61,40 +61,13 @@ type incomeValues struct {
 	Amount string `json:"amount"`
 }
 
-// The values before an Occurrence change say which Occurrence it is.
-type occurrenceBefore struct {
-	Name            string `json:"name"`
-	Month           string `json:"month"`
-	EstimatedAmount string `json:"estimatedAmount"`
-	ActualAmount    string `json:"actualAmount,omitempty"`
-	Paid            bool   `json:"paid"`
-}
-
-// Without an actual amount the estimate counts.
-type occurrenceAfter struct {
-	ActualAmount string `json:"actualAmount,omitempty"`
-	Paid         bool   `json:"paid"`
-}
-
 // recordValues maps the fields of a record other than an Expense.
-func recordValues(kind string, v entity.ProposedValues, before bool) any {
-	actual := ""
-	if v.ActualAmount != nil {
-		actual = v.ActualAmount.StringFixed(2)
-	}
+func recordValues(kind string, v entity.ProposedValues) any {
 	switch kind {
 	case entity.ProposalFixedCost:
 		return fixedCostValues{Name: v.Name, Amount: v.Amount.StringFixed(2), InstallmentCount: v.InstallmentCount}
 	case entity.ProposalIncome:
 		return incomeValues{Name: v.Name, Amount: v.Amount.StringFixed(2)}
-	case entity.ProposalOccurrence:
-		if before {
-			return occurrenceBefore{
-				Name: v.Name, Month: v.Month.String(), EstimatedAmount: v.Amount.StringFixed(2),
-				ActualAmount: actual, Paid: v.Paid,
-			}
-		}
-		return occurrenceAfter{ActualAmount: actual, Paid: v.Paid}
 	}
 	return proposedName{Name: v.Name}
 }
@@ -133,10 +106,7 @@ func NewProposal(p entity.Proposal) Proposal {
 			if p.Entity == entity.ProposalExpense {
 				before = expenseValuesBefore(t.Values)
 			} else {
-				before = recordValues(p.Entity, t.Values, true)
-			}
-			if p.Entity == entity.ProposalOccurrence {
-				id += ":" + t.Values.Month.String()
+				before = recordValues(p.Entity, t.Values)
 			}
 			card.Targets = append(card.Targets, ProposalTarget{ID: id, Before: before})
 		}
@@ -145,12 +115,9 @@ func NewProposal(p entity.Proposal) Proposal {
 	var before any
 	targetID := p.TargetID
 	if p.Entity != entity.ProposalExpense {
-		card.After = recordValues(p.Entity, p.After, false)
+		card.After = recordValues(p.Entity, p.After)
 		if p.Before != nil {
-			before = recordValues(p.Entity, *p.Before, true)
-		}
-		if p.Entity == entity.ProposalOccurrence {
-			targetID += ":" + p.After.Month.String()
+			before = recordValues(p.Entity, *p.Before)
 		}
 	} else {
 		_, categoryID := labelOf(p.After.Category)

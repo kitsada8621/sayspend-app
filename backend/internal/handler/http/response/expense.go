@@ -11,21 +11,28 @@ import (
 
 // Expense is an Expense as the API shows it.
 type Expense struct {
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	Amount        string    `json:"amount"`
-	Date          string    `json:"date"`
-	Category      *Label    `json:"category,omitempty"`
-	PaymentMethod *Label    `json:"paymentMethod,omitempty"`
-	Paid          bool      `json:"paid"`
-	Note          string    `json:"note,omitempty"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Amount        string         `json:"amount"`
+	Date          string         `json:"date"`
+	Category      *Label         `json:"category,omitempty"`
+	PaymentMethod *Label         `json:"paymentMethod,omitempty"`
+	Paid          bool           `json:"paid"`
+	Occurrence    *OccurrenceRef `json:"occurrence,omitempty"`
+	Note          string         `json:"note,omitempty"`
+	CreatedAt     time.Time      `json:"createdAt"`
+	UpdatedAt     time.Time      `json:"updatedAt"`
+}
+
+// OccurrenceRef is the Occurrence an Expense records.
+type OccurrenceRef struct {
+	FixedCostID string `json:"fixedCostId"`
+	Month       string `json:"month"`
 }
 
 // NewExpense maps an Expense to its DTO.
 func NewExpense(e entity.Expense) Expense {
-	return Expense{
+	dto := Expense{
 		ID:            e.ID,
 		Name:          e.Name,
 		Amount:        e.Amount.StringFixed(2),
@@ -37,6 +44,10 @@ func NewExpense(e entity.Expense) Expense {
 		CreatedAt:     e.CreatedAt.UTC(),
 		UpdatedAt:     e.UpdatedAt.UTC(),
 	}
+	if e.Occurrence != nil {
+		dto.Occurrence = &OccurrenceRef{FixedCostID: e.Occurrence.FixedCostID, Month: e.Occurrence.Month.String()}
+	}
+	return dto
 }
 
 // expensePageMeta adds to the page what all the filtered Expenses add up to.

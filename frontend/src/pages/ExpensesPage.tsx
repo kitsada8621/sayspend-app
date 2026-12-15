@@ -15,7 +15,6 @@ import { ExpenseFormDialog } from '../components/ExpenseFormDialog';
 import { ExpenseCards, ExpenseTable } from '../components/ExpenseItems';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { MonthSummaryRow } from '../components/MonthSummaryRow';
-import { OccurrenceChecklist } from '../components/OccurrenceChecklist';
 import { Pager } from '../components/Pager';
 import { useExpenses } from '../hooks/useExpenses';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -79,7 +78,6 @@ export function ExpensesPage() {
       </Stack>
       {/* A date range is not a Month, so there is nothing to sum up. */}
       {!hasRange && <MonthSummaryRow month={filter.month} />}
-      {!hasRange && <OccurrenceChecklist key={filter.month} month={filter.month} />}
       <Card>
         <CardContent sx={{ '&:last-child': { pb: 2 } }}>
           <ExpenseFilters
@@ -149,6 +147,7 @@ export function ExpensesPage() {
         expense={target}
         categories={categories.data ?? []}
         paymentMethods={paymentMethods.data ?? []}
+        month={filter.month}
         onClose={() => setEditing(false)}
       />
       <DeleteExpenseDialog open={deleting} expense={target} onClose={() => setDeleting(false)} />

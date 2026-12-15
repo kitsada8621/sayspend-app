@@ -22,9 +22,4 @@ type Repository interface {
 	// InMonth returns what tells the Occurrence of each Fixed Cost Active in m, deleted ones
 	// included, oldest Fixed Cost first.
 	InMonth(ctx context.Context, userID string, m valueobject.Month) ([]monthcalc.FixedCost, error)
-	// ChangeOccurrence stores the Actual and Paid that change leaves for the Month m, with no
-	// other change in between, and returns how the Fixed Cost then stands. A deleted Fixed
-	// Cost is found too, as its past Occurrences remain. Nothing is stored when change fails.
-	ChangeOccurrence(ctx context.Context, userID, id string, m valueobject.Month,
-		change func(*monthcalc.FixedCost) error) (monthcalc.FixedCost, bool, error)
 }

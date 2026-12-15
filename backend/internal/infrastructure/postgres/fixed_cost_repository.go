@@ -31,7 +31,7 @@ func (r *FixedCostRepository) List(ctx context.Context, userID string, active *b
 	if err := r.pool.QueryRow(ctx, "SELECT count(*) FROM fixed_costs o"+where, userID, active).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := r.pool.Query(ctx, "SELECT o.id, o.name, o.installment_count, (SELECT count(*)"+tickedPaid+"), c.id, c.name, p.id, p.name"+fromLabeled+where+" ORDER BY o.created_at, o.id LIMIT $3 OFFSET $4",
+	rows, err := r.pool.Query(ctx, "SELECT o.id, o.name, o.installment_count, (SELECT count(*)"+paidMonths+"), c.id, c.name, p.id, p.name"+fromLabeled+where+" ORDER BY o.created_at, o.id LIMIT $3 OFFSET $4",
 		userID, active, limit, offset)
 	if err != nil {
 		return nil, 0, err
@@ -56,7 +56,7 @@ func (r *FixedCostRepository) List(ctx context.Context, userID string, active *b
 func (r *FixedCostRepository) Find(ctx context.Context, userID, id string) (entity.FixedCost, bool, error) {
 	f := entity.FixedCost{ID: id}
 	var categoryID, categoryName, methodID, methodName *string
-	err := r.pool.QueryRow(ctx, "SELECT o.name, o.installment_count, (SELECT count(*)"+tickedPaid+"), c.id, c.name, p.id, p.name"+fromLabeled+
+	err := r.pool.QueryRow(ctx, "SELECT o.name, o.installment_count, (SELECT count(*)"+paidMonths+"), c.id, c.name, p.id, p.name"+fromLabeled+
 		" WHERE o.id = $1 AND o.user_id = $2 AND o.deleted_at IS NULL",
 		id, userID).Scan(&f.Name, &f.InstallmentCount, &f.PaidMonths, &categoryID, &categoryName, &methodID, &methodName)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -134,8 +134,8 @@ func (r *FixedCostRepository) Change(ctx context.Context, userID, id string, cha
 			return err
 		}
 		f.Category, f.PaymentMethod = labelOf(categoryID, categoryName), labelOf(methodID, methodName)
-		// Counted after the periods changed, since only a tick inside one counts.
-		err = tx.QueryRow(ctx, "SELECT (SELECT count(*)"+tickedPaid+") FROM fixed_costs o WHERE id = $1 AND user_id = $2", id, userID).Scan(&f.PaidMonths)
+		// Counted after the periods changed, since only an Expense inside one counts.
+		err = tx.QueryRow(ctx, "SELECT (SELECT count(*)"+paidMonths+") FROM fixed_costs o WHERE id = $1 AND user_id = $2", id, userID).Scan(&f.PaidMonths)
 		changed = f
 		return err
 	})

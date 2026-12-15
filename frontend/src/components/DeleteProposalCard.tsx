@@ -11,7 +11,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useResolveProposal } from '../hooks/useProposals';
 import type { Proposal } from '../types/chat';
-import { formatDay, formatMoney, formatMonth } from '../utils/format';
+import { formatDay, formatMoney } from '../utils/format';
 import { ProposalFrame } from './ProposalFrame';
 
 interface Props {
@@ -36,15 +36,6 @@ export function DeleteProposalCard({ proposal, waiting = false }: Props) {
   // What tells one record from another, after its name.
   function details({ before }: NonNullable<Proposal['targets']>[number]) {
     const parts: string[] = [];
-    if (before.month) {
-      parts.push(formatMonth(before.month, i18n.language));
-      parts.push(
-        before.actualAmount
-          ? money(before.actualAmount)
-          : t('common:proposal.estimate', { amount: money(before.estimatedAmount ?? '0') }),
-      );
-      parts.push(t(before.paid ? 'common:expense.paid' : 'common:expense.unpaid'));
-    }
     if (before.amount) parts.push(money(before.amount));
     if (before.date) parts.push(formatDay(before.date, i18n.language));
     if (before.category) parts.push(before.category.name);

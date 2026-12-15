@@ -14,6 +14,8 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain"
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
+	"github.com/kitsada8621/sayspend-app/internal/domain/monthcalc"
+	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/expense"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/month"
 )
@@ -31,7 +33,7 @@ func NewExpenseRepository(pool *pgxpool.Pool) *ExpenseRepository {
 }
 
 const selectExpenses = `SELECT e.id, e.name, e.amount, e.date, e.paid, coalesce(e.note, ''), e.created_at, e.updated_at,
-	c.id, c.name, p.id, p.name
+	c.id, c.name, p.id, p.name, e.occurrence_fixed_cost_id, e.occurrence_month
 	FROM expenses e
 	LEFT JOIN categories c ON c.id = e.category_id
 	LEFT JOIN payment_methods p ON p.id = e.payment_method_id
@@ -117,9 +119,14 @@ func (r *ExpenseRepository) Find(ctx context.Context, userID, id string) (entity
 func scanExpense(row pgx.CollectableRow) (entity.Expense, error) {
 	var e entity.Expense
 	var categoryID, categoryName, methodID, methodName *string
+	var fixedCostID *string
+	var occurrenceMonth *time.Time
 	err := row.Scan(&e.ID, &e.Name, &e.Amount, &e.Date, &e.Paid, &e.Note, &e.CreatedAt, &e.UpdatedAt,
-		&categoryID, &categoryName, &methodID, &methodName)
+		&categoryID, &categoryName, &methodID, &methodName, &fixedCostID, &occurrenceMonth)
 	e.Category, e.PaymentMethod = labelOf(categoryID, categoryName), labelOf(methodID, methodName)
+	if fixedCostID != nil && occurrenceMonth != nil {
+		e.Occurrence = &entity.OccurrenceRef{FixedCostID: *fixedCostID, Month: monthOf(*occurrenceMonth)}
+	}
 	return e, err
 }
 
@@ -154,6 +161,88 @@ func (r *ExpenseRepository) Delete(ctx context.Context, userID, id string) (bool
 		return false, err
 	}
 	return tag.RowsAffected() == 1, nil
+}
+
+// RecordOccurrences creates the Expenses of Occurrences of a User's Fixed Costs. See expense.Repository.
+func (r *ExpenseRepository) RecordOccurrences(ctx context.Context, userID string, m valueobject.Month, date time.Time,
+	ids []string, plan func([]monthcalc.FixedCost) ([]expense.OccurrenceExpense, error)) ([]entity.Expense, bool, error) {
+	var created []entity.Expense
+	found := true
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		// In the order of id, so that two recordings that share Fixed Costs cannot wait on each other.
+		rows, err := tx.Query(ctx, "SELECT id FROM fixed_costs WHERE id = ANY($1::uuid[]) AND user_id = $2 ORDER BY id FOR UPDATE", ids, userID)
+		if err != nil {
+			return err
+		}
+		locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		if len(locked) != len(distinct(ids)) {
+			found = false
+			return nil
+		}
+		months, err := fixedCostsInMonths(ctx, tx, userID, []valueobject.Month{m}, ids)
+		if err != nil {
+			return err
+		}
+		planned, err := plan(months[m])
+		if err != nil {
+			return err
+		}
+
+		month, _ := m.Days()
+		batch := &pgx.Batch{}
+		for _, p := range planned {
+			batch.Queue(`INSERT INTO expenses (user_id, name, amount, date, category_id, payment_method_id, paid, note,
+					occurrence_fixed_cost_id, occurrence_month)
+				SELECT $1, f.name, $3, $4, f.category_id, f.payment_method_id, $5, nullif($6, ''), f.id, $7
+				FROM fixed_costs f WHERE f.id = $2 AND f.user_id = $1 RETURNING id`,
+				userID, p.FixedCostID, p.Amount, date, p.Paid, p.Note, month)
+		}
+		results := tx.SendBatch(ctx, batch)
+		createdIDs := make([]string, len(planned))
+		for i := range planned {
+			if err := results.QueryRow().Scan(&createdIDs[i]); err != nil {
+				_ = results.Close()
+				return err
+			}
+		}
+		if err := results.Close(); err != nil {
+			return err
+		}
+
+		rows, err = tx.Query(ctx, selectExpenses+"e.id = ANY($1::uuid[]) AND e.user_id = $2", createdIDs, userID)
+		if err != nil {
+			return err
+		}
+		byID, err := pgx.CollectRows(rows, scanExpense)
+		if err != nil {
+			return err
+		}
+		index := make(map[string]entity.Expense, len(byID))
+		for _, e := range byID {
+			index[e.ID] = e
+		}
+		created = make([]entity.Expense, len(createdIDs))
+		for i, id := range createdIDs {
+			created[i] = index[id]
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return created, found, nil
+}
+
+// distinct returns the values of ids, each once.
+func distinct(ids []string) map[string]struct{} {
+	set := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		set[id] = struct{}{}
+	}
+	return set
 }
 
 func labelError(err error) error {

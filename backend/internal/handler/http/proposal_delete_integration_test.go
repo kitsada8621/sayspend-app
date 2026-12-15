@@ -144,27 +144,6 @@ func TestAConfirmedLabelDeleteKeepsTheExpenses(t *testing.T) {
 	}
 }
 
-func TestAConfirmedOccurrenceDeleteClearsItsRecord(t *testing.T) {
-	s := newServer(t)
-	llm := newScriptedLLM(t)
-	u := s.chatter(llm)
-	power := u.newFixedCost("Electricity", "900")
-	u.setOccurrence(power.ID, time.March, `{"actualAmount":"1020.50","paid":true}`)
-
-	_, card := u.propose(llm, "propose_delete_occurrence", ids("fixedCostIds", power.ID))
-	before := card.Targets[0].Before
-	if card.Entity != "occurrence" || card.Targets[0].ID != power.ID+":2026-03" || before["name"] != "Electricity" ||
-		before["actualAmount"] != "1020.50" || before["paid"] != true {
-		t.Fatalf("card = %+v", card)
-	}
-	u.resolve(card.ID, "confirm", secondConfirmation, 200)
-
-	got := u.occurrences(time.March)
-	if len(got) != 1 || got[0].ActualAmount != nil || got[0].Paid || got[0].EffectiveAmount != "900.00" {
-		t.Errorf("occurrences = %+v", got)
-	}
-}
-
 // When one of the records is gone, none of them is deleted.
 func TestAStaleDeleteStaysPendingAndDeletesNothing(t *testing.T) {
 	s := newServer(t)
@@ -179,25 +158,6 @@ func TestAStaleDeleteStaysPendingAndDeletesNothing(t *testing.T) {
 	_, res := u.resolve(card.ID, "confirm", secondConfirmation, 422)
 	if res.Code != "BUSINESS_RULE_VIOLATION" || len(u.expenses()) != 1 || u.card(conversation).Status != "pending" {
 		t.Errorf("response = %s, expenses = %+v", res.raw, u.expenses())
-	}
-}
-
-// Clearing would wipe a record the card does not show.
-func TestAnOccurrenceDeleteIsStaleOnceItsRecordChanged(t *testing.T) {
-	s := newServer(t)
-	llm := newScriptedLLM(t)
-	u := s.chatter(llm)
-	power := u.newFixedCost("Electricity", "900")
-	u.setOccurrence(power.ID, time.March, `{"actualAmount":"1020.50"}`)
-
-	conversation, card := u.propose(llm, "propose_delete_occurrence", ids("fixedCostIds", power.ID))
-	u.setOccurrence(power.ID, time.March, `{"actualAmount":"1100"}`)
-
-	_, res := u.resolve(card.ID, "confirm", secondConfirmation, 422)
-	got := u.occurrences(time.March)
-	if res.Code != "BUSINESS_RULE_VIOLATION" || u.card(conversation).Status != "pending" ||
-		got[0].ActualAmount == nil || *got[0].ActualAmount != "1100.00" {
-		t.Errorf("response = %s, occurrences = %+v", res.raw, got)
 	}
 }
 

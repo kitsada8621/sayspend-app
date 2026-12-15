@@ -1,4 +1,5 @@
 import type { Expense, ExpenseInput } from '../types/expense';
+import type { RecordOccurrences } from '../types/occurrence';
 import { jsonBody, request } from './client';
 
 export function getExpenses(query: URLSearchParams) {
@@ -15,4 +16,8 @@ export function putExpense(id: string, input: ExpenseInput) {
 
 export function deleteExpense(id: string) {
   return request<undefined>(`/expenses/${id}`, { method: 'DELETE' });
+}
+
+export function postOccurrences(body: RecordOccurrences) {
+  return request<Expense[]>('/expenses/from-occurrences', jsonBody('POST', body));
 }

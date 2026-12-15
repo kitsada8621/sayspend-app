@@ -141,61 +141,6 @@ func TestAStaleIncomeProposalStaysPending(t *testing.T) {
 	u.refused(conversation, card.ID, 422, "BUSINESS_RULE_VIOLATION")
 }
 
-func TestAProposedOccurrenceIsRecordedOnlyOnConfirm(t *testing.T) {
-	s := newServer(t)
-	llm := newScriptedLLM(t)
-	u := s.chatter(llm)
-	power := u.newFixedCost("Electricity", "900")
-
-	conversation, card := u.propose(llm, "propose_update_occurrence", `{"fixedCostId":"`+power.ID+`","actualAmount":"1020.50"}`)
-	if card.Entity != "occurrence" || card.Action != "update" || len(card.Targets) != 1 ||
-		card.Targets[0].ID != power.ID+":2026-03" || card.Targets[0].Before["name"] != "Electricity" ||
-		card.Targets[0].Before["month"] != "2026-03" || card.Targets[0].Before["estimatedAmount"] != "900.00" ||
-		card.Targets[0].Before["actualAmount"] != nil || card.After["actualAmount"] != "1020.50" || card.After["paid"] != false {
-		t.Fatalf("card = %+v", card)
-	}
-	if got := u.occurrences(time.March); got[0].ActualAmount != nil {
-		t.Fatalf("recorded before confirm: %+v", got)
-	}
-	// What the User ticked meanwhile is kept.
-	u.setOccurrence(power.ID, time.March, `{"paid":true}`)
-	u.resolve(card.ID, "confirm", "", 200)
-	got := u.occurrences(time.March)
-	if got[0].ActualAmount == nil || *got[0].ActualAmount != "1020.50" || !got[0].Paid {
-		t.Errorf("occurrences = %+v", got)
-	}
-	if reloaded := u.card(conversation); reloaded.Targets[0].ID != power.ID+":2026-03" || reloaded.After["paid"] != true {
-		t.Errorf("reloaded = %+v", reloaded)
-	}
-
-	// An empty actual amount goes back to the estimate, and another Month can be named.
-	_, undo := u.propose(llm, "propose_update_occurrence", `{"fixedCostId":"`+power.ID+`","month":"2026-03","actualAmount":""}`)
-	if undo.After["actualAmount"] != nil || undo.Targets[0].Before["actualAmount"] != "1020.50" {
-		t.Fatalf("card = %+v", undo)
-	}
-	u.resolve(undo.ID, "confirm", "", 200)
-	if got := u.occurrences(time.March); got[0].ActualAmount != nil || !got[0].Paid {
-		t.Errorf("occurrences = %+v", got)
-	}
-}
-
-func TestAnOccurrenceProposalWithoutAnOccurrenceStaysPending(t *testing.T) {
-	s := newServer(t)
-	llm := newScriptedLLM(t)
-	u := s.chatter(llm)
-	gym := u.newFixedCost("Gym", "1000")
-
-	conversation, card := u.propose(llm, "propose_update_occurrence", `{"fixedCostId":"`+gym.ID+`","month":"2026-04","paid":true}`)
-	// Turned off in March, it is gone from April.
-	u.expect("PUT", "/fixed-costs/"+gym.ID+"/active", `{"active":false}`, 200)
-	u.refused(conversation, card.ID, 422, "BUSINESS_RULE_VIOLATION")
-
-	// Nor can one be proposed for it.
-	if got := u.toolResult(llm, "propose_update_occurrence", `{"fixedCostId":"`+gym.ID+`","month":"2026-04","paid":true}`); !strings.Contains(got, `"error"`) {
-		t.Errorf("tool result = %s", got)
-	}
-}
-
 func TestAProposedPaymentMethodHasAUniqueName(t *testing.T) {
 	s := newServer(t)
 	llm := newScriptedLLM(t)
@@ -258,17 +203,6 @@ func TestProposedRecordsCanBeEditedOnConfirm(t *testing.T) {
 		t.Errorf("incomes = %+v", got)
 	}
 
-	_, tick := u.propose(llm, "propose_update_occurrence", `{"fixedCostId":"`+cost.ID+`","paid":true}`)
-	_, res = u.resolve(tick.ID, "confirm", `{"after":{"actualAmount":"x"}}`, 400)
-	if !strings.Contains(res.raw, `"after.actualAmount"`) {
-		t.Errorf("errors = %s", res.raw)
-	}
-	u.resolve(tick.ID, "confirm", `{"after":{"actualAmount":"460","paid":true}}`, 200)
-	got := u.occurrences(time.March)
-	if got[0].ActualAmount == nil || *got[0].ActualAmount != "460.00" || !got[0].Paid {
-		t.Errorf("occurrences = %+v", got)
-	}
-
 	_, card := u.propose(llm, "propose_create_payment_method", `{"name":"Cash"}`)
 	// Only an Expense comes with a new Category.
 	u.resolve(card.ID, "confirm", `{"after":{"name":"Bank"},"newCategory":{"name":"X"}}`, 400)
@@ -297,13 +231,8 @@ func TestBadRecordProposalsAreToldToTheModel(t *testing.T) {
 		"propose_update_fixed_cost": {
 			`{"id":"` + theirCost.ID + `","amount":"1"}`, `{"id":"nope","amount":"1"}`, `{"id":"` + cost.ID + `"}`,
 		},
-		"propose_create_income": {`{"name":"","amount":"5"}`, `{"name":"Pay"}`},
-		"propose_update_income": {`{"id":"` + theirPay.ID + `","amount":"1"}`, `{"id":"` + pay.ID + `","name":"Own"}`},
-		"propose_update_occurrence": {
-			`{"fixedCostId":"` + theirCost.ID + `","paid":true}`, `{"fixedCostId":"nope","paid":true}`,
-			`{"fixedCostId":"` + cost.ID + `"}`, `{"fixedCostId":"` + cost.ID + `","month":"soon","paid":true}`,
-			`{"fixedCostId":"` + cost.ID + `","actualAmount":"-1"}`,
-		},
+		"propose_create_income":         {`{"name":"","amount":"5"}`, `{"name":"Pay"}`},
+		"propose_update_income":         {`{"id":"` + theirPay.ID + `","amount":"1"}`, `{"id":"` + pay.ID + `","name":"Own"}`},
 		"propose_create_payment_method": {`{"name":""}`, `{"name":"CASH"}`},
 		"propose_update_payment_method": {`{"name":"Secret card","newName":"Mine"}`, `{"name":"Cash","newName":"Cash"}`},
 	} {

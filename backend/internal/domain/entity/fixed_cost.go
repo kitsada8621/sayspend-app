@@ -18,7 +18,7 @@ type FixedCost struct {
 	// Category and PaymentMethod are nil for none.
 	Category      *Label
 	PaymentMethod *Label
-	// PaidMonths counts the Months ticked paid in which it was Active.
+	// PaidMonths counts the Months whose Expense is paid and in which it was Active.
 	PaidMonths int
 	// Deleted hides it. Its past Months still count.
 	Deleted bool

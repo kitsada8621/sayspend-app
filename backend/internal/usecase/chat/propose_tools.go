@@ -13,7 +13,6 @@ import (
 
 	"github.com/kitsada8621/sayspend-app/internal/domain/entity"
 	"github.com/kitsada8621/sayspend-app/internal/domain/money"
-	"github.com/kitsada8621/sayspend-app/internal/domain/valueobject"
 	"github.com/kitsada8621/sayspend-app/internal/usecase/proposal"
 )
 
@@ -30,14 +29,12 @@ const (
 	toolUpdateFixedCost     = "propose_update_fixed_cost"
 	toolCreateIncome        = "propose_create_income"
 	toolUpdateIncome        = "propose_update_income"
-	toolUpdateOccurrence    = "propose_update_occurrence"
 
 	toolDeleteExpense       = "propose_delete_expense"
 	toolDeleteCategory      = "propose_delete_category"
 	toolDeletePaymentMethod = "propose_delete_payment_method"
 	toolDeleteFixedCost     = "propose_delete_fixed_cost"
 	toolDeleteIncome        = "propose_delete_income"
-	toolDeleteOccurrence    = "propose_delete_occurrence"
 )
 
 // The database refuses anything else as an id.
@@ -65,21 +62,19 @@ func (s *Service) propose(ctx context.Context, userID, conversationID string, ca
 	var err error
 	switch call.Name {
 	case toolDeleteExpense, toolDeleteCategory, toolDeletePaymentMethod, toolDeleteFixedCost,
-		toolDeleteIncome, toolDeleteOccurrence:
+		toolDeleteIncome:
 		proposed, err = s.proposeDelete(ctx, userID, conversationID, call)
 	case toolCreateExpense, toolUpdateExpense:
 		proposed, err = s.proposeExpense(ctx, userID, conversationID, call)
 	case toolCreateCategory, toolUpdateCategory, toolCreatePaymentMethod, toolUpdatePaymentMethod:
 		proposed, err = s.proposeLabel(ctx, userID, conversationID, call)
-	case toolUpdateOccurrence:
-		proposed, err = s.proposeOccurrence(ctx, userID, conversationID, call.Arguments)
 	default:
 		proposed, err = s.proposeRecurring(ctx, userID, conversationID, call)
 	}
 	// These are for the model to put right.
 	if slices.ContainsFunc([]error{
 		proposal.ErrUnknownExpense, proposal.ErrUnknownCategory, proposal.ErrUnknownPaymentMethod,
-		proposal.ErrUnknownFixedCost, proposal.ErrUnknownIncome, proposal.ErrNoOccurrence,
+		proposal.ErrUnknownFixedCost, proposal.ErrUnknownIncome,
 		proposal.ErrNameTaken, proposal.ErrNothingChanges, proposal.ErrInvalidValue, proposal.ErrDeleteCount,
 	}, func(known error) bool { return errors.Is(err, known) }) {
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
@@ -180,42 +175,9 @@ func (s *Service) proposeRecurring(ctx context.Context, userID, conversationID s
 	return propose(ctx, userID, conversationID, args.ID, change)
 }
 
-func (s *Service) proposeOccurrence(ctx context.Context, userID, conversationID, raw string) (entity.Proposal, error) {
-	var args struct {
-		FixedCostID, Month string
-		ActualAmount       *string
-		Paid               *bool
-	}
-	if err := arguments(raw, &args); err != nil {
-		return entity.Proposal{}, err
-	}
-	if !uuidShape.MatchString(args.FixedCostID) {
-		return entity.Proposal{}, proposal.ErrNoOccurrence
-	}
-	change := proposal.OccurrenceChange{SetActualAmount: args.ActualAmount != nil, Paid: args.Paid}
-	// An empty amount goes back to the estimate.
-	if args.ActualAmount != nil && *args.ActualAmount != "" {
-		amount, err := parseAmount(*args.ActualAmount)
-		if err != nil {
-			return entity.Proposal{}, err
-		}
-		change.ActualAmount = &amount
-	}
-	var month *valueobject.Month
-	if args.Month != "" {
-		wanted, err := parseMonth(args.Month)
-		if err != nil {
-			return entity.Proposal{}, err
-		}
-		month = &wanted
-	}
-	return s.proposals.ProposeOccurrence(ctx, userID, conversationID, args.FixedCostID, month, change)
-}
-
 func (s *Service) proposeDelete(ctx context.Context, userID, conversationID string, call ToolCall) (entity.Proposal, error) {
 	var args struct {
-		IDs, Names, FixedCostIDs []string
-		Month                    string
+		IDs, Names []string
 	}
 	if err := arguments(call.Arguments, &args); err != nil {
 		return entity.Proposal{}, err
@@ -234,24 +196,11 @@ func (s *Service) proposeDelete(ctx context.Context, userID, conversationID stri
 		kind, keys, unknown = entity.ProposalFixedCost, args.IDs, proposal.ErrUnknownFixedCost
 	case toolDeleteIncome:
 		kind, keys, unknown = entity.ProposalIncome, args.IDs, proposal.ErrUnknownIncome
-	case toolDeleteOccurrence:
-		keys, unknown = args.FixedCostIDs, proposal.ErrNoOccurrence
 	}
 	if slices.ContainsFunc(keys, func(id string) bool { return !uuidShape.MatchString(id) }) {
 		return entity.Proposal{}, unknown
 	}
-	if call.Name != toolDeleteOccurrence {
-		return s.proposals.ProposeDelete(ctx, userID, conversationID, kind, keys)
-	}
-	var month *valueobject.Month
-	if args.Month != "" {
-		wanted, err := parseMonth(args.Month)
-		if err != nil {
-			return entity.Proposal{}, err
-		}
-		month = &wanted
-	}
-	return s.proposals.ProposeClearOccurrences(ctx, userID, conversationID, month, keys)
+	return s.proposals.ProposeDelete(ctx, userID, conversationID, kind, keys)
 }
 
 // cardNote tells the model what an earlier message of its showed, and what became of it.
@@ -270,8 +219,6 @@ func cardNote(p entity.Proposal) string {
 		what += " " + p.After.Amount.StringFixed(2) + " THB on " + p.After.Date.Format(time.DateOnly)
 	case entity.ProposalFixedCost, entity.ProposalIncome:
 		what += " " + p.After.Amount.StringFixed(2) + " THB a month"
-	case entity.ProposalOccurrence:
-		what += " in " + p.After.Month.String()
 	}
 	return fmt.Sprintf("(A confirmation card was shown to %s the %s %q. Its status: %s.)", p.Action, p.Entity, what, p.Status)
 }

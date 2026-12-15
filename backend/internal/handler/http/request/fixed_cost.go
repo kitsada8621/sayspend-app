@@ -120,33 +120,3 @@ func (o *OptionalString) UnmarshalJSON(data []byte) error {
 	o.Given = true
 	return json.Unmarshal(data, &o.Value)
 }
-
-// OccurrencePatch is the body of PATCH /fixed-costs/{id}/occurrences/{month}. At least one
-// field is given.
-type OccurrencePatch struct {
-	ActualAmount OptionalString `json:"actualAmount"`
-	Paid         *bool          `json:"paid"`
-}
-
-// Validate returns one error per invalid field.
-func (p OccurrencePatch) Validate() []domain.FieldError {
-	if !p.ActualAmount.Given && p.Paid == nil {
-		return []domain.FieldError{{Field: "paid", Rule: "required"}}
-	}
-	if amount := p.ActualAmount.Value; amount != nil {
-		if _, ok := money.Parse(*amount); !ok {
-			return []domain.FieldError{{Field: "actualAmount", Rule: "money"}}
-		}
-	}
-	return nil
-}
-
-// Changes is the body as the use case takes it. It is meaningful only after Validate passed.
-func (p OccurrencePatch) Changes() fixedcost.OccurrenceChanges {
-	changes := fixedcost.OccurrenceChanges{SetActualAmount: p.ActualAmount.Given, Paid: p.Paid}
-	if p.ActualAmount.Value != nil {
-		amount, _ := money.Parse(*p.ActualAmount.Value)
-		changes.ActualAmount = &amount
-	}
-	return changes
-}

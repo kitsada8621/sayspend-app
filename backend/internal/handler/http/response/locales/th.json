@@ -14,6 +14,8 @@
   "reason.no_occurrence": "เดือนนั้นไม่มีงวดของ Fixed cost นี้",
   "reason.unknown_category": "ไม่พบหมวดหมู่นี้แล้ว",
   "reason.unknown_payment_method": "ไม่พบวิธีชำระเงินนี้แล้ว",
+  "rule.duplicate": "Fixed cost นี้ซ้ำกันในรายการ",
+  "reason.occurrence_recorded": "งวดนี้ถูกบันทึกเป็นรายจ่ายไปแล้ว",
   "rule.required": "กรุณากรอกข้อมูลช่องนี้",
   "SUCCESS": "สำเร็จ",
   "CREATED": "สร้างสำเร็จ",

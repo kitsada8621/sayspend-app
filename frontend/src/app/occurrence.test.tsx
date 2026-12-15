@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl, failure, loggedIn, success, shell } from '../test/api';
+import { setViewport } from '../test/viewport';
+import type { Expense } from '../types/expense';
 import type { Occurrence } from '../types/occurrence';
 import { App } from './App';
 import './i18n';
@@ -20,40 +22,38 @@ afterAll(() => server.close());
 
 const TEXT = {
   th: {
-    title: 'Fixed cost ของเดือนนี้',
-    empty: 'ไม่มี Fixed cost ในเดือนนี้',
-    paid: 'จ่ายแล้ว: Loan',
-    edit: 'ใส่ยอดจริงของ Electricity',
-    remaining: 'เหลือ 9 งวด',
-    estimated: 'ประมาณ ฿1,000.00',
-    estimate: '฿1,000.00',
-    actual: '฿1,234.50',
-    field: 'ยอดจริง',
+    nav: 'รายรับรายจ่าย',
+    add: 'เพิ่มรายจ่าย',
+    tabNew: 'รายการใหม่',
+    tabFixedCost: 'จาก Fixed cost',
+    month: 'เดือนของงวด',
+    date: 'วันที่ของรายจ่าย',
+    select: (name: string) => `บันทึก ${name}`,
+    amount: (name: string) => `จำนวนเงินของ ${name}`,
+    paidOf: (name: string) => `จ่ายแล้ว: ${name}`,
+    installment: 'งวดที่ 3/12',
+    empty: 'ไม่มี Fixed cost ที่ต้องบันทึกในเดือนนี้',
     save: 'บันทึก',
-    useEstimate: 'ใช้ยอดประมาณ',
-    required: 'กรุณากรอกข้อมูลช่องนี้',
     badAmount: 'กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง',
-    next: 'เดือนถัดไป',
-    statusPaid: 'จ่ายแล้ว',
-    statusUnpaid: 'ยังไม่จ่าย',
+    tag: 'Fixed cost',
+    region: 'Fixed cost ของเดือนนี้',
   },
   en: {
-    title: 'Fixed cost this month',
-    empty: 'No Fixed cost this month',
-    paid: 'Paid: Loan',
-    edit: 'Set the actual amount of Electricity',
-    remaining: 'Installments left: 9',
-    estimated: 'Estimated THB 1,000.00',
-    estimate: 'THB 1,000.00',
-    actual: 'THB 1,234.50',
-    field: 'Actual amount',
+    nav: 'Expenses',
+    add: 'Add Expense',
+    tabNew: 'New item',
+    tabFixedCost: 'From Fixed cost',
+    month: 'Month of the Fixed cost',
+    date: 'Date of the Expense',
+    select: (name: string) => `Record ${name}`,
+    amount: (name: string) => `Amount of ${name}`,
+    paidOf: (name: string) => `Paid: ${name}`,
+    installment: 'Installment 3/12',
+    empty: 'No Fixed cost to record this month',
     save: 'Save',
-    useEstimate: 'Use the estimate',
-    required: 'This field is required',
     badAmount: 'Enter an amount greater than 0 with at most 2 decimals',
-    next: 'Next month',
-    statusPaid: 'Paid',
-    statusUnpaid: 'Unpaid',
+    tag: 'Fixed cost',
+    region: 'Fixed cost this month',
   },
 };
 
@@ -61,23 +61,14 @@ const LOAN: Occurrence = {
   fixedCostId: 'f1',
   name: 'Loan',
   month: '2026-12',
-  estimatedAmount: '400.00',
-  effectiveAmount: '400.00',
+  amount: '400.00',
+  recorded: false,
   paid: false,
-  installmentNumber: 2,
-  installmentCount: 10,
-  installmentsPaid: 1,
-  installmentsRemaining: 9,
+  installmentNumber: 3,
+  installmentCount: 12,
 };
-const ELECTRICITY: Occurrence = {
-  fixedCostId: 'f2',
-  name: 'Electricity',
-  month: '2026-12',
-  estimatedAmount: '1000.00',
-  effectiveAmount: '1000.00',
-  paid: false,
-  installmentsPaid: 0,
-};
+const INTERNET: Occurrence = { fixedCostId: 'f2', name: 'Internet', month: '2026-12', amount: '599.00', recorded: false, paid: false };
+const RENT: Occurrence = { fixedCostId: 'f3', name: 'Rent', month: '2026-12', amount: '5000.00', recorded: true, expenseId: 'e9', paid: true };
 
 function paged(data: unknown[]) {
   return HttpResponse.json({
@@ -85,131 +76,193 @@ function paged(data: unknown[]) {
     code: 'SUCCESS',
     message: 'OK',
     data,
-    meta: { page: 1, pageSize: 20, totalItems: data.length, totalPages: 1, totalAmount: '0.00' },
+    meta: { page: 1, pageSize: 100, totalItems: data.length, totalPages: 1, totalAmount: '0.00' },
     traceId: 't',
   });
 }
 
-// Intl separates THB from the number with a no-break space.
-const plain = (element: HTMLElement) => element.textContent!.replace(/\s/g, ' ');
+const linked: Expense = {
+  id: 'e9',
+  name: 'Rent',
+  amount: '5000.00',
+  date: '2026-12-01',
+  paid: true,
+  occurrence: { fixedCostId: 'f3', month: '2026-12' },
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: '2026-12-01T00:00:00Z',
+};
 
-describe.each(['th', 'en'] as const)('the Fixed Cost checklist in %s', (language) => {
+describe.each(['th', 'en'] as const)('recording Fixed costs from the Expenses page in %s', (language) => {
   const text = TEXT[language];
-  let occurrences: Occurrence[];
+  let byMonth: Record<string, Occurrence[]>;
   let sent: unknown[];
-  let summaries: number;
+  let asked: string[];
+  let expenses: Expense[];
 
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 12, 9, 0));
-    occurrences = [LOAN, ELECTRICITY];
+    byMonth = { '2026-12': [LOAN, INTERNET, RENT], '2027-01': [{ ...INTERNET, month: '2027-01' }] };
     sent = [];
-    summaries = 0;
+    asked = [];
+    expenses = [linked];
     await i18n.changeLanguage(language);
     server.use(
       loggedIn,
-      http.get(apiUrl('/expenses'), () => paged([])),
+      http.get(apiUrl('/expenses'), () => paged(expenses)),
       http.get(apiUrl('/categories'), () => paged([])),
       http.get(apiUrl('/payment-methods'), () => paged([])),
-      http.get(apiUrl('/months/:month/summary'), ({ params }) => {
-        summaries++;
-        return success({ month: params.month, income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' });
+      http.get(apiUrl('/months/:month/summary'), ({ params }) =>
+        success({ month: params.month, income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' }),
+      ),
+      http.get(apiUrl('/months/:month/occurrences'), ({ params }) => {
+        asked.push(String(params.month));
+        return paged(byMonth[String(params.month)] ?? []);
       }),
-      http.get(apiUrl('/months/:month/occurrences'), ({ params }) => paged(params.month === '2026-12' ? occurrences : [])),
-      http.patch(apiUrl('/fixed-costs/:id/occurrences/:month'), async ({ params, request }) => {
-        const body = (await request.json()) as { paid?: boolean; actualAmount?: string | null };
-        sent.push({ path: `${String(params.id)}/${String(params.month)}`, body });
-        occurrences = occurrences.map((occurrence) => {
-          if (occurrence.fixedCostId !== params.id) return occurrence;
-          const changed = { ...occurrence, paid: body.paid ?? occurrence.paid };
-          if (body.actualAmount !== undefined) changed.actualAmount = body.actualAmount ?? undefined;
-          changed.effectiveAmount = changed.actualAmount ?? changed.estimatedAmount;
-          return changed;
-        });
-        return success(occurrences.find((occurrence) => occurrence.fixedCostId === params.id));
+      http.post(apiUrl('/expenses/from-occurrences'), async ({ request }) => {
+        sent.push(await request.json());
+        return success([]);
       }),
     );
+    await router.navigate('/expenses');
   });
 
-  async function open() {
-    await router.navigate('/expenses');
+  async function openTab() {
+    const user = userEvent.setup();
     render(<App />);
-    return within(await screen.findByRole('region', { name: text.title }));
+    await user.click(await screen.findByRole('button', { name: text.add }));
+    await user.click(screen.getByRole('tab', { name: text.tabFixedCost }));
+    return { user, dialog: within(screen.getByRole('dialog')) };
   }
 
-  it('lists the Occurrences of the Month with the installments left', async () => {
-    const checklist = await open();
-
-    const [loan, electricity] = await checklist.findAllByRole('listitem');
-    expect(plain(loan)).toContain('Loan');
-    expect(plain(loan)).toContain(text.remaining);
-    expect(plain(electricity)).toContain(text.estimate);
-    expect(plain(electricity)).not.toContain(text.estimated);
-
-    await userEvent.click(screen.getByRole('button', { name: text.next }));
-    expect(await screen.findByText(text.empty)).toBeTruthy();
+  it('has no checklist on the page, and tags the Expense that records a Fixed cost', async () => {
+    render(<App />);
+    expect(await screen.findByText('Rent')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: text.region })).toBeNull();
+    expect(within(screen.getByRole('cell', { name: /Rent/ })).getByText(text.tag)).toBeTruthy();
   });
 
-  it('shows the Paid Status of each as a status pill', async () => {
-    occurrences = [{ ...LOAN, paid: true }, ELECTRICITY];
-    const checklist = await open();
-
-    const [loan, electricity] = await checklist.findAllByRole('listitem');
-    // The app keeps one query cache, so the list of an earlier test shows until this one arrives.
-    await waitFor(() => expect(within(loan).getByTestId('status-pill').textContent).toBe(text.statusPaid));
-    expect(within(electricity).getByTestId('status-pill').textContent).toBe(text.statusUnpaid);
+  it('tags the Expense on a phone card too', async () => {
+    setViewport({ width: 390, dark: false });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /เปิดเมนู|Open menu/ }));
+    await user.click(screen.getByRole('link', { name: text.nav }));
+    const card = (await screen.findByText('Rent')).closest('article')!;
+    expect(within(card).getByText(text.tag)).toBeTruthy();
+    setViewport({ width: 1280, dark: false });
   });
 
-  it('ticks and unticks Paid Status, and reads the totals again', async () => {
-    const checklist = await open();
-    const box = await checklist.findByRole<HTMLInputElement>('checkbox', { name: text.paid });
-    const before = summaries;
+  it('only adds a new Expense by hand on the first tab, and has no tabs when editing', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: text.add }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('tab', { name: text.tabNew }).getAttribute('aria-selected')).toBe('true');
+    expect(dialog.getByRole('textbox', { name: /^(Name|ชื่อรายการ)/ })).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: /ยกเลิก|Cancel/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    await userEvent.click(box);
-    await waitFor(() => expect(box.checked).toBe(true));
-    await userEvent.click(box);
-    await waitFor(() => expect(box.checked).toBe(false));
-
-    expect(sent).toEqual([
-      { path: 'f1/2026-12', body: { paid: true } },
-      { path: 'f1/2026-12', body: { paid: false } },
-    ]);
-    expect(summaries).toBeGreaterThan(before);
+    await user.click(await screen.findByRole('button', { name: /^(แก้ไข|Edit) Rent/ }));
+    expect(within(screen.getByRole('dialog')).queryByRole('tab')).toBeNull();
   });
 
-  it('sets the actual amount, and goes back to the estimate', async () => {
-    const checklist = await open();
-    await userEvent.click(await checklist.findByRole('button', { name: text.edit }));
-    const dialog = within(await screen.findByRole('dialog'));
-    const field = dialog.getByRole('textbox', { name: text.field });
-    const save = dialog.getByRole('button', { name: text.save });
+  it("lists the Month's unrecorded Occurrences with their defaults", async () => {
+    const { dialog } = await openTab();
 
-    await userEvent.click(save);
-    expect(dialog.getByText(text.required)).toBeTruthy();
-    await userEvent.type(field, '0');
-    expect(dialog.getByText(text.badAmount)).toBeTruthy();
-    await userEvent.clear(field);
-    await userEvent.type(field, ' 1234.5 ');
-    await userEvent.click(save);
+    expect((dialog.getByLabelText(text.month) as HTMLInputElement).value).toBe('2026-12');
+    expect((dialog.getByLabelText(text.date) as HTMLInputElement).value).toBe('2026-12-12');
+    await dialog.findByText('Loan');
+    expect(dialog.getByText(text.installment)).toBeTruthy();
+    // A recorded one is not offered again.
+    expect(dialog.queryByText('Rent')).toBeNull();
+    expect((dialog.getByLabelText(text.amount('Loan')) as HTMLInputElement).value).toBe('400.00');
+    expect((dialog.getByRole('checkbox', { name: text.paidOf('Loan') }) as HTMLInputElement).checked).toBe(true);
+    expect((dialog.getByRole('checkbox', { name: text.select('Loan') }) as HTMLInputElement).checked).toBe(false);
+    // Nothing is chosen, so there is nothing to save.
+    expect((dialog.getByRole('button', { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('saves the ticked ones at once, with their amounts, paid ticks and the two dates', async () => {
+    const { user, dialog } = await openTab();
+    await dialog.findByText('Loan');
+
+    fireEvent.change(dialog.getByLabelText(text.date), { target: { value: '2026-12-30' } });
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Loan') }));
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Internet') }));
+    const amount = dialog.getByLabelText(text.amount('Loan'));
+    await user.clear(amount);
+    await user.type(amount, ' 410.50 ');
+    await user.click(dialog.getByRole('checkbox', { name: text.paidOf('Internet') }));
+    await user.click(dialog.getByRole('button', { name: text.save }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const electricity = checklist.getAllByRole('listitem')[1];
-    await waitFor(() => expect(plain(electricity)).toContain(text.estimated));
-
-    await userEvent.click(checklist.getByRole('button', { name: text.edit }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: text.useEstimate }));
-    await waitFor(() => expect(plain(electricity)).not.toContain(text.estimated));
     expect(sent).toEqual([
-      { path: 'f2/2026-12', body: { actualAmount: '1234.5' } },
-      { path: 'f2/2026-12', body: { actualAmount: null } },
+      {
+        month: '2026-12',
+        date: '2026-12-30',
+        items: [
+          { fixedCostId: 'f1', amount: '410.50', paid: true },
+          { fixedCostId: 'f2', amount: '599.00', paid: false },
+        ],
+      },
     ]);
   });
 
-  it('shows why a tick was refused', async () => {
-    server.use(http.patch(apiUrl('/fixed-costs/:id/occurrences/:month'), () => failure(422, 'BUSINESS_RULE_VIOLATION', 'No such installment')));
-    const checklist = await open();
+  it('picks another Month for the Occurrences, and shows the empty state', async () => {
+    const { user, dialog } = await openTab();
+    await dialog.findByText('Loan');
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Loan') }));
 
-    await userEvent.click(await checklist.findByRole('checkbox', { name: text.paid }));
-    expect((await checklist.findByRole('alert')).textContent).toContain('No such installment');
+    fireEvent.change(dialog.getByLabelText(text.month), { target: { value: '2027-01' } });
+    await dialog.findByText('Internet');
+    expect(asked).toContain('2027-01');
+    expect(dialog.queryByText('Loan')).toBeNull();
+
+    fireEvent.change(dialog.getByLabelText(text.month), { target: { value: '2027-02' } });
+    expect(await dialog.findByText(text.empty)).toBeTruthy();
+    expect((dialog.getByRole('button', { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('checks the amount of a ticked row before sending', async () => {
+    const { user, dialog } = await openTab();
+    await dialog.findByText('Loan');
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Loan') }));
+    const amount = dialog.getByLabelText(text.amount('Loan'));
+    await user.clear(amount);
+    await user.type(amount, '0');
+    await user.click(dialog.getByRole('button', { name: text.save }));
+
+    expect(await dialog.findByText(text.badAmount)).toBeTruthy();
+    expect(sent).toEqual([]);
+  });
+
+  it('shows what the server refused, and keeps the form open', async () => {
+    server.use(http.post(apiUrl('/expenses/from-occurrences'), () => failure(409, 'CONFLICT', 'Already recorded')));
+    const { user, dialog } = await openTab();
+    await dialog.findByText('Loan');
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Loan') }));
+    await user.click(dialog.getByRole('button', { name: text.save }));
+
+    expect((await dialog.findByRole('alert')).textContent).toContain('Already recorded');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('shows a refused amount under its own row', async () => {
+    server.use(
+      http.post(apiUrl('/expenses/from-occurrences'), () =>
+        failure(400, 'VALIDATION_ERROR', 'Invalid', [{ field: 'items[1].amount', message: 'Too large' }]),
+      ),
+    );
+    const { user, dialog } = await openTab();
+    await dialog.findByText('Loan');
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Loan') }));
+    await user.click(dialog.getByRole('checkbox', { name: text.select('Internet') }));
+    await user.click(dialog.getByRole('button', { name: text.save }));
+
+    const field = await dialog.findByLabelText(text.amount('Internet'));
+    await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
+    expect(dialog.getByText('Too large')).toBeTruthy();
+    expect(dialog.getByLabelText(text.amount('Loan')).getAttribute('aria-invalid')).toBe('false');
   });
 });

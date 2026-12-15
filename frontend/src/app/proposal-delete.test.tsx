@@ -22,7 +22,6 @@ afterAll(() => server.close());
 const TEXT = {
   th: {
     title: 'ลบรายจ่าย',
-    occurrenceTitle: 'ล้างข้อมูลงวดของ Fixed cost',
     remove: 'ลบ',
     cancel: 'ยกเลิก',
     confirm: 'ยืนยันการลบ',
@@ -33,7 +32,6 @@ const TEXT = {
   },
   en: {
     title: 'Delete Expense',
-    occurrenceTitle: 'Clear Occurrence record',
     remove: 'Delete',
     cancel: 'Cancel',
     confirm: 'Confirm delete',
@@ -63,18 +61,6 @@ const expenses: Proposal = {
   targets: [
     { id: 'e1', before: { name: 'Coffee', amount: '65.00', date: '2026-12-01', paid: false } },
     { id: 'e2', before: { name: 'Rice', amount: '50.00', date: '2026-12-02', paid: false } },
-  ],
-};
-
-const occurrence: Proposal = {
-  ...pending,
-  id: 'p2',
-  entity: 'occurrence',
-  targets: [
-    {
-      id: 'f1:2026-12',
-      before: { name: 'Electricity', month: '2026-12', estimatedAmount: '900.00', actualAmount: '1020.50', paid: true },
-    },
   ],
 };
 
@@ -150,11 +136,5 @@ describe.each(['th', 'en'] as const)('Delete cards in %s', (language) => {
     await user.click(button(group, text.cancel));
     expect(await screen.findByText(text.cancelled)).toBeTruthy();
     expect(sent).toEqual([{ decision: 'cancel', body: undefined }]);
-  });
-
-  it('shows what clearing an Occurrence removes', async () => {
-    const { group } = await show(occurrence, text.occurrenceTitle);
-    expect(within(group).getByText('Electricity')).toBeTruthy();
-    expect(within(group).getByText(/1,020\.50/)).toBeTruthy();
   });
 });

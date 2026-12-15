@@ -47,9 +47,6 @@ type Edit struct {
 	Name      string
 	FixedCost *fixedcost.Input
 	Income    *income.Changes
-	// Occurrence says what to record in place of what was proposed. A field it leaves out
-	// stays as proposed.
-	Occurrence *fixedcost.OccurrenceChanges
 }
 
 // Get returns one Proposal of the User.
@@ -89,8 +86,6 @@ func (s *Service) Confirm(ctx context.Context, userID, id string, edit *Edit, se
 			return applyFixedCost(ctx, userID, p, edit, fixedcost.NewService(records.FixedCosts, s.clock))
 		case entity.ProposalIncome:
 			return applyIncome(ctx, userID, p, edit, income.NewService(records.Incomes, s.clock))
-		case entity.ProposalOccurrence:
-			return applyOccurrence(ctx, userID, p, edit, fixedcost.NewService(records.FixedCosts, s.clock))
 		}
 		return p, fmt.Errorf("unknown entity %q of proposal %s", p.Entity, p.ID)
 	})
