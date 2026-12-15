@@ -76,6 +76,7 @@ describe('language', () => {
     render(<App />);
 
     await user.click(await screen.findByRole('link', { name: 'ตั้งค่า' }));
+    await user.click(await screen.findByRole('link', { name: 'การแสดงผล' }));
     await user.click(await screen.findByRole('button', { name: 'English' }));
 
     expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeTruthy();

@@ -13,7 +13,7 @@ export function ChatLockBanner({ lock, onAdd }: { lock: ChatLock; onAdd: () => v
     <Alert severity="info" role="status">
       {t(`common:chat.locked.${lock}`)}
       <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', mt: 1 }}>
-        <Button component={Link} to="/settings" variant="contained" color="accent">
+        <Button component={Link} to="/settings/assistant" variant="contained" color="accent">
           {t('common:chat.toSettings')}
         </Button>
         <Button variant="outlined" onClick={onAdd}>

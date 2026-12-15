@@ -130,16 +130,16 @@ describe.each(['th', 'en'] as const)('Settings in %s', (language) => {
     await router.navigate('/');
   });
 
-  async function open() {
+  async function open(to = '/settings/assistant') {
     const user = userEvent.setup();
+    await router.navigate(to);
     render(<App />);
-    await user.click(await screen.findByRole('link', { name: text.settings }));
-    await screen.findByRole('region', { name: 'LLM' });
+    if (to.endsWith('assistant')) await screen.findByRole('region', { name: 'LLM' });
+    else await screen.findByRole('group', { name: text.theme });
     return user;
   }
 
   const input = (label: string) => screen.getByLabelText(label, { selector: 'input' }) as HTMLInputElement;
-  // The Account section has a Save button of its own.
   const button = (name: string) =>
     (name === text.save ? within(screen.getByRole('region', { name: 'LLM' })) : screen).getByRole<HTMLButtonElement>('button', {
       name,
@@ -276,15 +276,13 @@ describe.each(['th', 'en'] as const)('Settings in %s', (language) => {
 
   it('shows why nothing could be loaded', async () => {
     server.use(http.get(apiUrl('/llm-settings'), () => failure(500, 'INTERNAL_ERROR', 'server is down')));
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(await screen.findByRole('link', { name: text.settings }));
+    await open('/settings/assistant');
 
     expect(await screen.findByText('server is down')).toBeTruthy();
   });
 
   it('switches the theme and the language', async () => {
-    const user = await open();
+    const user = await open('/settings/display');
 
     await user.click(within(screen.getByRole('group', { name: text.theme })).getByRole('button', { name: text.dark }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);

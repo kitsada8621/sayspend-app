@@ -307,9 +307,6 @@
       "notAccepted": "Not accepted"
     }
   },
-  "display": {
-    "title": "Display"
-  },
   "dashboard": {
     "pie": "Spending breakdown",
     "bars": "Income and spending over 6 months",
@@ -423,11 +420,18 @@
     "deleteWarning": "Do you really want to delete this? It cannot be undone."
   },
   "account": {
-    "title": "Account",
     "menu": "Account menu"
   },
   "appearance": {
     "label": "Appearance",
     "hint": "Switch between light and dark"
+  },
+  "settings": {
+    "menu": "Settings menu",
+    "back": "Back to Settings",
+    "profile": "Profile",
+    "password": "Password",
+    "assistant": "AI assistant",
+    "display": "Display"
   }
 }

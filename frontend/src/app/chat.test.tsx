@@ -405,7 +405,7 @@ describe.each(['th', 'en'] as const)('Chat in %s', (language) => {
     expect(await screen.findByText(text[reason])).toBeTruthy();
     expect(input().disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: text.prompt }).disabled).toBe(true);
-    expect(screen.getByRole('link', { name: text.toSettings }).getAttribute('href')).toBe('/settings');
+    expect(screen.getByRole('link', { name: text.toSettings }).getAttribute('href')).toBe('/settings/assistant');
 
     await user.click(screen.getByRole('button', { name: text.addByForm }));
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: text.addTitle })).toBeTruthy();

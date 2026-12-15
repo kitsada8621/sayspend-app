@@ -24,7 +24,16 @@ export const router = createBrowserRouter([
               { path: '/expenses', lazy: async () => ({ Component: (await import('../pages/ExpensesPage')).ExpensesPage }) },
               { path: '/dashboard', lazy: async () => ({ Component: (await import('../pages/DashboardPage')).DashboardPage }) },
               { path: '/manage', lazy: async () => ({ Component: (await import('../pages/ManagePage')).ManagePage }) },
-              { path: '/settings', lazy: async () => ({ Component: (await import('../pages/SettingsPage')).SettingsPage }) },
+              {
+                path: '/settings',
+                lazy: async () => ({ Component: (await import('../pages/SettingsLayout')).SettingsLayout }),
+                children: [
+                  { path: 'profile', lazy: async () => ({ Component: (await import('../pages/ProfileSettingsPage')).ProfileSettingsPage }) },
+                  { path: 'password', lazy: async () => ({ Component: (await import('../pages/PasswordSettingsPage')).PasswordSettingsPage }) },
+                  { path: 'assistant', lazy: async () => ({ Component: (await import('../pages/AssistantSettingsPage')).AssistantSettingsPage }) },
+                  { path: 'display', lazy: async () => ({ Component: (await import('../pages/DisplaySettingsPage')).DisplaySettingsPage }) },
+                ],
+              },
               {
                 Component: RequireAdmin,
                 children: [

@@ -26,6 +26,7 @@ export function usePageTitle() {
     if (!conversation) return list.isPending || list.isError || list.hasNextPage ? '' : t('common:chat.newChat');
     return conversation.title ?? t('common:chat.newChat');
   }
-  const key = TITLES.get(pathname);
+  // Every sub-page of Settings is titled Settings.
+  const key = TITLES.get(pathname.startsWith('/settings/') ? '/settings' : pathname);
   return key ? t(key) : '';
 }

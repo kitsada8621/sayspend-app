@@ -7,7 +7,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Snackbar from '@mui/material/Snackbar';
 import Typography from '@mui/material/Typography';
-import { Ellipsis, KeyRound, LogOut } from 'lucide-react';
+import { Ellipsis, KeyRound, LogOut, User } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -53,19 +53,25 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
           list: { disablePadding: true },
         }}
       >
-        <MenuItem
-          component={Link}
-          to="/settings#account"
-          onClick={() => {
-            setAnchor(null);
-            onNavigate();
-          }}
-        >
-          <ListItemIcon>
-            <KeyRound />
-          </ListItemIcon>
-          <ListItemText primary={t('common:password.title')} />
-        </MenuItem>
+        {[
+          { to: '/settings/profile', label: 'common:settings.profile', Icon: User },
+          { to: '/settings/password', label: 'common:password.title', Icon: KeyRound },
+        ].map(({ to, label, Icon }) => (
+          <MenuItem
+            key={to}
+            component={Link}
+            to={to}
+            onClick={() => {
+              setAnchor(null);
+              onNavigate();
+            }}
+          >
+            <ListItemIcon>
+              <Icon />
+            </ListItemIcon>
+            <ListItemText primary={t(label)} />
+          </MenuItem>
+        ))}
         <MenuItem
           disabled={logout.isPending}
           onClick={() => {

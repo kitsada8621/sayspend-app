@@ -18,7 +18,7 @@ const TEXT = {
   th: {
     menu: 'เมนูบัญชี',
     menuItem: 'เปลี่ยนรหัสผ่าน',
-    account: 'บัญชี',
+    account: 'รหัสผ่าน',
     current: 'รหัสผ่านปัจจุบัน',
     next: 'รหัสผ่านใหม่',
     confirm: 'ยืนยันรหัสผ่านใหม่',
@@ -32,7 +32,7 @@ const TEXT = {
   en: {
     menu: 'Account menu',
     menuItem: 'Change password',
-    account: 'Account',
+    account: 'Password',
     current: 'Current password',
     next: 'New password',
     confirm: 'Confirm new password',
@@ -78,17 +78,11 @@ describe.each(['th', 'en'] as const)('changing the password in %s', (language) =
     await router.navigate('/');
   });
 
-  it('opens the Account section of Settings from the account menu, not a dialog', async () => {
-    const user = await openPage();
+  it('opens the password page from the account menu, not a dialog', async () => {
+    await openPage();
 
-    expect(router.state.location.pathname).toBe('/settings');
+    expect(router.state.location.pathname).toBe('/settings/password');
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(account()));
-
-    // Choosing it again on that page brings the section back into view.
-    (document.activeElement as HTMLElement).blur();
-    await chooseInMenu(user);
-    await waitFor(() => expect(document.activeElement).toBe(account()));
   });
 
   it('sends the current and new password, then says it worked', async () => {
