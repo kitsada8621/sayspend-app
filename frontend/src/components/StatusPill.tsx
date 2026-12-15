@@ -6,11 +6,10 @@ interface Props {
   icon: LucideIcon;
   // Set for a status that still waits for something, or is switched off.
   muted?: boolean;
-  fontSize?: number;
 }
 
 /** The mockup's status pill. */
-export function StatusPill({ label, icon: Icon, muted = false, fontSize }: Props) {
+export function StatusPill({ label, icon: Icon, muted = false }: Props) {
   return (
     <Chip
       data-testid="status-pill"
@@ -18,7 +17,7 @@ export function StatusPill({ label, icon: Icon, muted = false, fontSize }: Props
       color="secondary"
       icon={<Icon size={11} aria-hidden />}
       label={label}
-      sx={[{ flexShrink: 0, fontWeight: 600, fontSize }, muted && { bgcolor: 'background.raised', color: 'text.secondary' }]}
+      sx={[{ flexShrink: 0, fontWeight: 600 }, muted && { bgcolor: 'background.raised', color: 'text.secondary' }]}
     />
   );
 }

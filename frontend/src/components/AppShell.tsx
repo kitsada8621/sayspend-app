@@ -65,7 +65,7 @@ export function AppShell() {
           gap: 0.25,
           py: 1.5,
           px: 1.75,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: 600,
           borderRadius: (theme) => `${theme.radii.md}px`,
         }}
@@ -90,7 +90,7 @@ export function AppShell() {
                 <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
                   <Icon size={16} />
                 </ListItemIcon>
-                <ListItemText primary={t(label)} slotProps={{ primary: { sx: { fontSize: 12 } } }} />
+                <ListItemText primary={t(label)} slotProps={{ primary: { sx: { fontSize: 14 } } }} />
               </ListItemButton>
             </ListItem>
             );
@@ -126,7 +126,7 @@ export function AppShell() {
                 <Menu />
               </IconButton>
             )}
-            <Typography component="h1" noWrap sx={{ flexGrow: 1, minWidth: 0, fontSize: 13, fontWeight: 600 }}>
+            <Typography component="h1" noWrap sx={{ flexGrow: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>
               {title}
             </Typography>
             <AppearanceToggle />

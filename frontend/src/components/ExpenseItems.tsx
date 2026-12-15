@@ -147,7 +147,7 @@ export function ExpenseCards({ expenses, onEdit, onDelete }: Props) {
                   <Title expense={expense} />
                   <Amount expense={expense} />
                 </Stack>
-                <DetailList fontSize={13}>
+                <DetailList>
                   <DetailRow label={t('common:expense.category')}>
                     {expense.category?.name ?? t('common:expense.noCategory')}
                   </DetailRow>

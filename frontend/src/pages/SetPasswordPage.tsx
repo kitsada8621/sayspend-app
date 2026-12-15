@@ -114,7 +114,7 @@ function PasswordForm({ token, email, accept }: FormProps) {
 
   return (
     <Stack component="form" noValidate onSubmit={submit} spacing={2}>
-      <DetailList fontSize={13}>
+      <DetailList>
         <DetailRow label={t('common:setPassword.account')}>
           {/* Only the address may break inside a word, or the label would break too. */}
           <Box component="span" sx={{ overflowWrap: 'anywhere' }}>

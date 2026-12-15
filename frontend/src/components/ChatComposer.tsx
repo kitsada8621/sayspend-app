@@ -69,7 +69,7 @@ export function ChatComposer({ value, disabled, replying, stoppable, onChange, o
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={keyDown}
         inputProps={{ 'aria-label': t('common:chat.input'), maxLength: MAX_LENGTH }}
-        sx={{ minHeight: BUTTON_SIZE, py: 0.5, fontSize: 12, lineHeight: 1.7 }}
+        sx={{ minHeight: BUTTON_SIZE, py: 0.5, fontSize: { xs: 16, sm: 14 }, lineHeight: 1.7 }}
       />
       {replying ? (
         <IconButton

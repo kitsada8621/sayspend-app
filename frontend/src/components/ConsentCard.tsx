@@ -40,7 +40,7 @@ export function ConsentCard({ consent }: { consent: Consent }) {
         <>
           {consent.acceptedAt && (
             <Box sx={{ alignSelf: 'stretch' }}>
-              <DetailList fontSize={13}>
+              <DetailList>
                 <DetailRow label={t('common:consent.acceptedOn')}>
                   {formatTimestampDay(consent.acceptedAt, i18n.language)}
                 </DetailRow>

@@ -50,7 +50,7 @@ export function SpendingPie({ slices, label }: { slices: PieSlice[]; label: stri
       <Box
         component="ul"
         aria-label={label}
-        sx={{ listStyle: 'none', m: 0, p: 0, fontSize: 13, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}
+        sx={{ listStyle: 'none', m: 0, p: 0, fontSize: 14, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}
       >
         {items.map((item) => (
           <Box

@@ -81,7 +81,7 @@ export function RecurringList({ kind }: { kind: RecurringKind }) {
                   />
                 </Stack>
                 <Box sx={{ flexGrow: 1 }}>
-                  <DetailList fontSize={13}>
+                  <DetailList>
                     <DetailRow label={t('common:recurring.amount')}>{formatMoney(item.amount, i18n.language)}</DetailRow>
                     {item.installmentsRemaining !== undefined && (
                       <DetailRow label={t('common:recurring.installments')}>

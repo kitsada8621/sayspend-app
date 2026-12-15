@@ -45,14 +45,13 @@ export function ProposalFrame({ title, status, danger = false, children, actions
           <Typography
             id={titleId}
             component="h2"
-            sx={{ fontSize: 12, fontWeight: 700, color: danger ? 'error.main' : 'text.primary' }}
+            sx={{ fontSize: 14, fontWeight: 700, color: danger ? 'error.main' : 'text.primary' }}
           >
             {title}
           </Typography>
           <StatusPill
             icon={ICONS[status]}
             label={t(`common:proposal.status.${danger && status === 'confirmed' ? 'deleted' : status}`)}
-            fontSize={9}
           />
         </Box>
         {children}
@@ -66,7 +65,7 @@ export function ProposalFrame({ title, status, danger = false, children, actions
           gap: 0.875,
           flexWrap: 'wrap',
           // The mockup's small buttons; a phone keeps the height a finger needs.
-          [theme.breakpoints.up('sm')]: { '& .MuiButton-root': { minHeight: 0, padding: '9px 14px', fontSize: 10, fontWeight: 600 } },
+          [theme.breakpoints.up('sm')]: { '& .MuiButton-root': { minHeight: 0, padding: '9px 14px', fontSize: 14, fontWeight: 600 } },
         })}
       >
         {status === 'pending' && actions}

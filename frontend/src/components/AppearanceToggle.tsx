@@ -23,7 +23,7 @@ export function AppearanceToggle() {
         gap: 0.875,
         px: { xs: 0, sm: 1.5 },
         minWidth: { xs: 44, sm: 0 },
-        fontSize: 11,
+        fontSize: 14,
         fontWeight: 400,
         color: 'text.secondary',
       }}

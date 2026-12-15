@@ -2,9 +2,9 @@ import Box from '@mui/material/Box';
 import type { ReactNode } from 'react';
 
 /** The mockup's label and value rows, a line between each. */
-export function DetailList({ children, fontSize }: { children: ReactNode; fontSize: number }) {
+export function DetailList({ children }: { children: ReactNode }) {
   return (
-    <Box component="dl" sx={{ m: 0, fontSize, '& > div + div': { borderTop: 1, borderColor: 'divider' } }}>
+    <Box component="dl" sx={{ m: 0, fontSize: 14, '& > div + div': { borderTop: 1, borderColor: 'divider' } }}>
       {children}
     </Box>
   );

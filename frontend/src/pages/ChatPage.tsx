@@ -93,7 +93,7 @@ function Chat({ conversationId }: { conversationId?: string }) {
           }}
         >
           <LockKeyhole size={13} aria-hidden />
-          <Typography sx={{ fontSize: 10 }}>{t('common:chat.privacy')}</Typography>
+          <Typography sx={{ fontSize: 12 }}>{t('common:chat.privacy')}</Typography>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, py: { xs: '18px', sm: 3 } }}>
           {loading && <CircularProgress aria-label={t('common:loading')} />}
@@ -130,7 +130,7 @@ function Chat({ conversationId }: { conversationId?: string }) {
               onSend={() => submit(draft)}
               onStop={() => conversationId && stop(conversationId)}
             />
-            <Typography sx={{ fontSize: { xs: 8, sm: 9 }, color: 'text.secondary', textAlign: 'center', mt: { xs: '7px', sm: '9px' } }}>
+            <Typography sx={{ fontSize: 12, color: 'text.secondary', textAlign: 'center', mt: { xs: '7px', sm: '9px' } }}>
               {t('common:chat.disclaimer')}
             </Typography>
           </Box>

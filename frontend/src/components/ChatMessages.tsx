@@ -20,7 +20,7 @@ interface Props {
 }
 
 // The mockup's sizes of a message's text.
-const TEXT_SX = { fontSize: { xs: 12, sm: 13 }, lineHeight: 1.85 };
+const TEXT_SX = { fontSize: 14, lineHeight: 1.85 };
 
 const AVATAR_SIZE = { xs: 28, sm: 31 };
 
@@ -68,7 +68,7 @@ function Message({ role, sentAt, children }: MessageProps) {
           ...(own ? { maxWidth: { xs: '84%', sm: 'min(75%, 560px)' } } : { flexGrow: 1 }),
         }}
       >
-        <Typography sx={{ fontSize: 10, fontWeight: 600, color: 'text.secondary', mb: 0.75, mx: 0.25 }}>
+        <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', mb: 0.75, mx: 0.25 }}>
           {t(`common:chat.sender.${role}`)}
         </Typography>
         {children}
@@ -76,7 +76,7 @@ function Message({ role, sentAt, children }: MessageProps) {
           <Typography
             component="time"
             dateTime={sentAt}
-            sx={{ display: 'block', fontSize: 9, color: 'text.secondary', mt: 0.75, mx: 0.375 }}
+            sx={{ display: 'block', fontSize: 12, color: 'text.secondary', mt: 0.75, mx: 0.375 }}
           >
             {formatTime(sentAt, i18n.language)}
           </Typography>

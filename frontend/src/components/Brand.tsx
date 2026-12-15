@@ -26,7 +26,7 @@ export function Brand({ nameAs = 'p' }: { nameAs?: 'h1' | 'p' }) {
         <Typography component={nameAs} sx={{ m: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-.4px', lineHeight: 1.3 }}>
           {t('common:app.name')}
         </Typography>
-        <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{t('common:app.subtitle')}</Typography>
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{t('common:app.subtitle')}</Typography>
       </Box>
     </Box>
   );

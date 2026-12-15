@@ -40,7 +40,7 @@ export function PromptChips({ disabled, onPick }: { disabled: boolean; onPick: (
             px: { xs: '10px', sm: '14px' },
             py: { xs: '7px', sm: '9px' },
             borderRadius: '24px',
-            fontSize: { xs: 9, sm: 10 },
+            fontSize: 14,
             fontWeight: 400,
             bgcolor: 'background.paper',
             color: 'text.secondary',

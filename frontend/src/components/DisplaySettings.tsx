@@ -13,7 +13,7 @@ import { THEME_MODES } from '../utils/themeModes';
 function Preference({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Stack direction="row" useFlexGap spacing={1.5} sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{label}</Typography>
+      <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{label}</Typography>
       {children}
     </Stack>
   );

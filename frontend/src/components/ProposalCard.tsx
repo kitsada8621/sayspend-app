@@ -190,7 +190,7 @@ function ChangeProposalCard({ proposal, waiting = false }: Props) {
         </>
       }
     >
-      <DetailList fontSize={11}>
+      <DetailList>
         {(entity === 'expense' || entity === 'income') &&
           row(
             t('common:proposal.type'),

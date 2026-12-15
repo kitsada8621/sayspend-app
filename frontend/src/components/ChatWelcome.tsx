@@ -28,7 +28,7 @@ export function ChatWelcome() {
       <Typography component="h2" sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 700, lineHeight: 1.35, letterSpacing: '-.5px', mb: 1 }}>
         {t('common:chat.welcome')}
       </Typography>
-      <Typography sx={{ fontSize: { xs: 12, sm: 13 }, color: 'text.secondary' }}>{t('common:chat.welcomeHint')}</Typography>
+      <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('common:chat.welcomeHint')}</Typography>
     </Box>
   );
 }

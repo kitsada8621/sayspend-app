@@ -22,7 +22,7 @@ export function UserCard({ user, actions }: { user: User; actions?: ReactNode })
         <Typography id={titleId} component="h2" sx={{ fontSize: 14, fontWeight: 700, mb: 1, overflowWrap: 'anywhere' }}>
           {user.email}
         </Typography>
-        <DetailList fontSize={13}>
+        <DetailList>
           <DetailRow label={t('common:users.role')}>{t(`common:users.roles.${user.role}`)}</DetailRow>
           <DetailRow label={t('common:users.status')}>
             <StatusPill

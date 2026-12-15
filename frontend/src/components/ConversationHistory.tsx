@@ -19,7 +19,7 @@ import { AGE_GROUPS, ageGroupOf, type AgeGroup } from '../utils/date';
 import { DeleteConversationDialog } from './DeleteConversationDialog';
 import { RenameConversationDialog } from './RenameConversationDialog';
 
-const LABEL_SX = { px: 1.25, pb: 0.875, fontSize: 10, fontWeight: 700, letterSpacing: '.45px', color: 'text.secondary' };
+const LABEL_SX = { px: 1.25, pb: 0.875, fontSize: 12, fontWeight: 700, letterSpacing: '.45px', color: 'text.secondary' };
 
 export function ConversationHistory({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation();
@@ -109,7 +109,7 @@ export function ConversationHistory({ onNavigate }: { onNavigate: () => void }) 
                     >
                       <ListItemText
                         primary={titleOf(conversation)}
-                        slotProps={{ primary: { noWrap: true, sx: { fontSize: 12, fontWeight: 'inherit' } } }}
+                        slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontWeight: 'inherit' } } }}
                       />
                     </ListItemButton>
                   </ListItem>

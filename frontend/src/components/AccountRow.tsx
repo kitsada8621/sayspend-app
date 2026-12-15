@@ -29,7 +29,7 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.125, mt: 0.875, pt: 1.375, px: 0.875, borderTop: 1, borderColor: 'divider' }}>
       <UserAvatar email={email} size={33} />
-      <Typography noWrap title={email} sx={{ flexGrow: 1, minWidth: 0, fontSize: 11, fontWeight: 600 }}>
+      <Typography noWrap title={email} sx={{ flexGrow: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>
         {email}
       </Typography>
       <IconButton
@@ -49,7 +49,7 @@ export function AccountRow({ onNavigate }: { onNavigate: () => void }) {
         transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         // The mockup's menu is in smaller type than the pages.
         slotProps={{
-          paper: { sx: { width: 205, p: 0.875, '& .MuiListItemText-primary': { fontSize: 12 }, '& .lucide': { width: 16, height: 16 } } },
+          paper: { sx: { width: 205, p: 0.875, '& .MuiListItemText-primary': { fontSize: 14 }, '& .lucide': { width: 16, height: 16 } } },
           list: { disablePadding: true },
         }}
       >

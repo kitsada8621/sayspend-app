@@ -110,8 +110,8 @@ export function DeleteProposalCard({ proposal, waiting = false }: Props) {
       <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
         {proposal.targets?.map((target) => (
           <Box component="li" key={target.id} sx={{ py: 1 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 600 }}>{target.before.name}</Typography>
-            <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{details(target)}</Typography>
+            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{target.before.name}</Typography>
+            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{details(target)}</Typography>
           </Box>
         ))}
       </Box>

@@ -134,7 +134,7 @@ export function LlmSettingsForm({ saved, consented }: Props) {
       ) : null}
       {saved?.hasApiKey && (
         <Box>
-          <DetailList fontSize={13}>
+          <DetailList>
             <DetailRow label={t('common:llm.savedKey')}>{saved.apiKeyMasked}</DetailRow>
           </DetailList>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
