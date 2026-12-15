@@ -17,12 +17,12 @@ type incomeDTO struct {
 }
 
 type summaryDTO struct {
-	Month     string `json:"month"`
-	Income    string `json:"income"`
-	FixedCost string `json:"fixedCost"`
-	Expense   string `json:"expense"`
-	Spending  string `json:"spending"`
-	Leftover  string `json:"leftover"`
+	Month               string `json:"month"`
+	Income              string `json:"income"`
+	Expense             string `json:"expense"`
+	Spending            string `json:"spending"`
+	Leftover            string `json:"leftover"`
+	FixedCostUnrecorded string `json:"fixedCostUnrecorded"`
 }
 
 // member is a User whose app clock the test moves. An access token does not outlive a move,
@@ -206,7 +206,7 @@ func TestMonthSummary(t *testing.T) {
 	s := newServer(t)
 	u := s.newUserIn(time.March)
 
-	empty := summaryDTO{Month: "2026-03", Income: "0.00", FixedCost: "0.00", Expense: "0.00", Spending: "0.00", Leftover: "0.00"}
+	empty := summaryDTO{Month: "2026-03", Income: "0.00", Expense: "0.00", Spending: "0.00", Leftover: "0.00", FixedCostUnrecorded: "0.00"}
 	if got := u.summary("2026-03"); got != empty {
 		t.Errorf("empty = %+v", got)
 	}
@@ -216,9 +216,9 @@ func TestMonthSummary(t *testing.T) {
 	u.s.newExpense(u.token, map[string]any{"name": "b", "amount": "0.25", "date": "2026-03-01"})
 	u.s.newExpense(u.token, map[string]any{"name": "c", "amount": "7", "date": "2026-04-01"})
 
-	want := summaryDTO{Month: "2026-03", Income: "100.00", FixedCost: "0.00", Expense: "120.50", Spending: "120.50", Leftover: "-20.50"}
+	want := summaryDTO{Month: "2026-03", Income: "100.00", Expense: "120.50", Spending: "120.50", Leftover: "-20.50", FixedCostUnrecorded: "0.00"}
 	res := u.send("GET", "/months/2026-03/summary", "", nil)
-	assertFields(t, dataOf(t, res), "expense", "fixedCost", "income", "leftover", "month", "spending")
+	assertFields(t, dataOf(t, res), "expense", "fixedCostUnrecorded", "income", "leftover", "month", "spending")
 	if got := u.summary("2026-03"); got != want {
 		t.Errorf("March = %+v", got)
 	}

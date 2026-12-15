@@ -33,9 +33,9 @@ const (
 var tools = []Tool{
 	{
 		Name: toolMonthSummary,
-		Description: "Totals of one month in THB: income, fixedCost, expense (the recorded expenses), " +
-			"spending (fixedCost plus expense) and leftover (income minus spending). " +
-			"For a future month it is a forecast.",
+		Description: "Totals of one month in THB: income, expense (the recorded expenses), spending (equals expense), " +
+			"leftover (income minus spending) and fixedCostUnrecorded (fixed costs not yet recorded as expenses; " +
+			"information only, not in leftover). For a future month it is a forecast.",
 		Parameters: object(map[string]any{"month": text("YYYY-MM. Leave out for the current month.")}),
 	},
 	{
@@ -374,12 +374,12 @@ func (s *Service) monthSummary(ctx context.Context, userID, raw string) (any, er
 	}
 	amount := func(satang *big.Int) string { return money.FromSatang(satang).StringFixed(2) }
 	return map[string]string{
-		"month":     wanted.String(),
-		"income":    amount(summary.Income),
-		"fixedCost": amount(summary.FixedCost),
-		"expense":   amount(summary.Expense),
-		"spending":  amount(summary.Spending),
-		"leftover":  amount(summary.Leftover),
+		"month":               wanted.String(),
+		"income":              amount(summary.Income),
+		"expense":             amount(summary.Expense),
+		"spending":            amount(summary.Spending),
+		"leftover":            amount(summary.Leftover),
+		"fixedCostUnrecorded": amount(summary.FixedCostUnrecorded),
 	}, nil
 }
 

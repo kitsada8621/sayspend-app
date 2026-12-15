@@ -200,10 +200,10 @@
   },
   "summary": {
     "income": "รายรับ",
-    "fixedCost": "Fixed cost",
     "expense": "รายจ่าย",
     "leftover": "ยอดเหลือใช้",
-    "spending": "รายจ่าย"
+    "spending": "รายจ่าย",
+    "fixedCostUnrecorded": "Fixed cost ที่ยังไม่บันทึก"
   },
   "income": {
     "tab": "รายรับประจำ",

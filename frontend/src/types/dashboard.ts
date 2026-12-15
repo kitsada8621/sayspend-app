@@ -2,7 +2,7 @@ import type { Label } from './label';
 import type { MonthSummary } from './month';
 
 export interface PieSlice {
-  kind: 'category' | 'uncategorized' | 'fixedCost';
+  kind: 'category' | 'uncategorized';
   // Only of a slice of kind category.
   category?: Label;
   amount: string;

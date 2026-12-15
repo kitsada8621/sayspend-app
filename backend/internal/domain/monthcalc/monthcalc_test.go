@@ -100,21 +100,26 @@ func TestCalculate(t *testing.T) {
 		incomes     []*Recurring
 		occurrences []Occurrence
 		expense     *big.Int
-		want        [5]string // income, fixedCost, expense, spending, leftover
+		want        [5]string // income, expense, spending, leftover, fixedCostUnrecorded
 	}{
 		"no data": {nil, nil, new(big.Int), [5]string{"0", "0", "0", "0", "0"}},
-		"Leftover takes off both kinds of spending": {
+		"unrecorded Occurrences are information, not a deduction": {
 			[]*Recurring{created(time.January, 100)}, occurrencesOf(baht(30), baht(1)), baht(9),
-			[5]string{"10000", "3100", "900", "4000", "6000"},
+			[5]string{"10000", "900", "900", "9100", "3100"},
 		},
-		"Leftover can be negative": {nil, nil, baht(1), [5]string{"0", "0", "100", "100", "-100"}},
+		"a recorded Occurrence counts only through its Expense": {
+			[]*Recurring{created(time.January, 100)},
+			append(occurrencesOf(baht(30)), Occurrence{Amount: baht(20), Recorded: true}), baht(20),
+			[5]string{"10000", "2000", "2000", "8000", "3000"},
+		},
+		"Leftover can be negative": {nil, nil, baht(1), [5]string{"0", "100", "100", "-100", "0"}},
 		"sums past 64 bits stay exact": {
 			nil, occurrencesOf(repeated(huge, 10)...), huge,
-			[5]string{"0", "9999999999999999990", "999999999999999999", "10999999999999999989", "-10999999999999999989"},
+			[5]string{"0", "999999999999999999", "999999999999999999", "-999999999999999999", "9999999999999999990"},
 		},
 	} {
 		s := Calculate(month(time.January), c.incomes, c.occurrences, c.expense)
-		got := [5]string{s.Income.String(), s.FixedCost.String(), s.Expense.String(), s.Spending.String(), s.Leftover.String()}
+		got := [5]string{s.Income.String(), s.Expense.String(), s.Spending.String(), s.Leftover.String(), s.FixedCostUnrecorded.String()}
 		if got != c.want {
 			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}

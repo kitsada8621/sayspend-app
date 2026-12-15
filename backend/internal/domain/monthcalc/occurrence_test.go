@@ -11,7 +11,7 @@ import (
 func fixedCost(schedule *Recurring) FixedCost { return FixedCost{Schedule: *schedule} }
 
 func fixedCostTotal(m valueobject.Month, fixedCosts ...FixedCost) *big.Int {
-	return Calculate(m, nil, Occurrences(m, fixedCosts), new(big.Int)).FixedCost
+	return Calculate(m, nil, Occurrences(m, fixedCosts), new(big.Int)).FixedCostUnrecorded
 }
 
 // Scenarios 6 and 10 of the domain model: a Fixed Cost turned off still has its Occurrence

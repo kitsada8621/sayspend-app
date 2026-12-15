@@ -78,7 +78,7 @@ func TestAConfirmedFixedCostAmountAppliesFromTheMonthOfConfirming(t *testing.T) 
 	u.moveTo(time.April)
 	confirmed, _ := u.resolve(card.ID, "confirm", "", 200)
 
-	if march, april := u.summary("2026-03").FixedCost, u.summary("2026-04").FixedCost; march != "5000.00" || april != "5500.00" {
+	if march, april := u.summary("2026-03").FixedCostUnrecorded, u.summary("2026-04").FixedCostUnrecorded; march != "5000.00" || april != "5500.00" {
 		t.Errorf("March = %s, April = %s", march, april)
 	}
 	if got := u.listedFixedCosts(); got[0].Name != "Condo" {

@@ -88,7 +88,7 @@ func TestAConfirmedFixedCostDeleteKeepsThePast(t *testing.T) {
 		t.Errorf("fixed costs = %+v", got)
 	}
 	for month, want := range map[string]string{"2026-03": "5000.00", "2026-04": "5000.00", "2026-05": "0.00"} {
-		if got := u.summary(month).FixedCost; got != want {
+		if got := u.summary(month).FixedCostUnrecorded; got != want {
 			t.Errorf("%s = %s, want %s", month, got, want)
 		}
 	}

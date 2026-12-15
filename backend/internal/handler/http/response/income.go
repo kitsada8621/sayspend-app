@@ -24,23 +24,23 @@ func NewIncome(i income.Income) Income {
 
 // MonthSummary is the totals of a Month as the API shows them.
 type MonthSummary struct {
-	Month     string `json:"month"`
-	Income    string `json:"income"`
-	FixedCost string `json:"fixedCost"`
-	Expense   string `json:"expense"`
-	Spending  string `json:"spending"`
-	Leftover  string `json:"leftover"`
+	Month               string `json:"month"`
+	Income              string `json:"income"`
+	Expense             string `json:"expense"`
+	Spending            string `json:"spending"`
+	Leftover            string `json:"leftover"`
+	FixedCostUnrecorded string `json:"fixedCostUnrecorded"`
 }
 
 // NewMonthSummary maps the totals of m to their DTO.
 func NewMonthSummary(m valueobject.Month, s monthcalc.Summary) MonthSummary {
 	amount := func(satang *big.Int) string { return money.FromSatang(satang).StringFixed(2) }
 	return MonthSummary{
-		Month:     m.String(),
-		Income:    amount(s.Income),
-		FixedCost: amount(s.FixedCost),
-		Expense:   amount(s.Expense),
-		Spending:  amount(s.Spending),
-		Leftover:  amount(s.Leftover),
+		Month:               m.String(),
+		Income:              amount(s.Income),
+		Expense:             amount(s.Expense),
+		Spending:            amount(s.Spending),
+		Leftover:            amount(s.Leftover),
+		FixedCostUnrecorded: amount(s.FixedCostUnrecorded),
 	}
 }

@@ -36,7 +36,7 @@ const TEXT = {
     confirmRemove: 'ลบ',
     required: 'กรุณากรอกข้อมูลช่องนี้',
     badAmount: 'กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง',
-    summary: ['รายรับ฿30,000.00', 'Fixed cost฿0.00', 'รายจ่าย฿31,200.50', 'ยอดเหลือใช้-฿1,200.50'],
+    summary: ['รายรับ฿30,000.00', 'รายจ่าย฿31,200.50', 'ยอดเหลือใช้-฿1,200.50', 'Fixed cost ที่ยังไม่บันทึก฿450.00'],
     after: 'ยอดเหลือใช้฿0.00',
     previousMonth: 'เดือนก่อนหน้า',
     range: 'ช่วงวันที่',
@@ -60,7 +60,7 @@ const TEXT = {
     confirmRemove: 'Delete',
     required: 'This field is required',
     badAmount: 'Enter an amount greater than 0 with at most 2 decimals',
-    summary: ['IncomeTHB 30,000.00', 'Fixed costTHB 0.00', 'ExpensesTHB 31,200.50', 'Leftover-THB 1,200.50'],
+    summary: ['IncomeTHB 30,000.00', 'ExpensesTHB 31,200.50', 'Leftover-THB 1,200.50', 'Fixed cost still to recordTHB 450.00'],
     after: 'LeftoverTHB 0.00',
     previousMonth: 'Previous month',
     range: 'Date range',
@@ -221,7 +221,7 @@ describe.each(['th', 'en'] as const)('Income in %s', (language) => {
       http.get(apiUrl('/months/:month/occurrences'), () => HttpResponse.json({ status: 200, code: 'SUCCESS', message: 'OK', data: [], meta: { totalItems: 0 }, traceId: 't' })),
       http.get(apiUrl('/months/:month/summary'), ({ params }) => {
         asked.push(String(params.month));
-        return success({ month: params.month, income: '30000.00', fixedCost: '0.00', expense: spent, spending: spent, leftover });
+        return success({ month: params.month, income: '30000.00', expense: spent, spending: spent, leftover, fixedCostUnrecorded: '450.00' });
       }),
       http.delete(apiUrl('/expenses/e1'), () => {
         [spent, leftover] = ['30000.00', '0.00'];
@@ -235,6 +235,8 @@ describe.each(['th', 'en'] as const)('Income in %s', (language) => {
     const row = () => screen.getByTestId('month-summary').textContent!.replace(/\s/g, ' ');
     await waitFor(() => expect(screen.getByTestId('month-summary')).toBeTruthy());
     for (const part of text.summary) expect(row()).toContain(part);
+    // The Fixed Cost still to record is information, not one of the totals Leftover follows.
+    expect(screen.getByTestId('month-summary').querySelector('[data-info]')!.textContent!.replace(/\s/g, ' ')).toBe(text.summary[3]);
 
     await user.click(await screen.findByRole('button', { name: text.deleteExpense }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: text.confirmRemove }));

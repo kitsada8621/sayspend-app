@@ -17,7 +17,6 @@ type SliceKind string
 const (
 	SliceCategory      SliceKind = "category"
 	SliceUncategorized SliceKind = "uncategorized"
-	SliceFixedCost     SliceKind = "fixedCost"
 )
 
 // Slice is a part of the spending of a Month.
@@ -30,19 +29,16 @@ type Slice struct {
 	Percent float64
 }
 
-// Pie splits the spending of a Month: one slice per total of expenses, in their order, then
-// one for fixedCost when there is any. The slices add up to the spending.
-func Pie(expenses []CategoryTotal, fixedCost *big.Int) []Slice {
-	slices := make([]Slice, 0, len(expenses)+1)
+// Pie splits the spending of a Month: one slice per total of expenses, in their order. The
+// slices add up to the spending.
+func Pie(expenses []CategoryTotal) []Slice {
+	slices := make([]Slice, 0, len(expenses))
 	for _, e := range expenses {
 		kind := SliceCategory
 		if e.ID == "" {
 			kind = SliceUncategorized
 		}
 		slices = append(slices, Slice{Kind: kind, CategoryID: e.ID, CategoryName: e.Name, Satang: e.Satang})
-	}
-	if fixedCost.Sign() > 0 {
-		slices = append(slices, Slice{Kind: SliceFixedCost, Satang: fixedCost})
 	}
 
 	spending := new(big.Int)

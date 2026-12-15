@@ -48,8 +48,8 @@ const TEXT = {
     december: 'ธันวาคม 2569',
     previous: 'เดือนก่อนหน้า',
     income: '฿30,000.00',
-    spending: '฿12,000.00',
-    leftover: '฿18,000.00',
+    spending: '฿4,000.00',
+    leftover: '฿26,000.00',
     food: '฿3,000.00',
     firstBar: 'ก.ค. 69',
   },
@@ -63,25 +63,24 @@ const TEXT = {
     december: 'December 2026',
     previous: 'Previous month',
     income: 'THB 30,000.00',
-    spending: 'THB 12,000.00',
-    leftover: 'THB 18,000.00',
+    spending: 'THB 4,000.00',
+    leftover: 'THB 26,000.00',
     food: 'THB 3,000.00',
     firstBar: 'Jul 26',
   },
 };
 
 const DECEMBER: Dashboard = {
-  summary: { month: '2026-12', income: '30000.00', fixedCost: '8000.00', expense: '4000.00', spending: '12000.00', leftover: '18000.00' },
+  summary: { month: '2026-12', income: '30000.00', expense: '4000.00', spending: '4000.00', leftover: '26000.00', fixedCostUnrecorded: '8000.00' },
   pie: [
-    { kind: 'category', category: { id: 'c1', name: 'Food' }, amount: '3000.00', percent: 25 },
-    { kind: 'uncategorized', amount: '1000.00', percent: 8.33 },
-    { kind: 'fixedCost', amount: '8000.00', percent: 66.67 },
+    { kind: 'category', category: { id: 'c1', name: 'Food' }, amount: '3000.00', percent: 75 },
+    { kind: 'uncategorized', amount: '1000.00', percent: 25 },
   ],
-  bars: ['07', '08', '09', '10', '11', '12'].map((month) => ({ month: `2026-${month}`, income: '30000.00', spending: '12000.00' })),
+  bars: ['07', '08', '09', '10', '11', '12'].map((month) => ({ month: `2026-${month}`, income: '30000.00', spending: '4000.00' })),
 };
 
 const NOVEMBER: Dashboard = {
-  summary: { month: '2026-11', income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' },
+  summary: { month: '2026-11', income: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00', fixedCostUnrecorded: '0.00' },
   pie: [],
   bars: DECEMBER.bars,
 };
@@ -131,15 +130,14 @@ describe.each(['th', 'en'] as const)('the Dashboard in %s', (language) => {
     await open();
 
     const legend = within(await screen.findByRole('list', { name: text.pie }));
-    const [food, none, fixedCost] = legend.getAllByRole('listitem').map(plain);
+    const [food, none] = legend.getAllByRole('listitem').map(plain);
     expect(food).toContain('Food');
     expect(food).toContain(text.food);
-    expect(food).toContain('25%');
+    expect(food).toContain('75%');
     expect(none).toContain(text.none);
-    expect(none).toContain('8.33%');
-    expect(fixedCost).toContain('Fixed cost');
-    expect(fixedCost).toContain('66.67%');
-    await waitFor(() => expect(chart(text.pie)?.series[0].data).toHaveLength(3));
+    expect(none).toContain('25%');
+    expect(legend.getAllByRole('listitem')).toHaveLength(2);
+    await waitFor(() => expect(chart(text.pie)?.series[0].data).toHaveLength(2));
     expect(chart(text.pie)!.series[0].type).toBe('pie');
   });
 
@@ -174,7 +172,8 @@ describe.each(['th', 'en'] as const)('the Dashboard in %s', (language) => {
     await screen.findByTestId('dashboard-cards');
     const primary = dark ? '#A78BFA' : '#8B5CF6';
     await waitFor(() => expect(JSON.stringify(chart(text.bars))).toContain(primary));
-    expect(JSON.stringify(chart(text.pie))).toContain(primary);
+    // The pie starts from the accent: there is no Fixed Cost slice in the primary color.
+    expect(JSON.stringify(chart(text.pie))).toContain(dark ? '#E8B021' : '#F59E0B');
   });
 
   it.each([

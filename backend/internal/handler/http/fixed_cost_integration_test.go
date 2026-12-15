@@ -47,7 +47,7 @@ func (u *member) fixedCosts(count int) string {
 	u.s.t.Helper()
 	totals := make([]string, count)
 	for i := range totals {
-		totals[i] = u.summary(time.Date(2026, time.Month(i+1), 1, 0, 0, 0, 0, time.UTC).Format("2006-01")).FixedCost
+		totals[i] = u.summary(time.Date(2026, time.Month(i+1), 1, 0, 0, 0, 0, time.UTC).Format("2006-01")).FixedCostUnrecorded
 	}
 	return strings.Join(totals, " ")
 }
@@ -175,14 +175,14 @@ func TestFixedCostsCountFromTheirCreationMonth(t *testing.T) {
 	u.newFixedCost("Net", "0.25")
 	u.s.newExpense(u.token, map[string]any{"name": "a", "amount": "9.50", "date": "2026-03-02"})
 
-	if got := u.summary("2026-02"); got.FixedCost != "0.00" {
+	if got := u.summary("2026-02"); got.FixedCostUnrecorded != "0.00" {
 		t.Errorf("February = %+v", got)
 	}
-	want := summaryDTO{Month: "2026-03", Income: "1000.00", FixedCost: "300.50", Expense: "9.50", Spending: "310.00", Leftover: "690.00"}
+	want := summaryDTO{Month: "2026-03", Income: "1000.00", Expense: "9.50", Spending: "9.50", Leftover: "990.50", FixedCostUnrecorded: "300.50"}
 	if got := u.summary("2026-03"); got != want {
 		t.Errorf("March = %+v", got)
 	}
-	if got := u.summary("2027-07"); got.FixedCost != "300.50" || got.Leftover != "699.50" {
+	if got := u.summary("2027-07"); got.FixedCostUnrecorded != "300.50" || got.Leftover != "1000.00" {
 		t.Errorf("forecast = %+v", got)
 	}
 }
@@ -228,7 +228,7 @@ func TestUsersCannotReachEachOthersFixedCosts(t *testing.T) {
 
 	var listed []fixedCostDTO
 	intruder.send("GET", "/fixed-costs", "", &listed)
-	if len(listed) != 0 || intruder.summary("2026-01").FixedCost != "0.00" {
+	if len(listed) != 0 || intruder.summary("2026-01").FixedCostUnrecorded != "0.00" {
 		t.Errorf("the intruder sees %+v", listed)
 	}
 	for _, id := range []string{mine.ID, "00000000-0000-0000-0000-000000000000", "not-an-id"} {

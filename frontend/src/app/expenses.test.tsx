@@ -132,7 +132,7 @@ describe.each(['th', 'en'] as const)('the Expenses page in %s', (language) => {
       loggedIn,
       http.get(apiUrl('/categories'), () => paged([FOOD])),
       http.get(apiUrl('/months/:month/summary'), ({ params }) =>
-        success({ month: params.month, income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' }),
+        success({ month: params.month, income: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00', fixedCostUnrecorded: '0.00' }),
       ),
       http.get(apiUrl('/payment-methods'), () => paged([CASH])),
       http.get(apiUrl('/expenses'), ({ request }) => {

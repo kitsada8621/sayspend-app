@@ -200,10 +200,10 @@
   },
   "summary": {
     "income": "Income",
-    "fixedCost": "Fixed cost",
     "expense": "Expenses",
     "leftover": "Leftover",
-    "spending": "Spending"
+    "spending": "Spending",
+    "fixedCostUnrecorded": "Fixed cost still to record"
   },
   "income": {
     "tab": "Income",

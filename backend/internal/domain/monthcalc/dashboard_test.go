@@ -1,31 +1,26 @@
 package monthcalc
 
-import (
-	"math/big"
-	"testing"
-)
+import "testing"
 
 func TestPie(t *testing.T) {
 	food := CategoryTotal{ID: "c1", Name: "Food", Satang: baht(100)}
 	none := CategoryTotal{Satang: baht(100)}
 
 	for name, tc := range map[string]struct {
-		expenses  []CategoryTotal
-		fixedCost *big.Int
-		want      []Slice
+		expenses []CategoryTotal
+		want     []Slice
 	}{
-		"nothing spent": {fixedCost: new(big.Int)},
-		"every kind": {[]CategoryTotal{food, none}, baht(100), []Slice{
-			{Kind: SliceCategory, CategoryID: "c1", CategoryName: "Food", Satang: baht(100), Percent: 33.33},
-			{Kind: SliceUncategorized, Satang: baht(100), Percent: 33.33},
-			{Kind: SliceFixedCost, Satang: baht(100), Percent: 33.33},
+		"nothing spent": {},
+		"both kinds": {[]CategoryTotal{food, none}, []Slice{
+			{Kind: SliceCategory, CategoryID: "c1", CategoryName: "Food", Satang: baht(100), Percent: 50},
+			{Kind: SliceUncategorized, Satang: baht(100), Percent: 50},
 		}},
-		"no fixed cost": {[]CategoryTotal{food, {Satang: baht(200)}}, new(big.Int), []Slice{
+		"shares are rounded": {[]CategoryTotal{food, {Satang: baht(200)}}, []Slice{
 			{Kind: SliceCategory, CategoryID: "c1", CategoryName: "Food", Satang: baht(100), Percent: 33.33},
 			{Kind: SliceUncategorized, Satang: baht(200), Percent: 66.67},
 		}},
 	} {
-		got := Pie(tc.expenses, tc.fixedCost)
+		got := Pie(tc.expenses)
 		if len(got) != len(tc.want) {
 			t.Errorf("%s: %+v", name, got)
 			continue

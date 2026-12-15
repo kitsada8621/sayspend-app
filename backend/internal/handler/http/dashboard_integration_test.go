@@ -83,25 +83,26 @@ func TestTheDashboardAddsUpAMonthAndTheFiveBeforeIt(t *testing.T) {
 
 	// Without a month it is the current one.
 	march := u.dashboard("")
-	if want := (summaryDTO{Month: "2026-03", Income: "1000.00", FixedCost: "400.00", Expense: "200.00", Spending: "600.00", Leftover: "400.00"}); march.Summary != want {
+	if want := (summaryDTO{Month: "2026-03", Income: "1000.00", Expense: "200.00", Spending: "200.00", Leftover: "800.00", FixedCostUnrecorded: "400.00"}); march.Summary != want {
 		t.Errorf("summary = %+v", march.Summary)
 	}
-	if want := "category:Food=100.00(16.67) category:Travel=50.00(8.33) uncategorized=50.00(8.33) fixedCost=400.00(66.67)"; march.pie() != want {
+	if want := "category:Food=100.00(50.00) category:Travel=50.00(25.00) uncategorized=50.00(25.00)"; march.pie() != want {
 		t.Errorf("pie = %s", march.pie())
 	}
-	if want := "2025-10 0.00/0.00, 2025-11 0.00/0.00, 2025-12 0.00/0.00, 2026-01 1000.00/0.00, 2026-02 1000.00/70.00, 2026-03 1000.00/600.00"; march.bars() != want {
+	if want := "2025-10 0.00/0.00, 2025-11 0.00/0.00, 2025-12 0.00/0.00, 2026-01 1000.00/0.00, 2026-02 1000.00/70.00, 2026-03 1000.00/200.00"; march.bars() != want {
 		t.Errorf("bars = %s", march.bars())
 	}
 	if got := u.summary("2026-03"); got != march.Summary {
 		t.Errorf("month summary %+v differs from %+v", got, march.Summary)
 	}
 
-	// Fixed Costs still count in totals until Leftover follows the recorded Expenses.
+	// Fixed Costs are not spending: the forecast Leftover is the Income, and the bills to come
+	// are information only.
 	future := u.dashboard("?month=2026-08")
-	if future.Summary.Spending != "400.00" || future.pie() != "fixedCost=400.00(100.00)" {
+	if future.Summary.Spending != "0.00" || future.Summary.Leftover != "1000.00" || future.Summary.FixedCostUnrecorded != "400.00" || future.pie() != "" {
 		t.Errorf("future = %+v %s", future.Summary, future.pie())
 	}
-	if want := "2026-03 1000.00/600.00, 2026-04 1000.00/400.00, 2026-05 1000.00/400.00, 2026-06 1000.00/400.00, 2026-07 1000.00/400.00, 2026-08 1000.00/400.00"; future.bars() != want {
+	if want := "2026-03 1000.00/200.00, 2026-04 1000.00/0.00, 2026-05 1000.00/0.00, 2026-06 1000.00/0.00, 2026-07 1000.00/0.00, 2026-08 1000.00/0.00"; future.bars() != want {
 		t.Errorf("future bars = %s", future.bars())
 	}
 

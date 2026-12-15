@@ -131,7 +131,7 @@ func (s *Service) Dashboard(ctx context.Context, userID string, m *valueobject.M
 	return Dashboard{
 		Month:   selected,
 		Summary: summary,
-		Pie:     monthcalc.Pie(categories[selected], summary.FixedCost),
+		Pie:     monthcalc.Pie(categories[selected]),
 		Bars:    bars,
 	}, nil
 }

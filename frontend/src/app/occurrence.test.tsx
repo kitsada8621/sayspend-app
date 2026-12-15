@@ -113,7 +113,7 @@ describe.each(['th', 'en'] as const)('recording Fixed costs from the Expenses pa
       http.get(apiUrl('/categories'), () => paged([])),
       http.get(apiUrl('/payment-methods'), () => paged([])),
       http.get(apiUrl('/months/:month/summary'), ({ params }) =>
-        success({ month: params.month, income: '0.00', fixedCost: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00' }),
+        success({ month: params.month, income: '0.00', expense: '0.00', spending: '0.00', leftover: '0.00', fixedCostUnrecorded: '0.00' }),
       ),
       http.get(apiUrl('/months/:month/occurrences'), ({ params }) => {
         asked.push(String(params.month));

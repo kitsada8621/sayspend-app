@@ -25,7 +25,6 @@ export function SpendingPie({ slices, label }: { slices: PieSlice[]; label: stri
     darken(palette.text.secondary, 0.45),
   ];
   const items = slices.map((slice, index) => {
-    if (slice.kind === 'fixedCost') return { ...slice, name: t('common:summary.fixedCost'), color: palette.primary.main };
     if (slice.kind === 'uncategorized') return { ...slice, name: t('common:expense.noCategory'), color: palette.text.secondary };
     return { ...slice, name: slice.category!.name, color: shades[index % shades.length] };
   });

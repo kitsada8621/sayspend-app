@@ -186,8 +186,12 @@ func TestAnOccurrenceBecomesAnExpenseOfItsOwnDate(t *testing.T) {
 	}
 
 	// It counts in the Month of its date, and January's Occurrences are no longer open.
-	if got := u.summary("2025-12").Expense; got != "5399.50" {
-		t.Errorf("December expense = %s", got)
+	if got := u.summary("2025-12"); got.Expense != "5399.50" || got.Leftover != "-5399.50" || got.FixedCostUnrecorded != "0.00" {
+		t.Errorf("December = %+v", got)
+	}
+	// Recorded, January's Occurrences are no longer unrecorded and never entered its Leftover.
+	if got := u.summary("2026-01"); got.FixedCostUnrecorded != "0.00" || got.Expense != "0.00" || got.Leftover != "0.00" {
+		t.Errorf("January = %+v", got)
 	}
 	listed := u.occurrences(time.January)
 	if len(listed) != 2 || !listed[0].Recorded || listed[0].ExpenseID != first.ID || !listed[0].Paid ||
