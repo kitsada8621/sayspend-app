@@ -345,6 +345,16 @@ func TestFixedCostsRefuseLabelsOfOthers(t *testing.T) {
 			}
 		}
 	}
+	for field, message := range map[string]string{
+		"categoryId":      "ไม่พบหมวดหมู่นี้แล้ว",
+		"paymentMethodId": "ไม่พบวิธีชำระเงินนี้แล้ว",
+	} {
+		res := s.do(call{method: "POST", path: "/fixed-costs", bearer: intruder.token, language: "th",
+			body: `{"name":"x","amount":"1","` + field + `":"00000000-0000-0000-0000-000000000000"}`})
+		if res.Message != message {
+			t.Errorf("%s in Thai: %d %s", field, res.status, res.raw)
+		}
+	}
 	if got := intruder.changeFixedCost("GET", "/fixed-costs/"+theirs.ID, ""); got.Name != "Mine" || got.Category != nil || got.PaymentMethod != nil {
 		t.Errorf("a refused write left %+v", got)
 	}
@@ -375,5 +385,24 @@ func TestDeletingALabelKeepsItsFixedCosts(t *testing.T) {
 	}
 	if total := u.fixedCosts(4); total != "0.00 0.00 5000.00 5000.00" {
 		t.Errorf("it keeps counting: %s", total)
+	}
+}
+
+func TestChangingAFixedCostKeepsItsLabels(t *testing.T) {
+	s := newServer(t)
+	u := s.newUserIn(time.March)
+	food := s.newLabel("/categories", u.token, "Food")
+	var rent fixedCostDTO
+	if res := u.send("POST", "/fixed-costs", `{"name":"Rent","amount":"5000","categoryId":"`+food.ID+`"}`, &rent); res.status != 201 {
+		t.Fatalf("create: %d %s", res.status, res.raw)
+	}
+	path := "/fixed-costs/" + rent.ID
+
+	// Turning it off and renaming it answer with the label, and leave it in place.
+	if got := u.changeFixedCost("PUT", path+"/active", `{"active":false}`); got.Active || got.Category == nil || *got.Category != food {
+		t.Errorf("off: %+v", got)
+	}
+	if got := u.changeFixedCost("PATCH", path, `{"name":"Flat"}`); got.Category == nil || *got.Category != food {
+		t.Errorf("rename: %+v", got)
 	}
 }

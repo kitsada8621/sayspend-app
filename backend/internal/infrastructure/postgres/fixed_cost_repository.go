@@ -110,17 +110,30 @@ func (r *FixedCostRepository) Change(ctx context.Context, userID, id string, cha
 			return err
 		}
 		f = one[0]
+		before := f
 		change(&f)
 
+		// A label column is written only when it changed, so that a change of something else
+		// never contends with a concurrent delete of the label.
 		_, err = tx.Exec(ctx, `UPDATE fixed_costs SET name = $2, installment_count = $3, deleted_at = CASE WHEN $4 THEN now() END,
-			category_id = nullif($5, '')::uuid, payment_method_id = nullif($6, '')::uuid WHERE id = $1`,
-			id, f.Name, f.InstallmentCount, f.Deleted, labelID(f.Category), labelID(f.PaymentMethod))
+			category_id = CASE WHEN $5 THEN nullif($6, '')::uuid ELSE category_id END,
+			payment_method_id = CASE WHEN $7 THEN nullif($8, '')::uuid ELSE payment_method_id END WHERE id = $1`,
+			id, f.Name, f.InstallmentCount, f.Deleted,
+			labelID(before.Category) != labelID(f.Category), labelID(f.Category),
+			labelID(before.PaymentMethod) != labelID(f.PaymentMethod), labelID(f.PaymentMethod))
 		if err != nil {
 			return labelError(err)
 		}
 		if err := fixedCostSchedules.replace(ctx, tx, id, f.Schedule); err != nil {
 			return err
 		}
+		// The names of the labels, as stored now.
+		err = tx.QueryRow(ctx, "SELECT c.id, c.name, p.id, p.name"+fromLabeled+" WHERE o.id = $1", id).
+			Scan(&categoryID, &categoryName, &methodID, &methodName)
+		if err != nil {
+			return err
+		}
+		f.Category, f.PaymentMethod = labelOf(categoryID, categoryName), labelOf(methodID, methodName)
 		// Counted after the periods changed, since only a tick inside one counts.
 		err = tx.QueryRow(ctx, "SELECT (SELECT count(*)"+tickedPaid+") FROM fixed_costs o WHERE id = $1 AND user_id = $2", id, userID).Scan(&f.PaidMonths)
 		changed = f

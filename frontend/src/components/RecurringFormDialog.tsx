@@ -74,8 +74,8 @@ export function RecurringFormDialog({ kind, open, item, onClose, draft }: Props)
     } as const;
   }
 
-  function choice(name: 'categoryId' | 'paymentMethodId', kind: LabelKind, label: string, none: string, current?: Label) {
-    const loaded = (kind === 'category' ? categories : paymentMethods).data ?? [];
+  function choice(name: 'categoryId' | 'paymentMethodId', labelKind: LabelKind, label: string, none: string, current?: Label) {
+    const loaded = (labelKind === 'category' ? categories : paymentMethods).data ?? [];
     // The label of the Fixed cost stays a choice while the list is still loading.
     const options = current && !loaded.some(({ id }) => id === current.id) ? [current, ...loaded] : loaded;
     const message = save.fieldErrors.get(name);

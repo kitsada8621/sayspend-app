@@ -34,6 +34,18 @@ var (
 	ErrUnknownPaymentMethod = errors.New("the user has no such payment method")
 )
 
+// UnknownLabelError turns ErrUnknownCategory or ErrUnknownPaymentMethod into the business rule
+// violation the API reports. It returns nil for any other error.
+func UnknownLabelError(err error) error {
+	switch {
+	case errors.Is(err, ErrUnknownCategory):
+		return &Error{Code: CodeBusinessRule, Reason: "unknown_category"}
+	case errors.Is(err, ErrUnknownPaymentMethod):
+		return &Error{Code: CodeBusinessRule, Reason: "unknown_payment_method"}
+	}
+	return nil
+}
+
 // Error is an expected failure.
 type Error struct {
 	Code   Code

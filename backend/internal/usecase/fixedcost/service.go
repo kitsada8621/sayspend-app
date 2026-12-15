@@ -3,7 +3,6 @@ package fixedcost
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/shopspring/decimal"
@@ -116,7 +115,7 @@ func (s *Service) Create(ctx context.Context, userID string, input Input) (Fixed
 // Update changes the name, the Installment Count, or the amount from the current Month on.
 func (s *Service) Update(ctx context.Context, userID, id string, changes Changes) (FixedCost, error) {
 	current := s.clock.CurrentMonth()
-	updated, err := s.change(ctx, userID, id, current, func(f *entity.FixedCost) {
+	return s.change(ctx, userID, id, current, func(f *entity.FixedCost) {
 		if changes.Name != nil {
 			f.Name = *changes.Name
 		}
@@ -133,14 +132,6 @@ func (s *Service) Update(ctx context.Context, userID, id string, changes Changes
 			f.PaymentMethod = labelOf(changes.PaymentMethodID)
 		}
 	})
-	if err != nil {
-		return FixedCost{}, err
-	}
-	if !changes.SetCategory && !changes.SetPaymentMethod {
-		return updated, nil
-	}
-	// Read back, for the names of the labels.
-	return s.Get(ctx, userID, id)
 }
 
 // SetActive turns a Fixed Cost on from the current Month, or off after it.
@@ -202,11 +193,8 @@ func labelOf(id string) *entity.Label {
 }
 
 func writeError(action string, err error) error {
-	switch {
-	case errors.Is(err, domain.ErrUnknownCategory):
-		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_category"}
-	case errors.Is(err, domain.ErrUnknownPaymentMethod):
-		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_payment_method"}
+	if rule := domain.UnknownLabelError(err); rule != nil {
+		return rule
 	}
 	return fmt.Errorf("%s: %w", action, err)
 }

@@ -3,7 +3,6 @@ package expense
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/shopspring/decimal"
@@ -106,11 +105,8 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 func notFound() error { return &domain.Error{Code: domain.CodeNotFound} }
 
 func writeError(action string, err error) error {
-	switch {
-	case errors.Is(err, domain.ErrUnknownCategory):
-		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_category"}
-	case errors.Is(err, domain.ErrUnknownPaymentMethod):
-		return &domain.Error{Code: domain.CodeBusinessRule, Reason: "unknown_payment_method"}
+	if rule := domain.UnknownLabelError(err); rule != nil {
+		return rule
 	}
 	return fmt.Errorf("%s: %w", action, err)
 }
